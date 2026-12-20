@@ -1,0 +1,118 @@
+# CMU14: isolated sandbox build. No deployment credentials or publishing steps.
+name: Deploy Test Server
+run-name: "Sandbox build · PR #${{ inputs.pr_number || '744' }}"
+
+on:
+  push:
+    branches: [codex/deploy-test-server]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Номер открытого PR в master (только сборка, без установки)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: Check PR and pin merge
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      merge: ${{ steps.pin.outputs.merge }}
+      number: ${{ steps.pin.outputs.number }}
+    steps:
+      - id: pin
+        name: Resolve one open PR against master
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ inputs.pr_number || '744' }}
+        run: |
+          set -euo pipefail
+          [[ "$NUMBER" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "::error::Expected a positive PR number"; exit 1; }
+          repo="repos/$GITHUB_REPOSITORY"
+          for attempt in {1..10}; do
+            pr=$(gh api "$repo/pulls/$NUMBER")
+            jq -e '.state == "open" and .base.ref == "master"' <<< "$pr" >/dev/null ||
+              { echo "::error::Select an open PR targeting master"; exit 1; }
+            if jq -e '.mergeable != null' <<< "$pr" >/dev/null; then break; fi
+            sleep 3
+          done
+          jq -e '.mergeable == true' <<< "$pr" >/dev/null ||
+            { echo "::error::PR conflicts or merge is unavailable"; exit 1; }
+          base=$(gh api "$repo/commits/master" --jq .sha)
+          head=$(jq -er .head.sha <<< "$pr")
+          merge=$(jq -er .merge_commit_sha <<< "$pr")
+          parents=$(gh api "$repo/commits/$merge" --jq '[.parents[].sha] | join(" ")')
+          [[ "$parents" == "$base $head" ]] ||
+            { echo "::error::PR or master changed. Retry after GitHub updates the merge."; exit 1; }
+          echo "merge=$merge" >> "$GITHUB_OUTPUT"
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Sandbox PR #$NUMBER"
+            echo "- master `$base`"
+            echo "- PR `$head`"
+            echo "- merge `$merge`"
+            echo "Public assets only. No deployment."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  package:
+    name: Package ${{ matrix.platform }}
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: client
+            archive: SS14.Client.zip
+            assembly: Content.Client.dll
+          - platform: linux-x64
+            archive: SS14.Server_linux-x64.zip
+            assembly: Content.Server.dll
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/actions/setup-public-package
+            .github/actions/build-public-package
+      - uses: ./.github/actions/setup-public-package
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.merge }}
+          path: publish-source
+          persist-credentials: false
+      - uses: ./.github/actions/build-public-package
+        with:
+          platform: ${{ matrix.platform }}
+      - name: Verify game assemblies and record checksum
+        working-directory: release
+        shell: bash
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+          ASSEMBLY: ${{ matrix.assembly }}
+        run: |
+          set -euo pipefail
+          unzip -Z1 "$ARCHIVE" > "$RUNNER_TEMP/entries"
+          grep -Fxq "$ASSEMBLY" < <(awk -F/ '{print $NF}' "$RUNNER_TEMP/entries")
+          if [[ "$ASSEMBLY" == Content.Server.dll ]]; then
+            grep -Fxq Robust.Server.dll "$RUNNER_TEMP/entries"
+          fi
+          sha256sum "$ARCHIVE" | tee "$ARCHIVE.sha256" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sandbox-pr${{ needs.resolve.outputs.number }}-${{ matrix.platform }}-${{ needs.resolve.outputs.merge }}
+          path: |
+            release/${{ matrix.archive }}
+            release/${{ matrix.archive }}.sha256
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
