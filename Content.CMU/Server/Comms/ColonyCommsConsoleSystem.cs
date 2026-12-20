@@ -169,5 +169,10 @@ public sealed partial class ColonyCommsConsoleSystem : EntitySystem
         }
         // Persist state on console (even when there's no siren comps)
         component.SirenActive = sirenActive;
+        var ev = new ColonySirenChangedEvent(sirenActive);
+        RaiseLocalEvent(ref ev);
     }
 }
+
+[ByRefEvent]
+internal readonly record struct ColonySirenChangedEvent(bool Active);

@@ -53,6 +53,8 @@ public sealed partial class FoFTimeLimitRuleSystem : GameRuleSystem<FoFTimeLimit
             {
                 rule.SuddenDeathAnnounced = true;
                 Announce(Loc.GetString("fof-time-limit-sudden-death"));
+                var ev = new FoFOvertimeEvent();
+                RaiseLocalEvent(ref ev);
             }
 
             if (duration >= timeLimit + rule.Overtime)
@@ -166,3 +168,6 @@ public sealed partial class FoFTimeLimitRuleSystem : GameRuleSystem<FoFTimeLimit
         return totals;
     }
 }
+
+[ByRefEvent]
+internal readonly record struct FoFOvertimeEvent;

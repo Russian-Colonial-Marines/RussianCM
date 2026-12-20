@@ -200,6 +200,9 @@ public sealed partial class ColonyRotationRuleSystem : GameRuleSystem<ColonyRota
         comp.Pad = null;
         Announce(comp, Loc.GetString("colony-rotation-recalled",
             ("minutes", Minutes(comp.RecallExtension))));
+
+        var transport = new ColonyTransportEvent(comp.Status);
+        RaiseLocalEvent(ref transport);
         _comms.RefreshTransportUi();
     }
 
@@ -248,6 +251,9 @@ public sealed partial class ColonyRotationRuleSystem : GameRuleSystem<ColonyRota
         Announce(comp, Loc.GetString(called ? "colony-rotation-called" : "colony-rotation-dispatched",
             ("minutes", Minutes(inbound)),
             ("pad", where)));
+
+        var transport = new ColonyTransportEvent(comp.Status);
+        RaiseLocalEvent(ref transport);
         _comms.RefreshTransportUi();
     }
 
@@ -307,6 +313,9 @@ public sealed partial class ColonyRotationRuleSystem : GameRuleSystem<ColonyRota
         Announce(comp, Loc.GetString("colony-rotation-landed",
             ("pad", PadName(pad)),
             ("minutes", Minutes(comp.DockTime))));
+
+        var transport = new ColonyTransportEvent(comp.Status);
+        RaiseLocalEvent(ref transport);
         _comms.RefreshTransportUi();
     }
 
@@ -349,6 +358,9 @@ public sealed partial class ColonyRotationRuleSystem : GameRuleSystem<ColonyRota
         comp.Status = ColonyRotationTransportStatus.Departing;
         comp.DepartAt = now + comp.DepartureTimeout;
         Announce(comp, Loc.GetString("colony-rotation-departed"));
+
+        var transport = new ColonyTransportEvent(comp.Status);
+        RaiseLocalEvent(ref transport);
         _comms.RefreshTransportUi();
     }
 
@@ -611,3 +623,6 @@ private float GetPrice(EntityUid uid)
         args.AddLine(lines.ToString());
     }
 }
+
+[ByRefEvent]
+internal readonly record struct ColonyTransportEvent(ColonyRotationTransportStatus Status);
