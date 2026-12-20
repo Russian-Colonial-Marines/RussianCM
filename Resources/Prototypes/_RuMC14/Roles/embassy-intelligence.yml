@@ -5,6 +5,7 @@
   hidden: false
   setPreference: true
   whitelisted: true
+  whitelistParent: RuCMWhitelistHard
   hasIcon: false
   icon: AU14JobIconColonyColonist
   supervisors: rumc-embassy-intel-supervisors
