@@ -83,6 +83,10 @@ public sealed partial class PlayTimeTrackingManager : ISharedPlaytimeManager, IP
         ["AU14JobOpforRadioTelephoneOoperator"] = "AU14JobGOVFORRadioTelephoneOperator",
         ["AU14JobGOVFORRadioTelephoneOoperator"] = "AU14JobGOVFORRadioTelephoneOperator",
 
+        // Radio operator IDs used before the original names were restored.
+        ["AU14JobGOVFORRadioTrafficOperator"] = "AU14JobGOVFORRadioTelephoneOperator",
+        ["AU14JobOPFORRadioTrafficOperator"] = "AU14JobOPFORRadioTelephoneOperator",
+
         // Casing
         ["AU14Jobmobboss"] = "AU14JobMobBoss",
         ["AU14Jobmobgoon"] = "AU14JobMobGoon",
@@ -290,6 +294,7 @@ public sealed partial class PlayTimeTrackingManager : ISharedPlaytimeManager, IP
     {
         var delta = time - data.LastUpdate;
         data.LastUpdate = time;
+        AccumulateNexusTime(data, delta); // RuCM changes — CFB-18: measure actual Overall intervals only.
 
         // Flush active trackers into semi-permanent storage.
         foreach (var active in data.ActiveTrackers)
@@ -325,6 +330,7 @@ public sealed partial class PlayTimeTrackingManager : ISharedPlaytimeManager, IP
 
         _lastSave = _timing.RealTime;
 
+        SaveNexusTime(); // RuCM changes — CFB-18: flush daily totals independently of the normal DB snapshot.
         TrackPending(DoSaveAsync());
     }
 
@@ -336,6 +342,7 @@ public sealed partial class PlayTimeTrackingManager : ISharedPlaytimeManager, IP
         // This causes all trackers to refresh, ah well.
         FlushAllTrackers();
 
+        SaveNexusTime(session); // RuCM changes — CFB-18: include disconnected players before session cleanup.
         TrackPending(DoSaveSessionAsync(session));
     }
 

@@ -28,6 +28,9 @@ public sealed partial class CMUQueenSwarmSystem
 
     private void OnOviChanged(Entity<CMUQueenSwarmComponent> ent, ref XenoOvipositorChangedEvent args)
     {
+        if (TerminatingOrDeleted(ent)) // RuMC edit: no components on terminating entities
+            return;
+
         SetCommandAccess(ent, args.Attached);
     }
 
