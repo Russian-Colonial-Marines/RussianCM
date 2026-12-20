@@ -483,6 +483,7 @@ public sealed class CMUWorkingJoeHostileTest
             }
         });
 
+        var timeoutTicks = 0;
         EntityUid joe = default;
         EntityUid human = default;
         await server.WaitAssertion(() =>
@@ -493,12 +494,15 @@ public sealed class CMUWorkingJoeHostileTest
                 entMan.SpawnEntity(doorProto, map.GridCoords.Offset(new Vector2(0.5f, 1.5f)));
 
             joe = entMan.SpawnEntity("CMUMobWorkingJoeHostile", map.GridCoords.Offset(new Vector2(-4.5f, 0.5f)));
+            // Allow one door refusal cooldown in addition to the approach, pry and crossing.
+            var backoff = entMan.GetComponent<CMUHostileWorkingJoeComponent>(joe).DoorBackoff;
+            timeoutTicks = (int) Math.Ceiling((backoff.TotalSeconds + 10) * server.Timing.TickRate);
             human = entMan.SpawnEntity("CMMobHuman", map.GridCoords.Offset(new Vector2(4.5f, 0.5f)));
             entMan.System<SharedTransformSystem>().AnchorEntity(human);
         });
 
         var through = false;
-        for (var i = 0; i < 40 && !through; i++)
+        for (var ticks = 0; ticks < timeoutTicks && !through; ticks += 15)
         {
             await pair.RunTicksSync(15);
             await server.WaitPost(() => through = server.System<SharedTransformSystem>().GetWorldPosition(joe).X > 1.5f);

@@ -364,8 +364,12 @@ public sealed class CmuHudWorkspaceTest : GameTest
             cfg.SetCVar(Content.Shared.CCVar.CCVars.CMUHudLayout, "");
             if (separated) ui.LoadScreen<SeparatedChatGameScreen>();
             else ui.LoadScreen<DefaultGameScreen>();
+            // A pooled screen can have action buttons over the menu's test destination.
+            var actions = ((InGameScreen) ui.ActiveScreen!).GetWidget<ActionsBar>()!;
+            var actionsVisible = actions.Visible;
             try
             {
+                actions.Visible = false;
                 var screen = (InGameScreen) ui.ActiveScreen!;
                 var controller = ui.GetUIController<CmuHudLayoutController>();
                 var size = new Vector2(1280, 900);
@@ -399,6 +403,7 @@ public sealed class CmuHudWorkspaceTest : GameTest
             }
             finally
             {
+                actions.Visible = actionsVisible;
                 cfg.SetCVar(Content.Shared.CCVar.CCVars.CMUHudLayout, previous);
                 ui.UnloadScreen();
             }

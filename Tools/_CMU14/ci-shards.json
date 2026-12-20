@@ -10,6 +10,7 @@
   },
   {
     "name": "mapping_and_diagnostics",
+    "min_parts": 2,
     "filter": "FullyQualifiedName~Content.IntegrationTests.Tests.GameRules. | FullyQualifiedName~Content.IntegrationTests.Tests.Mapping. | FullyQualifiedName~Content.IntegrationTests.Tests.Procedural. | FullyQualifiedName~Content.IntegrationTests.Tests.Replays. | FullyQualifiedName~Content.IntegrationTests.Tests.Round. | FullyQualifiedName~Content.IntegrationTests.Tests.Shuttle. | FullyQualifiedName~Content.IntegrationTests.Tests.Station. | FullyQualifiedName~Content.IntegrationTests.Tests.Tiles. | FullyQualifiedName~Content.IntegrationTests.Tests.Chasm. | FullyQualifiedName~Content.IntegrationTests.Tests.EntityTable. | FullyQualifiedName~CMU14.Diagnostics. | FullyQualifiedName~Content.IntegrationTests.Tests.Performance.",
     "merged_from": ["mapping_station_shuttle_round", "cmu_diagnostics", "tests_unlisted"],
     "include_unlisted": true
