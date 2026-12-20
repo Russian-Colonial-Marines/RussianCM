@@ -1,10 +1,8 @@
 # CMU14: isolated sandbox build. Optional delivery runs separately from PR code.
 name: Deploy Test Server
-run-name: 'Sandbox delivery test · PR #744'
+run-name: "Sandbox build · PR #${{ inputs.pr_number }}"
 
 on:
-  push:
-    branches: [codex/deploy-test-server]
   workflow_dispatch:
     inputs:
       pr_number:
@@ -21,7 +19,6 @@ permissions:
 
 jobs:
   resolve:
-    if: github.event_name == 'workflow_dispatch'
     name: Check PR and pin merge
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -125,16 +122,19 @@ jobs:
   incoming:
     name: Deliver verified ZIPs to incoming
     needs: [resolve, package]
-    if: always() && github.event_name == 'push'
+    if: inputs.deliver
     runs-on: ubuntu-latest
     environment: sandbox-incoming
+    concurrency:
+      group: sandbox-incoming
+      cancel-in-progress: false
     timeout-minutes: 120
     permissions:
       actions: read
     env:
-      SOURCE_RUN: '50637063039'
-      PR: '744'
-      MERGE_SHA: 'b9e927c5e14174d73c8f1e3ca0a6d0897fcac8a3'
+      SOURCE_RUN: ${{ github.run_id }}
+      PR: ${{ needs.resolve.outputs.number }}
+      MERGE_SHA: ${{ needs.resolve.outputs.merge }}
     steps:
       # CMU14: fresh runner, no checkout or executable files from a PR.
       - name: Authenticate artifact digests and prepare a bounded stream
