@@ -1,20 +1,27 @@
-# CMU14: isolated sandbox build. No deployment credentials or publishing steps.
+# CMU14: isolated sandbox build. Optional delivery runs separately from PR code.
 name: Deploy Test Server
-run-name: "Sandbox build · PR #${{ inputs.pr_number }}"
+run-name: 'Sandbox delivery test · PR #744'
 
 on:
+  push:
+    branches: [codex/deploy-test-server]
   workflow_dispatch:
     inputs:
       pr_number:
-        description: 'Номер открытого PR в master (только сборка, без установки)'
+        description: 'Номер открытого PR в master'
         required: true
         type: string
+      deliver:
+        description: Доставить архивы в incoming без установки
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   resolve:
+    if: github.event_name == 'workflow_dispatch'
     name: Check PR and pin merge
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -57,7 +64,7 @@ jobs:
             echo "- master \`$base\`"
             echo "- PR \`$head\`"
             echo "- merge \`$merge\`"
-            echo "Public assets only. No deployment."
+            echo "Public assets only. No installation."
           } >> "$GITHUB_STEP_SUMMARY"
 
   package:
@@ -114,3 +121,87 @@ jobs:
           if-no-files-found: error
           retention-days: 3
           compression-level: 0
+
+  incoming:
+    name: Deliver verified ZIPs to incoming
+    needs: [resolve, package]
+    if: always() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: sandbox-incoming
+    timeout-minutes: 30
+    permissions:
+      actions: read
+    env:
+      SOURCE_RUN: '50637063039'
+      PR: '744'
+      MERGE_SHA: 'b9e927c5e14174d73c8f1e3ca0a6d0897fcac8a3'
+    steps:
+      # CMU14: fresh runner, no checkout or executable files from a PR.
+      - name: Authenticate artifact digests and prepare a bounded stream
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import hashlib, json, os, subprocess, zipfile
+          from pathlib import Path
+
+          def require(ok, reason):
+              if not ok:
+                  raise SystemExit(reason)
+
+          def sha(path):
+              with path.open('rb') as f:
+                  return hashlib.file_digest(f, 'sha256').hexdigest()
+
+          run, pr, merge = (os.environ[k] for k in ('SOURCE_RUN', 'PR', 'MERGE_SHA'))
+          api = 'repos/' + os.environ['GITHUB_REPOSITORY'] + '/actions'
+          artifacts = json.loads(subprocess.check_output(
+              ['gh', 'api', f'{api}/runs/{run}/artifacts?per_page=100']))['artifacts']
+          files = {}
+          limit = 1536 * 1024**2
+          for platform, name in [('client', 'SS14.Client.zip'), ('linux-x64', 'SS14.Server_linux-x64.zip')]:
+              expected = f'sandbox-pr{pr}-{platform}-{merge}'
+              matches = [a for a in artifacts if a['name'] == expected and not a['expired']]
+              require(len(matches) == 1, 'Missing or ambiguous artifact: ' + expected)
+              item = matches[0]
+              require(0 < item['size_in_bytes'] <= limit, 'Artifact too large')
+              outer = Path(platform + '.artifact')
+              with outer.open('xb') as out:
+                  subprocess.run(['gh', 'api', f"{api}/artifacts/{item['id']}/zip"], stdout=out, check=True)
+              require('sha256:' + sha(outer) == item['digest'], 'Artifact digest mismatch')
+              with zipfile.ZipFile(outer) as z:
+                  require(sorted(z.namelist()) == [name, name + '.sha256'], 'Unexpected archive members')
+                  size = z.getinfo(name).file_size
+                  require(0 < size <= limit and z.getinfo(name + '.sha256').file_size <= 256, 'Invalid size')
+                  path = Path(name)
+                  with z.open(name) as src, path.open('xb') as dst:
+                      while chunk := src.read(1024**2):
+                          dst.write(chunk)
+                  digest = sha(path)
+                  require(z.read(name + '.sha256').decode().strip() == digest + '  ' + name, 'ZIP digest mismatch')
+                  files[name] = dict(size=size, sha256=digest)
+                  print(name, size, digest)
+          Path('header').write_text(json.dumps(dict(run=run, pr=pr, merge=merge, files=files)) + '\n')
+          PY
+
+      - name: Upload to sandbox inbox only
+        shell: bash
+        env:
+          HOST: ${{ vars.SANDBOX_HOST }}
+          HOST_KEY: ${{ vars.SANDBOX_HOST_KEY }}
+          INCOMING_KEY: ${{ secrets.SANDBOX_INCOMING_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/incoming"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$INCOMING_KEY" | tr -d '\r' > "$key"
+          unset INCOMING_KEY
+          printf '%s %s\n' "$HOST" "$HOST_KEY" > "$RUNNER_TEMP/known_hosts"
+          cat header SS14.Client.zip SS14.Server_linux-x64.zip |
+            ssh -F /dev/null -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o ConnectTimeout=20 \
+              -o ServerAliveInterval=30 -i "$key" "rucm-incoming@$HOST" upload
+          echo "Delivered PR #$PR to incoming/run-$SOURCE_RUN. No installation." >> "$GITHUB_STEP_SUMMARY"
