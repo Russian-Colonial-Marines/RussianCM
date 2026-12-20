@@ -258,7 +258,7 @@ public sealed class CMUIncidentLogTest : GameTest
             var recorder = Server.System<CMUIncidentSceneSystem>();
             var point = new CMULogPoint((int) SEntMan.GetComponent<MapComponent>(lower).MapId, 0, 0, "", null);
             var other = (int) SEntMan.GetComponent<MapComponent>(upper).MapId;
-            var now = DateTime.UtcNow.AddSeconds(5);
+            var now = DateTime.UtcNow.AddMinutes(1); // RuMC edit: past the grid check other tests push ahead
             try
             {
                 foreach (var map in new[] { lower, upper })

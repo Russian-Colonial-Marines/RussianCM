@@ -139,6 +139,9 @@ public sealed partial class InventoryUIController : UIController, IOnStateEntere
 
     private void UpdateInventoryHotbar(InventorySlotsComponent? clientInv)
     {
+        if (_inventoryHotbar is { Disposed: true }) // RuMC edit
+            _inventoryHotbar = null;
+
         if (clientInv == null)
         {
             _inventoryHotbar?.ClearButtons();

@@ -177,7 +177,8 @@ public sealed partial class MappingState : GameplayStateBase
         Screen.EntityPlacementMode.OnItemSelected -= OnEntityPlacementSelected;
         Screen.EraseEntityButton.OnToggled -= OnEraseEntityPressed;
         Screen.EraseDecalButton.OnToggled -= OnEraseDecalPressed;
-        _placement.PlacementChanged -= OnPlacementChanged;
+        if (_entityManager.TrySystem<PlacementSystem>(out var placement)) // RuMC edit: systems are gone after a disconnect
+            placement.PlacementChanged -= OnPlacementChanged;
         _prototypeManager.PrototypesReloaded -= OnPrototypesReloaded;
 
         UserInterfaceManager.ClearWindows();

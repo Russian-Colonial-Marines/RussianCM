@@ -64,11 +64,15 @@ public sealed partial class MindSystem : SharedMindSystem
         if (!TryGetMind(uid, out var mindId, out var mind, component))
             return;
 
+        if (mind.OwnedEntity != uid) // RuMC edit: a visited entity is unvisited by SharedMindSystem
+            return;
+
         // If the player is currently visiting some other entity, simply attach to that entity.
         if (mind.VisitingEntity is {Valid: true} visiting
             && visiting != uid
             && !Deleted(visiting)
-            && !Terminating(visiting))
+            && !Terminating(visiting)
+            && (!TryComp(visiting, out ActorComponent? visitActor) || visitActor.PlayerSession.UserId == mind.UserId)) // RuMC edit: skip a target held by another session
         {
             TransferTo(mindId, visiting, mind: mind);
             if (TryComp(visiting, out GhostComponent? ghostComp))
