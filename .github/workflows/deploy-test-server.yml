@@ -1,10 +1,8 @@
 # CMU14: isolated sandbox build. No deployment credentials or publishing steps.
 name: Deploy Test Server
-run-name: "Sandbox build · PR #${{ inputs.pr_number || '744' }}"
+run-name: "Sandbox build · PR #${{ inputs.pr_number }}"
 
 on:
-  push:
-    branches: [codex/deploy-test-server]
   workflow_dispatch:
     inputs:
       pr_number:
@@ -32,7 +30,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ inputs.pr_number || '744' }}
+          NUMBER: ${{ inputs.pr_number }}
         run: |
           set -euo pipefail
           [[ "$NUMBER" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "::error::Expected a positive PR number"; exit 1; }
@@ -56,9 +54,9 @@ jobs:
           echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
           {
             echo "### Sandbox PR #$NUMBER"
-            echo "- master `$base`"
-            echo "- PR `$head`"
-            echo "- merge `$merge`"
+            echo "- master \`$base\`"
+            echo "- PR \`$head\`"
+            echo "- merge \`$merge\`"
             echo "Public assets only. No deployment."
           } >> "$GITHUB_STEP_SUMMARY"
 
