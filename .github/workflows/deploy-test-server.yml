@@ -128,7 +128,7 @@ jobs:
     if: always() && github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: sandbox-incoming
-    timeout-minutes: 30
+    timeout-minutes: 120
     permissions:
       actions: read
     env:
@@ -203,5 +203,5 @@ jobs:
           cat header SS14.Client.zip SS14.Server_linux-x64.zip |
             ssh -F /dev/null -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
               -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o ConnectTimeout=20 \
-              -o ServerAliveInterval=30 -i "$key" "rucm-incoming@$HOST" upload
+              -o ServerAliveInterval=30 -o IPQoS=none -i "$key" "rucm-incoming@$HOST" upload
           echo "Delivered PR #$PR to incoming/run-$SOURCE_RUN. No installation." >> "$GITHUB_STEP_SUMMARY"
