@@ -28,6 +28,8 @@
 - type: thirdParty
   id: CMULasalleSurvLarge
   announceAsSurvivors: true
+  allowSavedCharacters: true
+  survivorReplacementGroup: HIG
   govforCicFax: CMUPaperApolloReportHIG # APOLLO warns the GOVFOR CIC of an unknown ship, five minutes after the HIG spawn
   lobbyHIGGroups: [ HIGVigilance ] # added to the lobby survivor count
   scaledSpawns: # nightmare HIG ghost roles: the large party's wake aboard the LBV Vigilance (HIG/spawners.yml)
@@ -64,6 +66,7 @@
 - type: thirdParty
   id: CMULasalleSurvMedium
   announceAsSurvivors: true
+  allowSavedCharacters: true
   govforCicFax: CMUPaperApolloReportHIG # APOLLO warns the GOVFOR CIC of an unknown ship, five minutes after the HIG spawn
   lobbyHIGGroups: [ HIGVigilance ] # added to the lobby survivor count
   scaledSpawns: # nightmare HIG ghost roles: the medium party's wake aboard the LBV Vigilance (HIG/spawners.yml)
@@ -97,6 +100,7 @@
 - type: thirdParty
   id: CMULasalleSurvSmall
   announceAsSurvivors: true
+  allowSavedCharacters: true
   govforCicFax: CMUPaperApolloReportHIG # APOLLO warns the GOVFOR CIC of an unknown ship, five minutes after the HIG spawn
   lobbyHIGGroups: [ HIGVigilance ] # added to the lobby survivor count
   scaledSpawns: # nightmare HIG ghost roles: the small party's wake aboard the LBV Vigilance (HIG/spawners.yml)
