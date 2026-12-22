@@ -17,6 +17,15 @@
     - WeY
     - Colony
     - Global
+  - type: ItemSlots
+    allowSmartEquip: false
+    netsync: true
+  - type: ContainerContainer
+    containers:
+      rumc_paperwork_copier_paper: !type:ContainerSlot
+        ent: null
+        showEnts: false
+        occludes: true
   - type: ActivatableUI
     key: enum.RuMCPaperworkCopierUiKey.Key
   - type: UserInterface
@@ -75,3 +84,4 @@
     - CLF
     - Colony
     - Global
+    
