@@ -202,19 +202,13 @@ public sealed partial class ObjectiveControlSystem
 
     private void TryActivateFinalObjective(string factionKey)
     {
-        var finalObjectives = new List<(EntityUid Uid, CMUObjectiveComponent Comp)>();
-        var planetMaps = _zLevels.GetAllNetworkMapIds(_planetMapId);
-        foreach (var (uid, comp) in _allObjectives)
-        {
-            if (_planetMapId == MapId.Nullspace || !Exists(uid) || !planetMaps.Contains(Transform(uid).MapID))
-                continue;
+        if (_planetMapId == MapId.Nullspace)
+            return;
 
-            if (comp is { Active: false, ObjectiveLevel: 3 }
-                && comp.Factions.Any(f => f.ToLowerInvariant() == factionKey))
-            {
-                finalObjectives.Add((uid, comp));
-            }
-        }
+        var presetId = _gameTicker.Preset?.ID;
+        var finalObjectives = GetInactiveObjectives(presetId, _planetMapId)
+            .Where(obj => obj.Comp.ObjectiveLevel == 3
+                && obj.Comp.Factions.Any(f => f.Equals(factionKey, StringComparison.OrdinalIgnoreCase)));
 
         foreach (var (uid, comp) in finalObjectives.OrderBy(_ => Random.Shared.Next()))
         {
@@ -286,7 +280,7 @@ public sealed partial class ObjectiveControlSystem
             ("message", message));
 
         _roundStats.RecordObjectiveVictory(faction);
-        _gameTicker.EndRound(roundEndText);
+        _gameTicker.EndRound(roundEndText, victoryFaction: faction); // RuCM changes — CFB-17
     }
 
     public void InitializeObjectiveStatuses(CMUObjectiveComponent obj)

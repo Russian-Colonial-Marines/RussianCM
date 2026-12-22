@@ -4,6 +4,8 @@
   name: M240 incinerator unit
   description: M240 incinerator unit has proven to be one of the most effective weapons at clearing out soft-targets. This is a weapon to be feared and respected as it is quite deadly.
   components:
+  - type: CMUGunDistantSound # CMU14
+    maxRange: 0
   - type: Sprite
     sprite: _RMC14/Objects/Weapons/Guns/Flamethrower/m34.rsi
     state: base
@@ -61,6 +63,9 @@
     heavy: 0.806
   - type: GunRequiresWield
   - type: RMCFlamerAmmoProvider
+    streamRange: 5 # CMU14: ordinary fuel fires in a line.
+  - type: CMUFlamerZFalloff # CMU14
+    falloffPerLevel: 0.45
   - type: MagazineVisuals
     magState: mag
     steps: 1

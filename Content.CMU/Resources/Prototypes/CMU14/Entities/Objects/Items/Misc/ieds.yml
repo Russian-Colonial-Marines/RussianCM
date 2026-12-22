@@ -123,7 +123,7 @@
   name: 155mm improvised explosive device
   description: When the king of battle can't make it to the fight, its subjects must improvise. Handle with care, this artillery shell has been converted into a remote explosive device capable of destroying light vehicles and infantry alike.
   parent: [BasePlasticExplosive, BaseSyndicateContraband]
-  id: AU14IED155mm
+  id: CM14IED155mm
   components:
   - type: LandMine
   - type: ContainerContainer

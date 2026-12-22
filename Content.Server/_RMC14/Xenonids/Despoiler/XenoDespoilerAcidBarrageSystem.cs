@@ -3,6 +3,7 @@ using Content.Shared._RMC14.Actions;
 using Content.Shared._RMC14.Projectiles;
 using Content.Shared._RMC14.Xenonids.Hive;
 using Content.Shared._RMC14.Xenonids.Despoiler;
+using Content.Shared._RuMC14.ZLevels.Shot; // RuMC edit
 using Content.Shared.ActionBlocker;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
@@ -31,6 +32,7 @@ public sealed partial class XenoDespoilerAcidBarrageSystem : EntitySystem
     [Dependency] private SharedXenoHiveSystem _hive = default!;
     [Dependency] private XenoDespoilerCatalyzeFlagSystem _catalyze = default!;
     [Dependency] private CMUZLevelShootingSystem _zLevelShooting = default!; // CMU14
+    [Dependency] private RuMCZShotSystem _zShot = default!; // RuMC edit
 
     private EntityQuery<XenoDespoilerComponent> _despoilerQuery;
     private EntityQuery<XenoDespoilerArmedBarrageComponent> _armedQuery;
@@ -261,6 +263,7 @@ public sealed partial class XenoDespoilerAcidBarrageSystem : EntitySystem
             _rmcProjectile.SetMaxRange(proj, rangeTiles);
             _gun.ShootProjectile(proj, unit * rangeTiles, Vector2.Zero, uid, uid, speed: action.ProjectileSpeed);
             _zLevelShooting.ApplyProjectileVisualOffset(proj, visualOffset);
+            _zShot.Apply(proj, visualOffset, spawnCoords, spawnCoords.Offset(unit * rangeTiles)); // RuMC edit
         }
 
         if (action.FireSound is { } sound)

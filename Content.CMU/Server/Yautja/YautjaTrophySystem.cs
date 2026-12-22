@@ -201,7 +201,7 @@ public sealed partial class YautjaTrophySystem : EntitySystem
     // dies of its wounds after the fight still counts for the hunter who cut it down
     private EntityUid? ResolveHonorKiller(MobStateChangedEvent args)
     {
-        if (args.Origin is { } origin)
+        if (args.Origin is { } origin && origin != args.Target)
             return origin;
 
         if (TryComp(args.Target, out CMULastDamagedByComponent? stamp) &&
@@ -1424,8 +1424,7 @@ public sealed partial class YautjaTrophySystem : EntitySystem
         Dirty(ent);
 
         var name = MetaData(ent).EntityName;
-        if (!name.StartsWith("polished ", StringComparison.OrdinalIgnoreCase))
-            _meta.SetEntityName(ent, $"polished {name}");
+        _meta.SetEntityName(ent, Loc.GetString("cmu-yautja-trophy-polished-name", ("name", name))); // RuMC edit
 
         var record = EnsureComp<YautjaTrophyRecordComponent>(user);
         record.PolishedTrophies++;

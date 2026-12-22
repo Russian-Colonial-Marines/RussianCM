@@ -12,6 +12,9 @@ namespace Content.Shared._RMC14.Mortar;
 public sealed partial class ActiveMortarShellComponent : Component
 {
     [DataField, AutoNetworkedField]
+    public EntityUid? User;
+
+    [DataField, AutoNetworkedField]
     public EntityCoordinates Coordinates;
 
     [DataField, AutoNetworkedField]
@@ -37,6 +40,14 @@ public sealed partial class ActiveMortarShellComponent : Component
 
     [DataField, AutoNetworkedField]
     public TimeSpan LandAt;
+
+    // CMU14: particle explosions
+    [DataField]
+    public EntProtoId? FallEffect;
+
+    [DataField]
+    public TimeSpan FallAt;
+    // CMU14
 
     [DataField, AutoNetworkedField]
     public bool CarvesZLevels;

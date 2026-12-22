@@ -14,6 +14,7 @@
     icon:
       sprite: /Textures/_RMC14/Interface/map_blips.rsi
       state: leader
+  - type: MarineOrders
   - type: Skills
     skills:
       RMCSkillCqc: 2
@@ -59,7 +60,7 @@
 
 - type: entity
   parent: AU14BaseMobSpeciesOrganicLACN
-  suffix: CMU, LACN, Commando Team
+  suffix: CM14, LACN, Commando Team
   id: CMUJobLACNCommandoTeamLeader
   name: LACN Commando Team Leader (Commando Team)
   components:
@@ -183,7 +184,7 @@
 
 - type: entity
   parent: AU14BaseMobSpeciesOrganicLACN
-  suffix: CMU, LACN, Commando Team
+  suffix: CM14, LACN, Commando Team
   id: CMUJobLACNCommandoPointman
   name: LACN Commando Pointman (Commando Team)
   components:
@@ -308,7 +309,7 @@
 
 - type: entity
   parent: AU14BaseMobSpeciesOrganicLACN
-  suffix: CMU, LACN, Commando Team
+  suffix: CM14, LACN, Commando Team
   id: CMUJobLACNCommandoScout
   name: LACN Commando Scout (Commando Team)
   components:
@@ -430,7 +431,7 @@
 
 - type: entity
   parent: AU14BaseMobSpeciesOrganicLACN
-  suffix: CMU, LACN, Commando Team
+  suffix: CM14, LACN, Commando Team
   id: CMUJobLACNCommandoAutomaticRifleman
   name: LACN Commando Automatic Rifleman (Commando Team)
   components:
@@ -548,7 +549,7 @@
 
 - type: entity
   parent: AU14BaseMobSpeciesOrganicLACN
-  suffix: CMU, LACN, Commando Team
+  suffix: CM14, LACN, Commando Team
   id: CMUJobLACNCommandoRifleman
   name: LACN Commando Rifleman (Commando Team)
   components:

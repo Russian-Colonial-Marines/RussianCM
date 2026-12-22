@@ -1,7 +1,9 @@
+using Content.Server.CMU14.Threats.Mobs.WorkingJoe;
 using Content.Shared._RMC14.Synth;
 using Content.Shared.CMU14.Round.Antags.EarlyWarning;
 using Content.Shared.CMU14.Round.Antags.EarlyWarning.Melding;
 using Content.Shared.CMU14.Threats.Mobs.WorkingJoe;
+using Content.Shared.CMU14.Threats.Mobs.WorkingJoe.Hijack;
 using Content.Shared.Humanoid;
 using Content.Shared.Mobs.Components;
 using Robust.Shared.Map;
@@ -17,6 +19,8 @@ namespace Content.Server.CMU14.Round.Antags.EarlyWarning.Melding;
 /// </summary>
 public sealed partial class EWJoeMeldingSystem
 {
+    [Dependency] private WorkingJoeConversionSystem _joeConversion = default!;
+
     /// <summary>The first gate a body fails, in the order <see cref="IsEligible"/> checks them.</summary>
     private enum MeldGate : byte
     {
@@ -27,6 +31,8 @@ public sealed partial class EWJoeMeldingSystem
         EarlyWarningJoe,
         Melded,
         Melding,
+        Hijacked,
+        ProtectedJoe,
         ResetImmune,
         NonHumanBody,
         NotSynthetic,
@@ -68,6 +74,7 @@ public sealed partial class EWJoeMeldingSystem
                     return;
                 case MeldGate.Melded:
                 case MeldGate.Melding:
+                case MeldGate.Hijacked:
                     MeldingOrMelded++;
                     return;
                 case MeldGate.ResetImmune:
@@ -150,6 +157,9 @@ public sealed partial class EWJoeMeldingSystem
         if (_mobState.IsDead(uid))
             return MeldGate.Dead;
 
+        if (_joeConversion.IsProtected(uid))
+            return MeldGate.ProtectedJoe;
+
         if (HasComp<EWJoeComponent>(uid))
             return MeldGate.EarlyWarningJoe;
 
@@ -158,6 +168,10 @@ public sealed partial class EWJoeMeldingSystem
 
         if (!pendingOk && HasComp<RiverMeldingComponent>(uid))
             return MeldGate.Melding;
+
+        // a hijacked Working Joe already serves the Grand Machine
+        if (HasComp<CMUHijackedJoeComponent>(uid))
+            return MeldGate.Hijacked;
 
         // freed or spared by a reset key: neither a debt retry nor a new console reaches it yet
         if (TryComp(uid, out RiverMeldImmuneComponent? immune) && _timing.CurTime < immune.Until)

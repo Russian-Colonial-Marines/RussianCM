@@ -7,7 +7,9 @@ using Content.Server.Destructible;
 using Content.Server.NodeContainer.EntitySystems;
 using Content.Server.NPC.Pathfinding;
 using Content.Shared._ES.Camera;
+using Content.Server.CMU14.Explosion; // CMU14
 using Content.Shared._RMC14.Explosion;
+using Content.Shared.CMU14.Explosion; // CMU14
 using Content.Shared.Armor;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Camera;
@@ -144,13 +146,26 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
 
     private void OnGetResistance(EntityUid uid, ExplosionResistanceComponent component, ref GetExplosionResistanceEvent args)
     {
-        args.DamageCoefficient *= component.DamageCoefficient;
+        // RMC14
+        var damageCoefficient = component.DamageCoefficient;
+        if (component.DamageCoefficientOverrides.TryGetValue(args.ExplosionPrototype, out var damageCoefficientOverride))
+            damageCoefficient = damageCoefficientOverride;
+
+        args.DamageCoefficient *= damageCoefficient;
+        // RMC14
         if (component.Modifiers.TryGetValue(args.ExplosionPrototype, out var modifier))
             args.DamageCoefficient *= modifier;
     }
 
     /// <inheritdoc/>
-    public override void TriggerExplosive(EntityUid uid, ExplosiveComponent? explosive = null, bool delete = true, float? totalIntensity = null, float? radius = null, EntityUid? user = null)
+    public override void TriggerExplosive(
+        EntityUid uid,
+        ExplosiveComponent? explosive = null,
+        bool delete = true,
+        float? totalIntensity = null,
+        float? radius = null,
+        EntityUid? user = null,
+        Vector2? throwDirection = null) // RMC14
     {
         // log missing: false, because some entities (e.g. liquid tanks) attempt to trigger explosions when damaged,
         // but may not actually be explosive.
@@ -190,7 +205,8 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
             explosive.TileBreakScale,
             explosive.MaxTileBreak,
             explosive.CanCreateVacuum,
-            user);
+            user,
+            throwDirection: throwDirection); // RMC14
 
         var ev = new CMExplosiveTriggeredEvent();
         RaiseLocalEvent(uid, ref ev);
@@ -251,7 +267,8 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
         int maxTileBreak = int.MaxValue,
         bool canCreateVacuum = true,
         EntityUid? user = null,
-        bool addLog = true)
+        bool addLog = true,
+        Vector2? throwDirection = null) // RMC14
     {
         var pos = Transform(uid);
 
@@ -259,7 +276,19 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
 
         var posFound = _transformSystem.TryGetMapOrGridCoordinates(uid, out var gridPos, pos);
 
-        QueueExplosion(mapPos, typeId, totalIntensity, slope, maxTileIntensity, uid, tileBreakScale, maxTileBreak, canCreateVacuum, addLog: false);
+        QueueExplosion(
+            mapPos,
+            typeId,
+            totalIntensity,
+            slope,
+            maxTileIntensity,
+            uid,
+            tileBreakScale,
+            maxTileBreak,
+            canCreateVacuum,
+            addLog: false,
+            throwDirection: throwDirection,
+            user: user); // RMC14
 
         if (!addLog)
             return;
@@ -295,7 +324,9 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
         float tileBreakScale = 1f,
         int maxTileBreak = int.MaxValue,
         bool canCreateVacuum = true,
-        bool addLog = true)
+        bool addLog = true,
+        Vector2? throwDirection = null, // RMC14
+        EntityUid? user = null) // RMC14
     {
         if (totalIntensity <= 0 || slope <= 0)
             return;
@@ -314,27 +345,44 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
                         EntityManager.System<Content.Shared.Gibbing.GibbingSystem>().GibbingSuppressed;
         // Snapshot the firing vehicle before the projectile is deleted.
         var sourceVehicle = GetCMUProjectileVehicle(cause);
+        // Keep FOB rockets as their blast's damage origin so their damage cap still applies.
+        user = GetCMUExplosionUser(cause, user);
         // CMU14 End
-        // try to combine explosions on the same tile if they are the same type
-        foreach (var queued in _queuedExplosions)
+        // RMC14
+        Vector2? normalizedThrowDirection = null;
+        if (throwDirection is { } directionToNormalize && !directionToNormalize.IsLengthZero())
+            normalizedThrowDirection = directionToNormalize.Normalized();
+
+        // Directional explosions need to retain their individual direction and cause. RMC14
+        if (normalizedThrowDirection == null)
         {
-            // ignore different types or those on different maps
-            if (queued.Proto.ID != type.ID || queued.Epicenter.MapId != epicenter.MapId)
-                continue;
+            // try to combine explosions on the same tile if they are the same type
+            foreach (var queued in _queuedExplosions)
+            {
+                // ignore different types or those on different maps
+                if (queued.Proto.ID != type.ID || queued.Epicenter.MapId != epicenter.MapId)
+                    continue;
 
-            // CMU14 Begin
-            // Keep gibbing policy and crew-damage exemptions separate when combining blasts.
-            if (queued.NonGibbing != nonGibbing || queued.SourceVehicle != sourceVehicle)
-                continue;
-            // CMU14 End
-            var dst2 = queued.Proto.MaxCombineDistance * queued.Proto.MaxCombineDistance;
-            var direction = queued.Epicenter.Position - epicenter.Position;
-            if (direction.LengthSquared() > dst2)
-                continue;
+                // Preserve attribution without changing how anonymous explosions are combined. RMC14
+                var attributionDiffers = (queued.User != null || user != null) &&
+                    (queued.Cause != cause || queued.User != user);
+                if (queued.ThrowDirection != null || attributionDiffers)
+                    continue;
 
-            // they are close enough to combine so just add total intensity and prevent queuing another one
-            queued.TotalIntensity += totalIntensity;
-            return;
+                // CMU14 Begin
+                // Keep gibbing policy and crew-damage exemptions separate when combining blasts.
+                if (queued.NonGibbing != nonGibbing || queued.SourceVehicle != sourceVehicle)
+                    continue;
+                // CMU14 End
+                var dst2 = queued.Proto.MaxCombineDistance * queued.Proto.MaxCombineDistance;
+                var direction = queued.Epicenter.Position - epicenter.Position;
+                if (direction.LengthSquared() > dst2)
+                    continue;
+
+                // they are close enough to combine so just add total intensity and prevent queuing another one
+                queued.TotalIntensity += totalIntensity;
+                return;
+            }
         }
 
         var boom = new QueuedExplosion(type)
@@ -347,10 +395,14 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
             MaxTileBreak = maxTileBreak,
             CanCreateVacuum = canCreateVacuum,
             Cause = cause,
+            CMUParticlesOverride = CompOrNull<CMUExplosionParticlesOverrideComponent>(cause)?.Particles.Id, // CMU14: particle explosions
+            IsCAS = HasComp<Content.Shared._RMC14.Dropship.Weapon.AmmoInFlightComponent>(cause), // CMU14
             // CMU14 Begin
             NonGibbing = nonGibbing,
             SourceVehicle = sourceVehicle,
             // CMU14 End
+            ThrowDirection = normalizedThrowDirection, // RMC14
+            User = user, // RMC14
         };
         _explosionQueue.Enqueue(boom);
         _queuedExplosions.Add(boom);
@@ -374,6 +426,12 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
 
         var visualEnt = CreateExplosionVisualEntity(pos, queued.Proto.ID, spaceMatrix, spaceData, gridData.Values, iterationIntensity);
 
+        // CMU14: explosion visuals, republished so the cached state carries them
+        var cmuSpawnedEv = new CMUExplosionVisualsSpawnedEvent(queued.CMUParticlesOverride, queued.ThrowDirection);
+        RaiseLocalEvent(visualEnt, ref cmuSpawnedEv);
+        PublishVisualState((visualEnt, Comp<ExplosionVisualsComponent>(visualEnt)));
+        // CMU14
+
         // camera shake
 
         //For whatever bloody reason, sound system requires ENTITY coordinates.
@@ -395,25 +453,55 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
             ? queued.Proto.SmallSound
             : queued.Proto.Sound;
 
-        _audio.PlayStatic(sound, filter, mapEntityCoords, true, sound.Params);
+        // CMU14: particle explosions
+        var cmuPowered = queued.Proto.PowerPerIntensity > 0;
+        if (cmuPowered &&
+            queued.Proto.BigSound is { } cmuBigSound &&
+            CMUExplosionVisuals.EpicenterPower(iterationIntensity, queued.Proto.PowerPerIntensity) >= queued.Proto.BigSoundMinPower)
+        {
+            sound = cmuBigSound;
+        }
+        // CMU14
+
+        // cmu edit start: the blast is heard on every level of the z-network.
+        // _audio.PlayStatic(sound, filter, mapEntityCoords, true, sound.Params);
+        // CMU14: keep the shake filter independent and retain an origin for adjacent deck projections.
+        var budget = EntityManager.System<Content.Shared.CMU14.Audio.CMUSharedAudioBudgetSystem>();
+        var resolvedBlast = _audio.ResolveSound(sound);
+        var listeners = budget.LimitAudience(resolvedBlast, filter, sound.Params);
+        var cmuPlayed = _audio.PlayStatic(resolvedBlast, listeners, mapEntityCoords, true, sound.Params);
+        if (cmuPlayed is { } playedBlast)
+            budget.Track(playedBlast.Component, listeners);
+        EntityManager.System<Content.Shared.CMU14.ZLevels.Core.EntitySystems.CMUSharedZLevelsSystem>()
+            .ProjectOrdnanceAudioAcrossZ(cmuPlayed, audioRange); // CMU14: distant reports own sealed decks.
+        // cmu edit end
 
         // cmu edit start
         var cmuExplosionEv = new Content.Server.CMU14.Hearing.CMUExplosionSpawnedEvent(pos, iterationIntensity.Count);
         RaiseLocalEvent(ref cmuExplosionEv);
         // cmu edit end
 
-        // play far sound
-        // far sound should play for anyone who wasn't in range of any of the effects of the bomb
-        var farAudioRange = iterationIntensity.Count * 5;
-        var farFilter = Filter.Empty().AddInRange(pos, farAudioRange).RemoveInRange(pos, audioRange);
+        // CMU14 Begin - keep the direct blast and its shake independent of the delayed acoustic report.
+        // var farAudioRange = iterationIntensity.Count * 5;
+        // var farFilter = Filter.Empty().AddInRange(pos, farAudioRange).RemoveInRange(pos, audioRange);
+        var farAudioRange = Math.Max(60, iterationIntensity.Count * 5);
+        // CMU14 End
         var farSound = iterationIntensity.Count < queued.Proto.SmallSoundIterationThreshold
             ? queued.Proto.SmallSoundFar
             : queued.Proto.SoundFar;
+
+        // CMU14 Begin: the report system selects listeners for powered explosions too.
+        if (cmuPowered)
+            farSound = queued.Proto.SoundFar;
+        // CMU14 End
 
         var farTranslationShake = iterationIntensity.Count < queued.Proto.SmallSoundIterationThreshold
             ? new ESScreenshakeParameters() { Trauma = 0.4f, DecayRate = 0.6f, Frequency = 0.014f }
             : new ESScreenshakeParameters() { Trauma = 0.6f, DecayRate = 0.2f, Frequency = 0.014f };
 
+        // cmu edit start: the shake reaches players on the other z-levels of the column too.
+        CMUAddZLevelShakeRecipients(filter, pos, MathF.Max(audioRange, FarScreenShakeRange));
+        // cmu edit end
         var shakeFilter = filter.RemoveWhere(session =>
         {
             if (!_netConfig.GetClientCVar(session.Channel, CCVars.ExplosionScreenShakeEnabled))
@@ -421,11 +509,19 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
 
             return _netConfig.GetClientCVar(session.Channel, CCVars.ExplosionScreenShakeIgnoreFar) &&
                    session.AttachedEntity is { } shakeEntity &&
-                   (_transformSystem.GetWorldPosition(shakeEntity) - pos.Position).Length() > FarScreenShakeRange;
+                   // cmu edit start: distance is measured on the player's own level.
+                   // (_transformSystem.GetWorldPosition(shakeEntity) - pos.Position).Length() > FarScreenShakeRange;
+                   CMUShakeDistance(shakeEntity, pos) > FarScreenShakeRange;
+                   // cmu edit end
         });
         _shake.Screenshake(shakeFilter, farTranslationShake, null);
 
-        _audio.PlayGlobal(farSound, farFilter, true, farSound.Params);
+        // CMU14 Begin
+        // _audio.PlayGlobal(farSound, farFilter, true, farSound.Params);
+        EntityManager.System<Content.Server.CMU14.Audio.CMUCombatReportSystem>().Explosion(pos,
+            iterationIntensity.Count < queued.Proto.SmallSoundIterationThreshold,
+            Math.Min(audioRange, sound.Params.MaxDistance), farAudioRange, farSound);
+        // CMU14 End
 
         return new Explosion(this,
             queued.Proto,
@@ -445,7 +541,10 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
             // CMU14 Begin
             queued.NonGibbing,
             queued.SourceVehicle,
+            queued.IsCAS, // CMU14
             // CMU14 End
+            queued.ThrowDirection, // RMC14
+            queued.User, // RMC14
             _map,
             _damageableSystem,
             _tileHistoryQuery);

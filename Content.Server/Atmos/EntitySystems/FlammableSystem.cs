@@ -6,6 +6,8 @@ using Content.Server.Temperature.Systems;
 using Content.Shared._RMC14.Atmos;
 using Content.Shared._RMC14.Water;
 using Content.Shared._RMC14.Xenonids;
+using Content.Shared._RMC14.Xenonids.Heatshield;
+using Content.Shared.Mobs.Systems;
 using Content.Shared._RMC14.Xenonids.Projectile.Spit;
 using Content.Shared.CMU14.Yautja;
 using Content.Shared.ActionBlocker;
@@ -60,6 +62,7 @@ namespace Content.Server.Atmos.EntitySystems
         [Dependency] private SharedRMCFlammableSystem _rmcFlammable = default!;
         [Dependency] private RMCWaterSystem _rmcWater = default!;
         [Dependency] private XenoSpitSystem _xenoSpit = default!;
+        [Dependency] private MobStateSystem _mobState = default!;
         [Dependency] private IGameTiming _timing = default!;
 
         [Dependency] private EntityQuery<InventoryComponent> _inventoryQuery = default!;
@@ -500,7 +503,10 @@ namespace Content.Server.Atmos.EntitySystems
                 if (value <= component.Threshold)
                     return;
 
-                // Ignite that sucker
+                // CMU14: heat damage is indirect, even if the heat came from another burning mob.
+                if (!_rmcFlammable.CanBeIgnited(uid, uid, 1))
+                    return;
+
                 flammable.FireStacks += component.FireStacks;
                 Ignite(uid, uid, flammable);
             }
@@ -555,6 +561,10 @@ namespace Content.Server.Atmos.EntitySystems
                 var fireStackMod = Math.Max(MathF.Log2(deltaTemp / 100) + 1, 0);
                 var fireStackDelta = fireStackMod - flammable.Comp.FireStacks;
                 var flammableEntity = flammable.Owner;
+                // CMU14: ambient heat must respect the same ignition immunity as standing flames.
+                if (!_rmcFlammable.CanBeIgnited(flammableEntity, flammableEntity, 1))
+                    continue;
+
                 if (fireStackDelta > 0)
                     AdjustFireStacks(flammableEntity, fireStackDelta, flammable);
 
@@ -702,6 +712,10 @@ namespace Content.Server.Atmos.EntitySystems
                 return;
             }
 
+            // Fire from the Heatshield's Fuel Jump or Fire Sweep never hurts corpses.
+            if (HasComp<HeatshieldBurnComponent>(uid) && _mobState.IsDead(uid))
+                return;
+
             if (!TryComp<OnFireComponent>(uid, out var rmcFire) ||
                 rmcFire.Intensity <= 0 ||
                 rmcFire.Duration <= 0)
@@ -717,8 +731,11 @@ namespace Content.Server.Atmos.EntitySystems
                 ? XenoBurnTickScale(rmcFire.Intensity, flammable.FireStacks, rmcFire.Duration) * protectionMultiplier * flammable.Damage / 2 // CMU14
                 : rmcFire.Intensity / 5f * flammable.Damage;
 
-            if (_steppingOnFireQuery.HasComp(uid))
-                damage *= 2;
+            // CMU14: the direct-hit reduction lasts for this continuous contact with fire.
+            // if (_steppingOnFireQuery.HasComp(uid))
+            //     damage *= 2;
+            if (_steppingOnFireQuery.TryComp(uid, out var stepping))
+                damage *= 2f * stepping.StandingDamageScale;
 
             var immunity = new RMCGetFireImmunityEvent(null);
             RaiseLocalEvent(uid, ref immunity);

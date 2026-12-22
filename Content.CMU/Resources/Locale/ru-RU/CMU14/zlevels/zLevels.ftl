@@ -22,6 +22,8 @@ cmu-zlevel-voice-from-down = {$name} (снизу)
 cmu-zlevel-ladder-no-level = Лестница не продолжается в этом направлении.
 cmu-zlevel-ladder-look-up = Посмотреть вверх
 cmu-zlevel-ladder-look-down = Посмотреть вниз
+cmu-zlevel-ladder-climb-down = спуститься вниз
+cmu-zlevel-ladder-climb-up = подняться наверх
 cmu-zlevel-ladder-start-self = Вы начинаете подниматься по лестнице.
 cmu-zlevel-ladder-start-others = {$user} начинает подниматься по лестнице.
 cmu-zlevel-ladder-finish-self = Вы поднимаетесь по лестнице.
@@ -37,4 +39,4 @@ cmu-zlevel-ladder-collapse = Лишённая опоры лестница скл
 cmu-zlevel-ladder-retract-no-hand = Чтобы сложить лестницу, вам нужна свободная рука.
 cmu-zlevel-ladder-retract-finish = Вы складываете лестницу.
 # AU14 (переработка строительства): этап 1 цикла взгляда вверх (слабый силуэт верхнего уровня).
-cmu-zlevel-faint-up-enabled = Вы бросаете взгляд вверх и едва различаете уровень над собой.
+cmu-zlevel-faint-up-enabled = Вы бросаете взгляд вверх и едва различаете уровень над собой. Ctrl + колесо мыши - смотреть выше/ниже.

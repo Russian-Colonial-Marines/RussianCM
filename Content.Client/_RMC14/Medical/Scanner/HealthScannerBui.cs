@@ -233,7 +233,7 @@ public sealed partial class HealthScannerBui : BoundUserInterface
         // cmu edit start: blood type and saline share
         _window.BloodTypeLabel.Text = uiState.CMUBloodType is { } bloodType
             ? Loc.GetString("cmu-health-analyzer-blood-type", ("type", bloodType))
-            : "Blood:";
+            : Loc.GetString("cmu-health-analyzer-blood");
         // cmu edit end
         var percentage = uiState.MaxBlood == 0 ? 100 : uiState.Blood.Float() / uiState.MaxBlood.Float() * 100f;
         var percentageString = MathHelper.CloseTo(percentage, 100) ? "100%" : $"{percentage:F1}%";
@@ -496,6 +496,10 @@ public sealed partial class HealthScannerBui : BoundUserInterface
         // cmu edit end
         AppendWoundTag(tags, part);
         AppendShrapnelTag(tags, part);
+        // cmu edit start
+        if (part.TaserProngs > 0)
+            tags.Add((Loc.GetString("cmu-medical-scanner-chip-taser-prongs", ("count", part.TaserProngs)), Color.FromHex("#E0C060")));
+        // cmu edit end
         if (part.Eschar)
             tags.Add((Loc.GetString("cmu-medical-scanner-eschar"), Color.FromHex("#C49A7A")));
         if (part.Splinted)
@@ -624,7 +628,10 @@ public sealed partial class HealthScannerBui : BoundUserInterface
             {
                 continue;
             }
-            tags.Add((Loc.GetString("cmu-medical-scanner-bleed-internal"), Color.FromHex("#FF6060")));
+            // CMU14: distinguish an active bleed from a temporarily suppressed injury.
+            tags.Add(bleed.Suppressed
+                ? (Loc.GetString("cmu-medical-scanner-bleed-internal-suppressed"), Color.FromHex("#D9A05B"))
+                : (Loc.GetString("cmu-medical-scanner-bleed-internal"), Color.FromHex("#FF6060")));
             return;
         }
     }
@@ -724,8 +731,13 @@ public sealed partial class HealthScannerBui : BoundUserInterface
                 if (sev > worst) worst = sev;
             }
         }
-        if (uiState.CMUInternalBleeds is { Count: > 0 })
-            if (worst < PartSeverity.Critical) worst = PartSeverity.Critical;
+        // CMU14: a suppressed bleed needs attention but is not actively draining blood.
+        if (uiState.CMUInternalBleeds is { Count: > 0 } bleeds)
+        {
+            var severity = bleeds.Exists(b => !b.Suppressed) ? PartSeverity.Critical : PartSeverity.Damaged;
+            if (worst < severity)
+                worst = severity;
+        }
 
         var (word, bgColor) = worst switch
         {

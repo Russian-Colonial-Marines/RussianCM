@@ -4,14 +4,16 @@
   groups:
   - CivSatchelAU14
   - CMUCorporateSkirts
-  - CMUStockings
+  - CivFootwearAU14
+  - CivHatsAU14
+  - CivGlassesAU14
+  - CivJumpsuitAU14
+  - CivJacketAU14
   - PaperworkRMC
   - RecreationalRMC
   - CannedDrinksAU14
   - SmokablesRMC
-  - EyewearRMC
   - MasksRMC
-  - HeadwearCLFAU14
 
 - type: roleLoadout
   id: JobAU14JobCivilianEthicsAndWellnessAdvisor
@@ -20,7 +22,6 @@
   - CMUCivilianPsychologistSpecialization
   - CivSatchelAU14
   - CivFootwearAU14
-  - CMUStockings
   - CivHatsAU14
   - CivGlassesAU14
   - CivJumpsuitAU14
@@ -29,9 +30,7 @@
   - RecreationalRMC
   - CannedDrinksAU14
   - SmokablesRMC
-  - EyewearRMC
   - MasksRMC
-  - HeadwearCLFAU14
 
 - type: roleLoadout
   id: JobAU14JobCivilianShopkeep
@@ -39,7 +38,6 @@
   groups:
   - CivSatchelAU14
   - CivFootwearAU14
-  - CMUStockings
   - CivHatsAU14
   - CivGlassesAU14
   - CivJumpsuitAU14
@@ -48,9 +46,7 @@
   - RecreationalRMC
   - CannedDrinksAU14
   - SmokablesRMC
-  - EyewearRMC
   - MasksRMC
-  - HeadwearCLFAU14
 
 - type: roleLoadout
   id: JobAU14JobCivilianOrbitalLawyer
@@ -58,22 +54,24 @@
   groups:
   - CivSatchelAU14
   - CMUCorporateSkirts
-  - CMUStockings
+  - CivFootwearAU14
+  - CivHatsAU14
+  - CivGlassesAU14
+  - CivJumpsuitAU14
+  - CivJacketAU14
   - PaperworkRMC
   - RecreationalRMC
   - CannedDrinksAU14
   - SmokablesRMC
-  - EyewearRMC
   - MasksRMC
-  - HeadwearCLFAU14
 
 - type: roleLoadout
   id: JobAU14JobMobBoss
   points: 7
   groups:
   - CivSatchelAU14
+  - CMUCorporateSkirts
   - CivFootwearAU14
-  - CMUStockings
   - CivHatsAU14
   - CivGlassesAU14
   - CivJumpsuitAU14
@@ -82,17 +80,15 @@
   - RecreationalRMC
   - CannedDrinksAU14
   - SmokablesRMC
-  - EyewearRMC
   - MasksRMC
-  - HeadwearCLFAU14
 
 - type: roleLoadout
   id: JobAU14JobMobGoon
   points: 7
   groups:
   - CivSatchelAU14
+  - CMUCorporateSkirts
   - CivFootwearAU14
-  - CMUStockings
   - CivHatsAU14
   - CivGlassesAU14
   - CivJumpsuitAU14
@@ -101,9 +97,7 @@
   - RecreationalRMC
   - CannedDrinksAU14
   - SmokablesRMC
-  - EyewearRMC
   - MasksRMC
-  - HeadwearCLFAU14
 
 - type: roleLoadout
   id: JobAU14JobCivilianPrisoner

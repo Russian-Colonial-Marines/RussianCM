@@ -23,6 +23,7 @@ using Content.Shared._RMC14.Construction;
 using Content.Shared._RMC14.CrashLand;
 using Content.Shared._RMC14.Dropship;
 using Content.Shared._RMC14.Dropship.Weapon;
+using Content.Shared._RMC14.EntityPreset;
 using Content.Shared._RMC14.Map;
 using Content.Shared._RuMC14.Reinforcements; // RuMC edit
 using Content.Shared.Access;
@@ -79,6 +80,7 @@ public sealed partial class ThirdPartySystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private RMCMapSystem _rmcMap = default!;
     [Dependency] private PlatoonSpawnRuleSystem _platoons = default!;
+    [Dependency] private CMUSurvivorScaledSpawnSystem _survivorSpawns = default!;
     [Dependency] private SurvivorSupplementSystem _survivorSupplement = default!; // CMU14
     [Dependency] private Content.Server.Administration.Logs.IAdminLogManager _adminLogs = default!;
     private static readonly ProtoId<JobPrototype> ThirdPartyLeaderJobId = new("AU14JobThirdPartyLeader");
@@ -88,6 +90,9 @@ public sealed partial class ThirdPartySystem : EntitySystem
     // Seats within this range of a flight console are left empty so the group picks its own pilot.
     private const float CockpitSeatRange = 1.5f;
     private static readonly EntProtoId PilotSeat = "CMSeatPilot";
+
+    /// <summary>Navigation console spawned at a third-party dropship's DSPilot marker.</summary>
+    public static readonly EntProtoId DefaultThirdPartyNavConsole = "CMComputerDropshipNavigationThirdParty";
     private readonly ISawmill _sawmill = Logger.GetSawmill("thirdparty");
 
     // --- State for round third party spawning ---
@@ -111,6 +116,7 @@ public sealed partial class ThirdPartySystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        InitializeForcedNightmare();
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
@@ -122,11 +128,13 @@ public sealed partial class ThirdPartySystem : EntitySystem
         _scheduledForces.Clear();
         _queuedParties.Clear();
         _automaticForces.Clear();
+        _rareArrivals.Clear();
     }
 
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+        UpdateRareArrivals();
         if (!_spawningActive || _thirdPartyList == null)
             return;
         if (_nextThirdPartyIndex >= _thirdPartyList.Count)
@@ -324,7 +332,12 @@ public sealed partial class ThirdPartySystem : EntitySystem
             : string.IsNullOrWhiteSpace(party.EntryMethod) ? "ground" : party.EntryMethod;
         // Presets can force shuttle entry; ground spawn puts parties inside enemy lines unprepared.
         // Admin overrides keep precedence.
-        var groundEntryForbidden = _auRoundSystem.SelectedPreset is { ThirdPartyForceShuttle: true };
+        // Planets can keep their round-start survivors on the ground markers they place for them. A party
+        // the map has no usable markers for still comes by shuttle, since the ground spawn would abort.
+        var groundEntryForbidden = _auRoundSystem.SelectedPreset is { ThirdPartyForceShuttle: true }
+            && !(roundStart
+                && _auRoundSystem.GetSelectedPlanet() is { RoundStartThirdPartiesOnGround: true }
+                && HasUsableGroundMarkers(spawnProto));
         if (groundEntryForbidden
             && !overrideDropship.HasValue
             && string.Equals(entryMethod, "ground", StringComparison.OrdinalIgnoreCase))
@@ -350,6 +363,7 @@ public sealed partial class ThirdPartySystem : EntitySystem
         }
 
         // Maintain compatibility with existing code that uses these locals.
+        ThirdPartyDropshipReturnDestinationComponent? survivorReturn = null;
         bool useDropship = entryMethod.Equals("shuttle", StringComparison.OrdinalIgnoreCase);
 
         if (useDropship)
@@ -395,6 +409,11 @@ public sealed partial class ThirdPartySystem : EntitySystem
             preparation.Result!.Entities.Add(returnDestination);
             var returnDestinationComp = EnsureComp<ThirdPartyDropshipReturnDestinationComponent>(returnDestination);
             returnDestinationComp.Shuttle = mainGridUid;
+            if (roundStart && party.AnnounceAsSurvivors)
+            {
+                returnDestinationComp.RetireOnReturn = true;
+                survivorReturn = returnDestinationComp;
+            }
 
             EnsureComp<DropshipDestinationComponent>(returnDestination);
             _sharedDropshipSystem.SetDestinationShip(returnDestination, mainGridUid);
@@ -422,57 +441,7 @@ public sealed partial class ThirdPartySystem : EntitySystem
             _sawmill.Debug($"[ThirdPartySystem] Dropship markers collected: {markerEntities.Count}");
 
             // Spawn consoles
-            var consoleMarkers = Transform(mainGridUid).ChildEnumerator;
-            var vendorMarkers = new List<Entity<VendorMarkerComponent>>();
-            while (consoleMarkers.MoveNext(out var child))
-            {
-                if (TryComp<VendorMarkerComponent>(child, out var marker))
-                    vendorMarkers.Add((child, marker));
-            }
-
-            var consoleCount = 0;
-            foreach (var (vmarkerUid, vmarkerComp) in vendorMarkers)
-            {
-                try
-                {
-                    var markerXform = Transform(vmarkerUid);
-
-                    switch (vmarkerComp.Class)
-                    {
-                        case PlatoonMarkerClass.DSPilot:
-                            try
-                            {
-                                // SpawnEntity has no rotation parameter, so spawn attached to keep the marker's rotation
-                                _entityManager.SpawnAttachedTo("CMComputerDropshipNavigationThirdParty",
-                                    markerXform.Coordinates, rotation: markerXform.LocalRotation);
-                                consoleCount++;
-                            }
-                            catch (Exception ex)
-                            {
-                                _sawmill.Error($"[ThirdPartySystem] Failed to spawn Dropship Navigation console: {ex}");
-                            }
-
-                            break;
-                        case PlatoonMarkerClass.DSWeapons:
-                            try
-                            {
-                                _entityManager.SpawnAttachedTo("CMComputerDropshipWeapons", markerXform.Coordinates, rotation: markerXform.LocalRotation);
-                                consoleCount++;
-                            }
-                            catch (Exception ex)
-                            {
-                                _sawmill.Error($"[ThirdPartySystem] Failed to spawn Dropship Weapons console: {ex}");
-                            }
-
-                            break;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _sawmill.Debug($"[ThirdPartySystem] Skipping vendor marker {vmarkerUid} (class={vmarkerComp.Class}) due to component error: {ex}");
-                }
-            }
-
+            var consoleCount = SpawnDropshipConsoles(mainGridUid);
             _sawmill.Debug($"[ThirdPartySystem] Dropship consoles spawned: {consoleCount}");
 
             if (ship != null)
@@ -548,6 +517,14 @@ public sealed partial class ThirdPartySystem : EntitySystem
             spawnProto.EntitiesToSpawn);
         int leaderReq = leaderBodies.Values.Sum();
         int gruntReq = gruntBodies.Values.Sum();
+        if (roundStart && _auRoundSystem.GetLockedSurvivorSlots(party) is { } slots)
+        {
+            if (slots == 0)
+                yield break;
+
+            gruntReq = Math.Clamp(slots - leaderReq, 0, gruntReq);
+        }
+
         int entityReq = entityBodies.Values.Sum();
         var seatedLeaders = Math.Min(leaderReq, dropshipSeats.Count);
         var leaderMarkerReq = leaderReq - seatedLeaders;
@@ -805,12 +782,34 @@ public sealed partial class ThirdPartySystem : EntitySystem
             }
         }
 
+        var objectives = new HashSet<EntProtoId>();
+        Queue<Entity<CMUSurvivorScaledSpawnerComponent>>? replacements = null;
+        if (roundStart && party.SurvivorReplacementGroup is { } group)
+        {
+            if ((useDropship ? GetGroundMarkerMap() : mapId) is { } groundMap)
+            {
+                replacements = _survivorSpawns
+                    .GetMarkers(group, groundMap, Math.Min(gruntReq, (leaderReq + gruntReq) / 2));
+            }
+
+            var pool = gruntBodies.SelectMany(pair => Enumerable.Repeat(pair.Key, pair.Value)).ToList();
+            _random.Shuffle(pool);
+            gruntBodies = pool.Take(gruntReq).GroupBy(id => id).ToDictionary(roles => roles.Key, roles => roles.Count());
+        }
+
         // Spawn grunts
         _sawmill.Debug("[ThirdPartySystem] Spawning grunts...");
         foreach ((string protoId, int count) in gruntBodies)
         {
             for (var i = 0; i < count; i++)
             {
+                if (replacements is { Count: > 0 } &&
+                    _survivorSpawns.TrySpawnNext(replacements, objectives))
+                {
+                    yield return ForceDeploymentStep.Spawned;
+                    continue;
+                }
+
                 if (!TrySpawnBuckledInSeat(protoId, dropshipSeats, spawnedGrunts, "grunt", !roundStart)
                     && !TrySpawnAtMarker(protoId, gruntMarkers, unsafeGruntMarkers, reusableGruntMarkers,
                         reusableUnsafeGruntMarkers, spawnedGrunts, parachuteMode, useDropship, "grunt",
@@ -827,6 +826,8 @@ public sealed partial class ThirdPartySystem : EntitySystem
         spawnedLeaders.RemoveAll(uid => _entityManager.Deleted(uid));
         spawnedGrunts.RemoveAll(uid => _entityManager.Deleted(uid));
 
+        AssignDeploymentOrders(party, spawnedLeaders.Concat(spawnedGrunts));
+
         // In Force on Force a party whose allegiance matches exactly one side's platoon is part
         // of that side: identification treats its members as teammates of it.
         var alignedSide = ResolveFoFAlignedSide(party);
@@ -838,6 +839,14 @@ public sealed partial class ThirdPartySystem : EntitySystem
                 side.Side = alignedSide;
                 _entityManager.Dirty(mob, side);
             }
+        }
+
+        var callingSide = summoningFaction?.ToLowerInvariant();
+        if (party.CallerCommunications is { } channels && callingSide is "govfor" or "opfor")
+        {
+            var communications = _entityManager.System<CMUThirdPartyCallerSystem>();
+            foreach (var member in spawnedLeaders.Concat(spawnedGrunts))
+                communications.IssueCommunications(member, callingSide, channels);
         }
 
         if (party.SpeaksColonyLanguage)
@@ -859,6 +868,17 @@ public sealed partial class ThirdPartySystem : EntitySystem
             var callerSystem = _entityManager.System<CMUThirdPartyCallerSystem>();
             foreach (var mob in spawnedLeaders.Concat(spawnedGrunts))
                 callerSystem.ApplyCaller(mob, calledBy);
+        }
+
+        // Pocket money for people. Animals and vehicles on a roster have nowhere to carry it.
+        if (party.StartingCash is { } startingCash)
+        {
+            var presets = _entityManager.System<EntityPresetSystem>();
+            foreach (var mob in spawnedLeaders.Concat(spawnedGrunts))
+            {
+                if (HasComp<HumanoidProfileComponent>(mob))
+                    presets.ApplyPreset(mob, startingCash);
+            }
         }
 
         // Spawn ents
@@ -935,7 +955,16 @@ public sealed partial class ThirdPartySystem : EntitySystem
         if (roundStart && party.AnnounceAsSurvivors) // CMU14
         {
             foreach (EntityUid survivor in spawnedLeaders.Concat(spawnedGrunts))
+            {
                 _survivorSupplement.ApplyToSurvivor(survivor);
+                survivorReturn?.SurvivorRoles.Add(survivor);
+            }
+
+            // CMU14: lets survivor-scaled extras (colony Working Joe slots) join the party
+            var survivorsSpawned = new CMUSurvivorPartySpawnedEvent(party, spawnedLeaders.Concat(spawnedGrunts).ToList());
+            if (objectives.Count > 0)
+                _survivorSpawns.BriefSurvivors(survivorsSpawned.Survivors, objectives);
+            RaiseLocalEvent(ref survivorsSpawned);
         }
 
         if (roundStart && assignedJobs != null)
@@ -989,6 +1018,67 @@ public sealed partial class ThirdPartySystem : EntitySystem
                 body => body.Key,
                 body => Math.Max(0, body.Value),
                 StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    ///     Spawns the flight consoles at the grid's <c>VendorMarker</c> DSPilot and DSWeapons markers.
+    ///     The navigation console prototype defaults to <see cref="DefaultThirdPartyNavConsole"/>.
+    /// </summary>
+    private int SpawnDropshipConsoles(EntityUid grid, EntProtoId? navConsole = null)
+    {
+        var navConsoleId = navConsole ?? DefaultThirdPartyNavConsole;
+        var consoleMarkers = Transform(grid).ChildEnumerator;
+        var vendorMarkers = new List<Entity<VendorMarkerComponent>>();
+        while (consoleMarkers.MoveNext(out var child))
+        {
+            if (TryComp<VendorMarkerComponent>(child, out var marker))
+                vendorMarkers.Add((child, marker));
+        }
+
+        var consoleCount = 0;
+        foreach (var (vmarkerUid, vmarkerComp) in vendorMarkers)
+        {
+            try
+            {
+                var markerXform = Transform(vmarkerUid);
+
+                switch (vmarkerComp.Class)
+                {
+                    case PlatoonMarkerClass.DSPilot:
+                        try
+                        {
+                            // SpawnEntity has no rotation parameter, so spawn attached to keep the marker's rotation
+                            _entityManager.SpawnAttachedTo(navConsoleId.Id,
+                                markerXform.Coordinates, rotation: markerXform.LocalRotation);
+                            consoleCount++;
+                        }
+                        catch (Exception ex)
+                        {
+                            _sawmill.Error($"[ThirdPartySystem] Failed to spawn Dropship Navigation console: {ex}");
+                        }
+
+                        break;
+                    case PlatoonMarkerClass.DSWeapons:
+                        try
+                        {
+                            _entityManager.SpawnAttachedTo("CMComputerDropshipWeapons", markerXform.Coordinates, rotation: markerXform.LocalRotation);
+                            consoleCount++;
+                        }
+                        catch (Exception ex)
+                        {
+                            _sawmill.Error($"[ThirdPartySystem] Failed to spawn Dropship Weapons console: {ex}");
+                        }
+
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                _sawmill.Debug($"[ThirdPartySystem] Skipping vendor marker {vmarkerUid} (class={vmarkerComp.Class}) due to component error: {ex}");
+            }
+        }
+
+        return consoleCount;
     }
 
     private void OpenNavComputersForThirdParty(EntityUid grid)
@@ -1095,6 +1185,7 @@ public sealed partial class ThirdPartySystem : EntitySystem
     {
         _currentThreat = threat;
         _thirdPartyList = _auRoundSystem.SelectedThirdParties.ToList();
+        ApplyForcedSurvivorParty(_thirdPartyList);
         _nextThirdPartyIndex = 0;
         _spawnTimer = 0f;
         _spawnInterval = TimeSpan.FromSeconds(Math.Max(1, intervalSeconds));
@@ -1110,6 +1201,8 @@ public sealed partial class ThirdPartySystem : EntitySystem
         ThirdPartyAssignmentCounts assignmentCounts = ThirdPartySystem.CountThirdPartyAssignments(assignedJobs);
         _sawmill.Info(
             $"[ThirdPartySystem] Starting third-party queue: {scheduleContext}, selected={_thirdPartyList.Count}, roundstart={roundstartCount}, interval={_spawnInterval}, assignedJobs={assignedJobs?.Count ?? 0}, assignedThirdPartyLeaders={assignmentCounts.Leaders}, assignedThirdPartyMembers={assignmentCounts.Members}.");
+
+        StartRareArrivals();
 
         if (_thirdPartyList.Count == 0)
         {

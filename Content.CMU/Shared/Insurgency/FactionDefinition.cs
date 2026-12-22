@@ -39,6 +39,9 @@ public sealed partial class FactionDefinition
     public int SchemaVersion = SchemaVersionCurrent;
 
     [DataField]
+    public bool CasinoPrivileges;
+
+    [DataField]
     public FactionMetadata Metadata = new();
 
     [DataField]
@@ -117,6 +120,12 @@ public sealed partial class FactionMetadata
     /// </summary>
     [DataField]
     public List<string> OpposedGovforFactions = new();
+
+    /// <summary>
+    ///     Resolves a localization key.
+    /// </summary>
+    public static string Localize(string text) =>
+        !string.IsNullOrEmpty(text) && Loc.TryGetString(text, out var localized) ? localized : text;
 }
 
 /// <summary>

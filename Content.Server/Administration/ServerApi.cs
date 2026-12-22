@@ -72,6 +72,9 @@ public sealed partial class ServerApi : IPostInjectInit
     {
         _sawmill = _logManager.GetSawmill("serverApi");
 
+        RegisterCmtv(); // CMU14
+        RegisterNexus(); // RuCM changes — CFB-18: opt-in gateway for the existing Discord link and admin systems.
+
         // Get
         RegisterActorHandler(HttpMethod.Get, "/admin/info", InfoHandler);
         RegisterHandler(HttpMethod.Get, "/admin/game_rules", GetGameRules);

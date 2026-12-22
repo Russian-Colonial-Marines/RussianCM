@@ -16,6 +16,12 @@ public sealed partial class AmmoInFlightComponent : Component
     [DataField, AutoNetworkedField]
     public EntityCoordinates Target;
 
+    // CMU14: server-side fixed cluster footprint.
+    [DataField] public bool CMUClusterPattern;
+    [DataField] public List<System.Numerics.Vector2> CMUOffsets = new();
+    [DataField] public List<MapId> CMUSurfaces = new();
+    [DataField] public int CMUImpactIndex;
+
     [DataField, AutoNetworkedField]
     public bool SpawnedMarker;
 
@@ -131,6 +137,14 @@ public sealed partial class AmmoInFlightComponent : Component
 
     [DataField, AutoNetworkedField]
     public RMCFire? Fire;
+
+    // CMU14: particle explosions
+    [DataField]
+    public EntProtoId? FallEffect;
+
+    [DataField]
+    public TimeSpan FallAt;
+    // CMU14
 
     [DataField, AutoNetworkedField]
     public TimeSpan MarkerDuration;

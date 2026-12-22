@@ -45,9 +45,7 @@ public sealed partial class AttachableHolderSystem
 
     private void EnsureCMUSlingSlot(Entity<AttachableHolderComponent> holder)
     {
-        if (!holder.Comp.Slots.TryGetValue(CMUSlingRailSlot, out var rail) ||
-            rail.Whitelist?.Tags is not { } tags ||
-            (!tags.Contains("RMCAttachmentMagneticHarness") && !tags.Contains("RMCAttachmentRail")))
+        if (!HasCMUSlingRail(holder.Comp.Slots)) // RuCM changes — CFB-15: share synthetic-slot rules with examine.
             return;
 
         holder.Comp.Slots.TryAdd(CMUSlingUnderbarrelSlot, new AttachableSlot());
@@ -63,25 +61,12 @@ public sealed partial class AttachableHolderSystem
         if (!holder.Comp.Slots.TryGetValue(slotId, out var slot))
             return false;
 
-        if (!TryComp<CMUSlingComponent>(attachable, out var sling))
-            return _whitelist.IsWhitelistPass(slot.Whitelist, attachable);
+        // Replacing an attachment would detach it, even when field stripping is locked.
+        if (slot.Locked && TryGetAttachable(holder, slotId, out _))
+            return false;
 
-        if (sling.Mount == CMUSlingMount.Sling)
-        {
-            return slotId == CMUSlingSlot &&
-                   !slot.Locked &&
-                   holder.Comp.Slots.TryGetValue(CMUSlingRailSlot, out var railSlot) &&
-                   _whitelist.IsWhitelistPass(railSlot.Whitelist, attachable);
-        }
-
-        if (sling.Mount == CMUSlingMount.Rail)
-            return slotId == CMUSlingRailSlot && _whitelist.IsWhitelistPass(slot.Whitelist, attachable);
-
-        // Reuse rail compatibility so underbarrel mode never broadens which weapons accept a sling.
-        return slotId == CMUSlingUnderbarrelSlot &&
-               !slot.Locked &&
-               holder.Comp.Slots.TryGetValue(CMUSlingRailSlot, out var rail) &&
-               !rail.Locked &&
-               _whitelist.IsWhitelistPass(rail.Whitelist, attachable);
+        TryComp<CMUSlingComponent>(attachable, out var sling); // RuCM changes — CFB-15
+        return IsAttachmentMountCompatible(holder.Comp.Slots, slotId, slot, sling?.Mount, // RuCM changes — CFB-15
+            whitelist => _whitelist.IsWhitelistPass(whitelist, attachable)); // RuCM changes — CFB-15
     }
 }

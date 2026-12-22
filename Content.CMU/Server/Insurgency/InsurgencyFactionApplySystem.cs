@@ -54,12 +54,15 @@ public sealed partial class InsurgencyFactionApplySystem : EntitySystem
     ///     Cleared on round restart.
     /// </summary>
     private FactionDefinition? _activeFaction;
+    private string? _activeFactionId;
     private uint _activeGeneration;
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        SubscribeLocalEvent<CLFMemberComponent, MapInitEvent>(OnMemberMapInit);
+        SubscribeLocalEvent<CLFMemberComponent, ComponentShutdown>(OnMemberShutdown);
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnPlayerSpawnComplete);
     }
 
@@ -77,9 +80,22 @@ public sealed partial class InsurgencyFactionApplySystem : EntitySystem
         ApplyToMember(ev.Mob, member, ev.Player, definition);
     }
 
+    private void OnMemberMapInit(Entity<CLFMemberComponent> ent, ref MapInitEvent args)
+    {
+        if (_activeFaction?.CasinoPrivileges == true)
+            EnsureComp<CMUInsurgentCasinoMemberComponent>(ent);
+    }
+
+    private void OnMemberShutdown(Entity<CLFMemberComponent> ent, ref ComponentShutdown args)
+    {
+        if (!TerminatingOrDeleted(ent))
+            RemComp<CMUInsurgentCasinoMemberComponent>(ent);
+    }
+
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
     {
         _activeFaction = null;
+        _activeFactionId = null;
         _activeGeneration = 0;
     }
 
@@ -87,6 +103,7 @@ public sealed partial class InsurgencyFactionApplySystem : EntitySystem
     ///     The faction definition applied this round, if any.
     /// </summary>
     public FactionDefinition? GetActiveFaction() => _activeFaction;
+    public string? GetActiveFactionId() => _activeFactionId;
 
     /// <summary>
     ///     Intel-dollar to vendor-point conversion for the active faction, or the schema default
@@ -100,11 +117,18 @@ public sealed partial class InsurgencyFactionApplySystem : EntitySystem
     ///     Apply a faction to this round using a private copy of its prototype data.
     /// </summary>
     public void ApplyFaction(FactionDefinition definition)
+        => ApplyFaction(definition, null);
+
+    public void ApplyFaction(CMUInsurgencyFactionPrototype faction)
+        => ApplyFaction(faction.Definition, faction.ID);
+
+    private void ApplyFaction(FactionDefinition definition, string? factionId)
     {
         var runtimeDefinition = CloneFactionDefinition(definition);
         InsurgencyFactionValidator.Sanitize(runtimeDefinition);
         EnsureGuaranteedStock(runtimeDefinition);
         _activeFaction = runtimeDefinition;
+        _activeFactionId = factionId;
         _activeGeneration++;
 
         // A faction is chosen: clear the leader's pending marker so their client drops the reopen button.
@@ -113,6 +137,15 @@ public sealed partial class InsurgencyFactionApplySystem : EntitySystem
             RemComp<InsurgencyPendingFactionSelectionComponent>(leader);
 
         InjectVendorSections(runtimeDefinition);
+        var members = AllEntityQuery<CLFMemberComponent>();
+        while (members.MoveNext(out var uid, out _))
+        {
+            if (runtimeDefinition.CasinoPrivileges)
+                EnsureComp<CMUInsurgentCasinoMemberComponent>(uid);
+            else
+                RemComp<CMUInsurgentCasinoMemberComponent>(uid);
+        }
+
         AnnounceToMembers(runtimeDefinition);
 
         var ev = new InsurgencyFactionAppliedEvent(runtimeDefinition);
@@ -124,12 +157,13 @@ public sealed partial class InsurgencyFactionApplySystem : EntitySystem
         var clone = new FactionDefinition
         {
             SchemaVersion = source.SchemaVersion,
+            CasinoPrivileges = source.CasinoPrivileges,
             Metadata = new FactionMetadata
             {
-                Title = source.Metadata.Title,
-                Description = source.Metadata.Description,
-                RoleplayText = source.Metadata.RoleplayText,
-                RecruitedMessage = source.Metadata.RecruitedMessage,
+                Title = FactionMetadata.Localize(source.Metadata.Title),
+                Description = FactionMetadata.Localize(source.Metadata.Description),
+                RoleplayText = FactionMetadata.Localize(source.Metadata.RoleplayText),
+                RecruitedMessage = FactionMetadata.Localize(source.Metadata.RecruitedMessage),
                 FlagEntity = source.Metadata.FlagEntity,
                 StatusIcon = source.Metadata.StatusIcon,
                 RecruitStatusIcon = source.Metadata.RecruitStatusIcon,

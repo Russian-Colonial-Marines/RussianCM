@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Shared.Timing;
 using System.Numerics;
 using Content.Shared.CMU14.ZLevels.Core.EntitySystems;
+using Content.Shared.CMU14.Weapons.Ranged.IFF; // CMU14
 using Content.Shared._RMC14.AntiAir;
 using Content.Shared._RMC14.Areas;
 using Content.Shared._RMC14.ARES;
@@ -150,7 +151,8 @@ public abstract partial class SharedOverwatchConsoleSystem : EntitySystem
                 // cmu edit end
                 subs.Event<OverwatchConsoleSendMessageBuiMsg>(OnOverwatchSendMessageBui);
                 subs.Event<OverwatchConsoleSetFireteamNicknameBuiMsg>(OnOverwatchSetFireteamNicknameBui);
-                subs.Event<OverwatchConsoleOpenSquadFireteamsBuiMsg>(OnOverwatchOpenSquadFireteamsBui);
+                // CMU14: the console Fireteams tab uses the filtered console state. The old UI binds to the leader's unfiltered tracker.
+                // subs.Event<OverwatchConsoleOpenSquadFireteamsBuiMsg>(OnOverwatchOpenSquadFireteamsBui);
                 subs.Event<OverwatchConsoleSetSquadObjectiveBuiMsg>(OnOverwatchSetSquadObjectiveBui);
                 subs.Event<OverwatchConsoleClearSquadObjectiveBuiMsg>(OnOverwatchClearSquadObjectiveBui);
             });
@@ -527,6 +529,22 @@ public abstract partial class SharedOverwatchConsoleSystem : EntitySystem
             Unwatch(actor, player.PlayerSession);
     }
 
+    // CMU14: disconnect existing viewers when a marine loses IFF.
+    public void OnIFFRemoved(EntityUid marine)
+    {
+        if (!_inventory.TryGetInventoryEntity<OverwatchCameraComponent>(marine, out var camera) ||
+            camera.Comp is not { } cameraComp)
+            return;
+
+        foreach (var watcher in cameraComp.Watching.ToArray())
+        {
+            if (TryComp(watcher, out ActorComponent? actor))
+                Unwatch(watcher, actor.PlayerSession);
+            else
+                RemCompDeferred<OverwatchWatchingComponent>(watcher);
+        }
+    }
+
     private void OnOverwatchHideBui(Entity<OverwatchConsoleComponent> ent, ref OverwatchConsoleHideBuiMsg args)
     {
         if (args.Target == default ||
@@ -691,23 +709,48 @@ public abstract partial class SharedOverwatchConsoleSystem : EntitySystem
 
     private void OnOverwatchSendMessageBui(Entity<OverwatchConsoleComponent> ent, ref OverwatchConsoleSendMessageBuiMsg args)
     {
-        if (!ent.Comp.CanMessageSquad)
+        // RMC14: the server answers every send so the client's message window can close or re-enable.
+        if (_net.IsClient)
             return;
+
+        if (!ent.Comp.CanMessageSquad)
+        {
+            SendOverwatchMessageResult(ent, args.Actor, false);
+            return;
+        }
 
         var time = _timing.CurTime;
         if (time < ent.Comp.LastMessage + ent.Comp.MessageCooldown)
+        {
+            SendOverwatchMessageResult(ent, args.Actor, false);
             return;
+        }
 
         var message = args.Message;
         if (message.Length > 200)
             message = message[..200];
 
         if (string.IsNullOrWhiteSpace(message))
+        {
+            SendOverwatchMessageResult(ent, args.Actor, false);
             return;
+        }
 
         if (!TryGetAccessibleSquad(ent.Comp, ent.Comp.Squad, out var squad) ||
             Prototype(squad.Owner) is not { } squadProto)
         {
+            SendOverwatchMessageResult(ent, args.Actor, false);
+            return;
+        }
+
+        // RMC14: squad-wide cooldown shared by every console
+        if (!_squad.TryStartAnnouncementCooldown(squad, out var remaining))
+        {
+            _popup.PopupCursor(
+                Loc.GetString("cmu-overwatch-console-announcement-cooldown", ("seconds", (int) Math.Ceiling(remaining.TotalSeconds))),
+                args.Actor,
+                PopupType.SmallCaution);
+            SendOverwatchMessageResult(ent, args.Actor, false);
             return;
         }
 
@@ -726,6 +769,16 @@ public abstract partial class SharedOverwatchConsoleSystem : EntitySystem
         var userMsg = Loc.GetString("rmc-overwatch-console-squad-message-sent", ("squadName", Name(squad.Owner)), ("message", message));
         var author = CompOrNull<ActorComponent>(args.Actor)?.PlayerSession.UserId;
         _rmcChat.ChatMessageToMany(userMsg, userMsg, players, ChatChannel.Local, author: author);
+        SendOverwatchMessageResult(ent, args.Actor, true);
+    }
+
+    private void SendOverwatchMessageResult(EntityUid console, EntityUid actor, bool sent) // RMC14
+    {
+        _ui.ServerSendUiMessage(
+            console,
+            OverwatchConsoleUI.Key,
+            new OverwatchConsoleSendMessageResultBuiMsg(sent),
+            actor);
     }
 
     private void OnOverwatchSetSquadObjectiveBui(Entity<OverwatchConsoleComponent> ent, ref OverwatchConsoleSetSquadObjectiveBuiMsg args)
@@ -857,8 +910,16 @@ public abstract partial class SharedOverwatchConsoleSystem : EntitySystem
             // cmu edit end
             var members = marines.GetOrNew(netUid);
 
+            HashSet<NetEntity>? removed = null; // CMU14
             foreach (var member in team.Members)
             {
+                // CMU14: exclude extracted marines from both views of the squad.
+                if (HasComp<CMUIFFRemovedComponent>(member))
+                {
+                    (removed ??= new()).Add(GetNetEntity(member));
+                    continue;
+                }
+
                 if (_overwatchDataQuery.CompOrNull(member)?.Marine is { } data)
                     members.Add(data);
             }
@@ -866,7 +927,8 @@ public abstract partial class SharedOverwatchConsoleSystem : EntitySystem
             // Include fireteam metadata (nicknames) if available
             try
             {
-                fireteams[netUid] = team.Fireteams;
+                // CMU14: fireteams[netUid] = team.Fireteams;
+                fireteams[netUid] = removed == null ? team.Fireteams : FilterOverwatchFireteams(team.Fireteams, removed);
             }
             catch
             {
@@ -951,7 +1013,8 @@ public abstract partial class SharedOverwatchConsoleSystem : EntitySystem
                     }
 
                     MapCoordinates? leaderCoords = null;
-                    if (_squad.TryGetSquadLeader(squadId, out var leader))
+                    // CMU14: if (_squad.TryGetSquadLeader(squadId, out var leader))
+                    if (_squad.TryGetSquadLeader(squadId, out var leader) && !HasComp<CMUIFFRemovedComponent>(leader))
                         leaderCoords = _transform.GetMapCoordinates(leader);
 
                     while (membersQueue.Count > 0)
@@ -963,7 +1026,8 @@ public abstract partial class SharedOverwatchConsoleSystem : EntitySystem
                         }
 
                         var member = membersQueue.Dequeue();
-                        if (TerminatingOrDeleted(member))
+                        // CMU14: if (TerminatingOrDeleted(member))
+                        if (TerminatingOrDeleted(member) || HasComp<CMUIFFRemovedComponent>(member))
                             continue;
 
                         // to ignore cryo'd marines
@@ -1193,7 +1257,8 @@ public abstract partial class SharedOverwatchConsoleSystem : EntitySystem
     private bool TryGetAccessibleMemberSquad(OverwatchConsoleComponent console, EntityUid member, out Entity<SquadTeamComponent> squad)
     {
         squad = default;
-        if (!TryComp(member, out SquadMemberComponent? memberComp) ||
+        if (HasComp<CMUIFFRemovedComponent>(member) || // CMU14
+            !TryComp(member, out SquadMemberComponent? memberComp) ||
             memberComp.Squad is not { } squadId ||
             !TryComp(squadId, out SquadTeamComponent? team) ||
             !CanAccessSquad(console, team))

@@ -14,6 +14,7 @@
   - AU14JobGOVFORWorkingJoe
   - AU14JobOPFORAuxSupportSynth
   - AU14JobOPFORWorkingJoe
+  - RuMCJobCorporateSynthetic # RuMC edit
 
 - type: cmuStartingFunds
   id: CMUStartingFundsMinimal
@@ -22,6 +23,14 @@
   priority: 40
   jobs:
   - AU14JobCivilianPrisoner
+
+# Colonists carry walking-around money for the colony's cash vendors, not a wage. The floor covers smokes, a lighter and a meal.
+- type: cmuStartingFunds
+  id: CMUStartingFundsColonist
+  min: 50
+  max: 150
+  priority: 40
+  jobs:
   - AU14JobCivilianColonist
 
 - type: cmuStartingFunds
@@ -33,6 +42,8 @@
   - AU14JobCivilianColonyAdministrator
   - AU14JobCivilianCorporateAdministrator
   - AU14JobCivilianCorporateLiaison
+  - CMUJobCorporateDivisionManager
+  - CMUJobCorporateChiefExecutive
   - AU14JobCivilianCMBMarshal
   - AU14JobCivilianOrbitalManager
   - AU14JobCivilianOrbitalArbiter
@@ -64,6 +75,9 @@
   - AU14JobCivilianCWPSMarshal
   - AU14JobCivilianPhysician
   - AU14JobCivilianScientist
+  - CMUJobCorporateLegalSpecialist
+  - CMUJobCorporateLegalSupervisor
+  - CMUJobCorporateLeadResearcher
   - AU14JobCivilianOrbitalLawyer
   - AU14JobCivilianLaselleLiaison
   - AU14JobCivilianUSASFRecruiter
@@ -117,9 +131,9 @@
   - AU14JobGOVFORDCC
   - AU14JobGOVFORVehicleCrewman
   - AU14JobGOVFORRadioTelephoneOperator
-  - AU14JobGOVFORRadioTrafficOperator
   - AU14JobGOVFORWeaponsSpecialist
   - CMUJobGOVFORDroneOperator
+  - CMUJobGOVFORMortarOperator
   - AU14JobGOVFORCombatCorrespondent
   - AU14JobOPFORSectionSergeant
   - AU14JobOPFORSquadSergeant
@@ -131,9 +145,9 @@
   - AU14JobOPFORDCC
   - AU14JobOPFORVehicleCrewman
   - AU14JobOPFORRadioTelephoneOperator
-  - AU14JobOPFORRadioTrafficOperator
   - AU14JobOPFORWeaponsSpecialist
   - CMUJobOPFORDroneOperator
+  - CMUJobOPFORMortarOperator
   - AU14JobOPFORCombatCorrespondent
 
 # Colonists, service and labour workers, rank-and-file troops and anyone else.

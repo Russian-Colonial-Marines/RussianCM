@@ -1,4 +1,5 @@
 using Content.Shared.CMU14.Allegiance;
+using Content.Shared._RMC14.EntityPreset;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.Array;
 using Robust.Shared.Utility;
@@ -30,6 +31,9 @@ public sealed partial class ThirdPartyPrototype : IPrototype, IInheritingPrototy
 
     [DataField("whitelistedThreats")]
     public List<string> WhitelistedThreats { get; private set; } = new();
+
+    [DataField]
+    public List<string> WhitelistedInsurgencyFactions { get; private set; } = new();
 
     // The preferred field is the string 'entrymethod' (values: "ground", "shuttle", "parachute").
     [DataField("entrymethod")]
@@ -89,6 +93,51 @@ public sealed partial class ThirdPartyPrototype : IPrototype, IInheritingPrototy
     [DataField]
     public bool AnnounceAsSurvivors { get; private set; }
 
+    /// <summary>Fits the roster to the announced body budget. Matching nightmare markers replace up to half its members.</summary>
+    [DataField]
+    public string? SurvivorReplacementGroup { get; private set; }
+
+    /// <summary>
+    ///     CMU14: when this party spawns at round start, how many ghost-role bodies to spawn from each mapped
+    ///     <see cref="Content.Shared.CMU14.Threats.CMUSurvivorScaledSpawnerComponent"/> group (a nightmare round's
+    ///     HIG), on top of the roster. Groups with no mapped spawners spawn nothing.
+    /// </summary>
+    [DataField]
+    public Dictionary<string, int> ScaledSpawns { get; private set; } = new();
+
+    /// <summary>
+    ///     CMU14: <see cref="ScaledSpawns"/> groups that spawn one of every role before any role gets a second body
+    ///     (the large party's HIG), roles taken in priority order. Other groups just fill by priority.
+    /// </summary>
+    [DataField]
+    public HashSet<string> ScaledSpawnsEveryRole { get; private set; } = new();
+
+    /// <summary>
+    ///     CMU14: the <see cref="ScaledSpawns"/> groups added to the lobby's "survivors are scheduled to spawn"
+    ///     count (the HIG operatives, not their overwatch officer).
+    /// </summary>
+    [DataField]
+    public HashSet<string> LobbyHIGGroups { get; private set; } = new();
+
+    /// <summary>
+    ///     CMU14: a paper faxed to the GOVFOR warship's CIC (its <c>warship-command</c> fax) a while after this party
+    ///     spawns at round start: the APOLLO sensor report warning of the nightmare HIG's ship.
+    /// </summary>
+    [DataField]
+    public EntProtoId? GovforCicFax { get; private set; }
+
+    /// <summary>CMU14: how long after the party spawns <see cref="GovforCicFax"/> is sent.</summary>
+    [DataField]
+    public TimeSpan GovforCicFaxDelay { get; private set; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>CMU14: the sender shown on <see cref="GovforCicFax"/>.</summary>
+    [DataField]
+    public LocId GovforCicFaxSender { get; private set; } = "cmu-apollo-fax-sender";
+
+    /// <summary>Communications issued when this party is summoned by a platoon.</summary>
+    [DataField]
+    public ThirdPartyCallerCommunications? CallerCommunications { get; private set; }
+
     /// <summary>
     /// Whether the party's members also speak the colony's language (the planet's <c>CMUColonyLanguage</c>).
     /// Their own default language stays. Set on civilian parties.
@@ -112,6 +161,13 @@ public sealed partial class ThirdPartyPrototype : IPrototype, IInheritingPrototy
     [DataField("partyspawn", required: true)]
     public ProtoId<PartySpawnPrototype> PartySpawn { get; private set; }
 
+    /// <summary>
+    ///     Pocket money rolled for each member when the body spawns: one bill from this preset, placed in a
+    ///     pocket or the back storage. Null for parties whose role presets already carry bills or who arrive with nothing.
+    /// </summary>
+    [DataField]
+    public EntProtoId<EntityPresetComponent>? StartingCash { get; private set; } = "CMUStartingCashPreset";
+
     [DataField("announcearrival")]
     public string? AnnounceArrival { get; private set; } = "A responding force has made their entrance into the conflict.";
 
@@ -129,4 +185,10 @@ public sealed partial class ThirdPartyPrototype : IPrototype, IInheritingPrototy
 
     [IdDataField]
     public string ID { get; private set; } = default!;
+}
+
+public enum ThirdPartyCallerCommunications
+{
+    Announcements,
+    Intelligence,
 }

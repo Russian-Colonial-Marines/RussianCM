@@ -218,6 +218,10 @@
 - type: entity
   parent: VehicleHumveeBase
   id: VehicleHumvee
+  # cmu edit start: lore name, from the vehicle vendor entry; wording adapted from the M540-B prop
+  name: M2420 JTMV Armed
+  description: An M2420 Joint Tactical Mobility Vehicle. A lightly armored utility vehicle mounting a weapons turret for patrols and fire support.
+  # cmu edit end
   components:
   - type: HardpointState
   - type: ContainerContainer
@@ -255,6 +259,12 @@
         whitelist:
           components:
           - HardpointItem
+      wheel-1:
+        startingItem: VehicleHumveeWheel
+        disableEject: true
+        whitelist:
+          components:
+          - VehicleWheelItem
   - type: Damageable
     damageModifierSet: VehicleFrameHumvee
   - type: Injurable
@@ -263,11 +273,14 @@
     maxIntegrity: 1000
     bypassEntryOnZero: true
     integrity: 1000
+
 - type: entity
   parent: VehicleHumveeBase
   id: VehicleHumveeMedical # CMU14
-  name: humvee (medical)
-  description: A medical-configured humvee outfitted for field triage.
+  # cmu edit start: lore name, from the vehicle vendor entry; wording adapted from the M540-B prop
+  name: M2421 JTMV Ambulance
+  description: An M2421 JTMV Ambulance. A lightly armored medical evacuation vehicle outfitted for field triage.
+  # cmu edit end
   components:
   - type: ContainerContainer
     containers:
@@ -360,8 +373,10 @@
 - type: entity
   parent: VehicleHumveeBase
   id: VehicleHumveeTransport
-  name: humvee (transport)
-  description: A transport humvee configured for passenger movement.
+  # cmu edit start: lore name, from the vehicle vendor entry; wording adapted from the M540-B prop
+  name: M2422 JTMV Transport
+  description: An M2422 JTMV Transport. A lightly armored personnel vehicle configured for moving troops.
+  # cmu edit end
   components:
   - type: ContainerContainer
     containers:
@@ -454,8 +469,10 @@
 - type: entity
   parent: VehicleHumveeBase
   id: VehicleHumveeARC
-  name: humvee (arc)
-  description: A humvee configured for ARC interior layout.
+  # cmu edit start: lore name and description from the RMCPropTyrargoVehicleHumvee prop
+  name: M540-B Armored Recon Carrier
+  description: An M540-B Armored Recon Carrier. A lightly armored reconnaissance and intelligence vehicle.
+  # cmu edit end
   components:
   - type: HardpointState
   - type: ContainerContainer
@@ -493,6 +510,12 @@
         whitelist:
           components:
           - HardpointItem
+      wheel-1:
+        startingItem: RMCAPCWheel
+        disableEject: true
+        whitelist:
+          components:
+          - VehicleWheelItem
   - type: Damageable
     damageModifierSet: VehicleFrameARC
   - type: Injurable

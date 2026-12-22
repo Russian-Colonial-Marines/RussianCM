@@ -8,12 +8,19 @@ using Robust.Shared.Timing;
 
 namespace Content.Shared.CMU14.ZLevels.Core;
 
-public sealed class CMUZLevelOpeningCache
+public sealed partial class CMUZLevelOpeningCache
 {
     public const int DefaultChunkSize = 8;
 
     private readonly Dictionary<EntityUid, GridOpeningCache> _gridCaches = new();
     private readonly int _chunkSize;
+    private uint _revision;
+    public uint Revision => _revision;
+
+    private uint _epoch;
+
+    public uint GridRevision(EntityUid grid)
+        => _gridCaches.TryGetValue(grid, out var cached) ? cached.Revision : 0;
 
     public CMUZLevelOpeningCache(int chunkSize = DefaultChunkSize)
     {
@@ -27,19 +34,25 @@ public sealed class CMUZLevelOpeningCache
 
     public void Clear()
     {
+        _revision++;
+        _epoch++;
         _gridCaches.Clear();
     }
 
     public void RemoveGrid(EntityUid grid)
     {
+        _revision++;
+        _epoch++;
         _gridCaches.Remove(grid);
     }
 
     public void InvalidateTiles(Entity<MapGridComponent> grid, ReadOnlySpan<TileChangedEntry> changes)
     {
+        _revision++;
         if (!_gridCaches.TryGetValue(grid.Owner, out var cache))
             return;
 
+        cache.Revision++;
         cache.LastTileModifiedTick = grid.Comp.LastTileModifiedTick;
 
         if (changes.Length == 0)
@@ -222,10 +235,11 @@ public sealed class CMUZLevelOpeningCache
         SharedMapSystem map,
         SharedTransformSystem transform,
         ITileDefinitionManager tileDefinition,
-        bool edgeOnly = true)
+        bool edgeOnly = true,
+        int maxOpenings = int.MaxValue)
     {
         FindOpeningsNear(mapId, sourcePosition, searchRadius, null, portals, gridScratch,
-            map, transform, tileDefinition, edgeOnly, int.MaxValue);
+            map, transform, tileDefinition, edgeOnly, maxOpenings);
     }
 
     private void FindOpeningsNear(
@@ -415,10 +429,6 @@ public sealed class CMUZLevelOpeningCache
     }
 
     /// <summary>
-    ///     Whether someone below can see up through this tile: empty space and see-through tiles like grates, but
-    ///     not roofs, even the see-through destroyable ones.
-    /// </summary>
-    /// <summary>
     ///     Whether this tile is nothing to stand on: an empty tile, or one marked to act like one (sealed open air).
     ///     Grates and other see-through floors still hold you up.
     /// </summary>
@@ -448,6 +458,20 @@ public sealed class CMUZLevelOpeningCache
         return !tileDef.CMUFallThrough && tileDef.ID != ContentTileDefinition.SpaceID;
     }
 
+    /// <summary>
+    ///     Whether falling ordnance, drops and the sky pass through this tile: empty space and see-through tiles,
+    ///     but not roofs. Destroyable roofs render see-through (<c>transparent</c>) yet block the sky
+    ///     (<c>cmuBlocksLookUp</c>), so they count as a surface for fire support.
+    /// </summary>
+    public static bool IsSkyOpeningTile(
+        Tile tile,
+        ITileDefinitionManager tileDefinition)
+        => CanLookUpThrough(tile, tileDefinition);
+
+    /// <summary>
+    ///     Whether someone below can see up through this tile: empty space and see-through tiles like grates, but
+    ///     not roofs, even the see-through destroyable ones.
+    /// </summary>
     public static bool CanLookUpThrough(
         Tile tile,
         ITileDefinitionManager tileDefinition)
@@ -827,6 +851,7 @@ public sealed class CMUZLevelOpeningCache
 
     private sealed class GridOpeningCache
     {
+        public uint Revision;
         public GameTick LastTileModifiedTick;
         public readonly Dictionary<Vector2i, CachedChunk> Chunks = new();
     }

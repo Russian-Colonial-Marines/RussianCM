@@ -6,6 +6,10 @@
   roundForce: UNISC
   roundRole: AU14JobUNISCEnforcerLeader
   roundComponents:
+  - type: TacticalMapIcon
+    icon:
+      sprite: /Textures/_RMC14/Interface/map_blips.rsi
+      state: cmp
   - type: AssignSquad
     whitelist:
       tags:
@@ -93,11 +97,14 @@
     pocket1: AU14PouchPoliceEquipmentSupportSynth
     pocket2: AU14PouchIFAKFill
     back: AU14MolleSatchel
-    ears: AU14CMBHeadset
+    ears: CMUHeadsetUNISC
     gloves: AU14PVEHandsInsulatedBlackMarine
     eyes: CMGlassesSecurity
     suitstorage: RMCWeaponRifleM54CMK1
   storage:
+    outerClothing:
+    - CMMagazineRifleM54CMK1AP
+    - CMMagazineRifleM54CMK1AP 
     back:
     - BedrollFolded
     - CMMRE
@@ -105,7 +112,6 @@
     - RMCGrenadeFlashBang
     - RMCGrenadeFlashBang
     - RMCBoxZiptie
-    - CMEncryptionKeyUNISC
 
 - type: playTimeTracker
   id: AU14JobUNISCEnforcerLeader

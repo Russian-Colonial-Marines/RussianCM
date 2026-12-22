@@ -15,8 +15,10 @@
     - USCM
     - WEYU
     - RMC
+    - CMBCIU
     - HAZOPS
     - VAIPO
+    - ProdigySF
     platoonsOpfor:
     - UPP
     defaultgovfor: HAZOPS
@@ -25,6 +27,7 @@
     opforinship: true
     daycycleenabled: false
     thirdpartyinterval: 1800
+    roundstartthirdpartiesonground: true # round-start survivors start at the map's third-party markers
     thirdparties:
     - WYExecutivesSurv
     - DiplomaticAttachesSurv

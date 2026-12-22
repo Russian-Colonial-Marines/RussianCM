@@ -211,7 +211,8 @@ namespace Content.Server.Ghost
             Dirty(uid, component);
         }
 
-        private void OnGhostShutdown(EntityUid uid, GhostComponent component, ComponentShutdown args)
+        // CMU14: private void OnGhostShutdown(EntityUid uid, GhostComponent component, ComponentShutdown args)
+        private void OnGhostShutdown(EntityUid uid, GhostComponent component, ref ComponentShutdown args)
         {
             // Perf: If the entity is deleting itself, no reason to change these back.
             if (Terminating(uid))
@@ -678,7 +679,7 @@ namespace Content.Server.Ghost
                 return null;
             }
 
-            var ghost = SpawnAtPosition(GameTicker.ObserverPrototypeName, spawnPosition.Value);
+            var ghost = SpawnAtPosition(EntityManager.System<Content.Server._RMC14.DonorGhosts.RMCDonorGhostSystem>().GetObserverPrototype(mind.Comp.UserId), spawnPosition.Value); // RuMC14: sponsor ghost skins
             var ghostComponent = Comp<GhostComponent>(ghost);
             // cmu edit start: the ghost looks like the body it left (RMC-14 PR 10355)
             _cmuGhostAppearance.SetSource(ghost, mind.Comp.OwnedEntity);

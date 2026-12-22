@@ -18,6 +18,7 @@
     - RMC
     - CMBCIU
     - HAZOPS
+    - ProdigySF
     platoonsOpfor:
     - LACN
     - UPP
@@ -67,6 +68,7 @@
     - BiomorphsThreatCF
     - TribalsThreatCF
     - ApeThreatCF
+    - CMUThreatWorkingJoesShipment
     jobScalingFof: DefaultGovforOpforScale
     jobScalingIns: DefaultInsurgencyScale
     joboverrides:
@@ -100,7 +102,7 @@
         - type: StationJobs
           availableJobs:
             AU14JobCivilianColonist: [-1, -1]
-            AU14JobCivilianJournalist: [1, 1]
+            AU14JobCivilianJournalist: [2, 2]
 
             # Colony Service
             AU14JobCivilianHeadOfService: [1, 1]
@@ -117,6 +119,7 @@
             #AU14JobCivilianCorporateLiaison: [1, 1]
             # Ambassadors
 
+            CMUJobCorporateLeadResearcher: [1, 1]
             AU14JobCivilianScientist: [6, 6]
             AU14JobWYGuard: [4, 4]
 

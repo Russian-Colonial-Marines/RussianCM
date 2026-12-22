@@ -6,6 +6,7 @@
   roundProfiles:
   - AU14RoundJobProfileMilitaryBase
   roundComponents:
+  - type: InnateCommandSpeech # RMC-14/RMC-14#10523: command speech is toggled with an action
   - type: CMUMutinyLoyalist # command and MPs side with command in a mutiny
   - type: AU14CallToAttentionAbility
   - type: Skills
@@ -88,6 +89,7 @@
   roundProfiles:
   - AU14RoundJobProfileMilitaryBase
   roundComponents:
+  - type: InnateCommandSpeech # RMC-14/RMC-14#10523: command speech is toggled with an action
   - type: CMUMutinyLoyalist # command and MPs side with command in a mutiny
   - type: AU14CallToAttentionAbility
   - type: Skills
@@ -208,7 +210,7 @@
     jumpsuit: AU14MarineUniformDressEnlistedD
     shoes: RMCShoesLaceupDress
     head: CMHeadDressBlues
-    belt: CMBeltSecurityMP
+    belt: AU14BeltSecurity
     back: CMSatchel
     ears: AU14HeadsetGovforCommand
     pocket1: RMCPouchDocument
@@ -239,6 +241,7 @@
   roundProfiles:
   - AU14RoundJobProfileMilitaryBase
   roundComponents:
+  - type: InnateCommandSpeech # RMC-14/RMC-14#10523: command speech is toggled with an action
   - type: AU14CallToAttentionAbility
   - type: Skills
     skills:
@@ -318,6 +321,7 @@
   roundProfiles:
   - AU14RoundJobProfileMilitaryBase
   roundComponents:
+  - type: InnateCommandSpeech # RMC-14/RMC-14#10523: command speech is toggled with an action
   - type: AU14CallToAttentionAbility
   - type: Skills
     skills:
@@ -435,7 +439,7 @@
     jumpsuit: AU14MarineUniformDressEnlistedD
     shoes: RMCShoesLaceupDress
     head: CMHeadDressBlues
-    belt: CMBeltSecurityMP
+    belt: AU14BeltSecurity
     back: CMSatchel
     ears: AU14HeadsetOpforCommand
     pocket1: RMCPouchDocument

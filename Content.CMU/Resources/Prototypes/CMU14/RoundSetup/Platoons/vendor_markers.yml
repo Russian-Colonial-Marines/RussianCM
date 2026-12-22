@@ -26,6 +26,22 @@
     ship: true
 
 - type: entity
+  parent: VmarkerShip
+  id: CMUVMarkerCommanderWeapons
+  name: CO weapon vend
+  components:
+  - type: VendorMarker
+    class: CommanderWeapons
+
+- type: entity
+  parent: VmarkerShip
+  id: CMUVMarkerCommanderClothing
+  name: CO clothing vend
+  components:
+  - type: VendorMarker
+    class: CommanderClothing
+
+- type: entity
   parent: VMarkerGovfor
   id: VMarkerGovforcorpsman
   name: Gov corpsman marker
@@ -40,6 +56,7 @@
   components:
   - type: VendorMarker
     class: Clothing
+    govforSpareHeadsets: 15
 
 - type: entity
   parent: VMarkerGovfor
@@ -187,6 +204,7 @@
   components:
   - type: VendorMarker
     class: Clothing
+    govforSpareHeadsets: 15
   - type: Sprite
     sprite: CMU14/Structures/Vendors/uscmgearrack.rsi
     state: base

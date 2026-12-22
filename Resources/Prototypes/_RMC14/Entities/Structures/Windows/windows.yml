@@ -54,6 +54,7 @@
     snap:
     - Wall
   components:
+  - type: CMULightObstacle # CMU14
   - type: VehicleSmashable
     deleteOnHit: false
     damageOnHit: 100
@@ -65,6 +66,10 @@
     damageModifierSet: StructuralMarine
   - type: Injurable
     damageContainer: StructuralMarine
+  - type: ExplosionResistance
+    worn: false
+    damageCoefficientOverrides:
+      RMCMortarFrag: 10
   - type: XenoToggleChargingDamage
     stageLoss: 2
     damage:

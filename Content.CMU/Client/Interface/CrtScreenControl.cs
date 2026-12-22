@@ -49,6 +49,9 @@ public sealed partial class CrtScreenControl : Control
 
     public Color Phosphor { get; set; } = Color.FromHex("#46FF8E");
 
+    /// <summary>Draws the effect even when the CRT theme is switched off; the effect-intensity setting still applies.</summary>
+    public bool Force { get; set; }
+
     /// <summary>
     ///     Per-instance overrides; null falls through to the cvar. A menu wants a much quieter
     ///     effect than a prop terminal does - no bulge, no tearing, just the surface texture - while
@@ -57,6 +60,8 @@ public sealed partial class CrtScreenControl : Control
     public float? Curvature { get; set; }
 
     public float? Vignette { get; set; }
+
+    public float? LocalIntensity { get; set; }
 
     /// <summary>
     ///     Seconds between roll bars; null falls through to the cvar. Overridable for the same reason
@@ -129,8 +134,8 @@ public sealed partial class CrtScreenControl : Control
         && Source.Visible
         && Visible
         && PixelSize.X > 0 && PixelSize.Y > 0
-        && StyleNano.CrtUiEnabled
-        && _cfg.GetCVar(CCVars.CMUCrtEffectIntensity) > 0f
+        && (Force || StyleNano.CrtUiEnabled)
+        && (LocalIntensity ?? _cfg.GetCVar(CCVars.CMUCrtEffectIntensity)) > 0f
         && _cfg.GetCVar(CCVars.CMUCrtMenuEffect);
 
     public CrtScreenControl()
@@ -158,7 +163,7 @@ public sealed partial class CrtScreenControl : Control
     {
         if (Source == null || !Drawing)
             return;
-        LastError = _cmuCapture.Draw(Source, renderHandle, true, false, 1)
+        LastError = _cmuCapture.Draw(Source, renderHandle, true, false, 1, LocalIntensity)
             ? null : "CRT capture unavailable";
     }
 

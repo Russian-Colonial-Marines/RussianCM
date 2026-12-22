@@ -53,6 +53,8 @@
         amount: 7
     - name: Special Weapons
       entries:
+      - id: CMStunbaton
+        amount: 3
       - id: RMCWeaponLauncherHJRA12
         amount: 1
       - id: RMCWeaponMar50LMG
@@ -119,6 +121,8 @@
         amount: 6
       - id: AU14IEDLarge
         amount: 3
+      - id: AU14IEDLarge
+        amount: 2
       - id: AU14IEDVest
         amount: 2
 

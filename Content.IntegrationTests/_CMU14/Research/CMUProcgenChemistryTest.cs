@@ -279,7 +279,9 @@ public sealed class CMUProcgenChemistryTest : GameTest
 
             (CMUFuelProfile Raw, CMUFuelProfile Effective) Fill(params (string Reagent, int Amount)[] contents)
             {
-                var tank = SEntMan.SpawnEntity("RMCTankFlamer", map.GridCoords);
+                // CMU14: exercise the LC9 tank this fixture describes.
+                // var tank = SEntMan.SpawnEntity("RMCTankFlamer", map.GridCoords);
+                var tank = SEntMan.SpawnEntity("RMCTankFlamerColony", map.GridCoords);
                 var comp = SComp<RMCFlamerTankComponent>(tank);
                 Assert.That(solutions.TryGetSolution(tank, comp.SolutionId, out var soln, out _), Is.True);
                 solutions.RemoveAllSolution(soln!.Value);
@@ -290,7 +292,7 @@ public sealed class CMUProcgenChemistryTest : GameTest
             }
 
             var ut = Fill(("RMCNapalmUT", 100));
-            // A standard LC9 projects 60% of UT's reach of 5.
+            // The LC9 colony tank projects 60% (its ReachFraction) of UT's reach of 5.
             Assert.That((ut.Effective.Intensity, ut.Effective.Duration, ut.Effective.Radius), Is.EqualTo((30, 20, 3)));
 
             // Napalm X 40/40/6 averaged 1:1 with UT 30/20/5 → 35/30/6, range capped to the LC9's 5, then 60% of that.
@@ -298,7 +300,7 @@ public sealed class CMUProcgenChemistryTest : GameTest
             Assert.Multiple(() =>
             {
                 Assert.That((x.Raw.Intensity, x.Raw.Duration), Is.EqualTo((35, 30)), "stock fuels must average");
-                Assert.That(x.Effective.Radius, Is.EqualTo(CMUFuelProfileSystem.NonSpecialistReach(5)), "range is limited by the tank");
+                Assert.That(x.Effective.Radius, Is.EqualTo(CMUFuelProfileSystem.ScaledReach(5, 0.6f)), "range is limited by the tank");
                 Assert.That(x.Effective, Is.Not.EqualTo(ut.Effective), "a Napalm X blend must differ from plain UT");
             });
 

@@ -20,18 +20,6 @@
       entries:
       - id: AU14FatiguesUPP
         amount: 40
-    - name: cmu-vendor-section-upp-vdv-fatigues
-      choices: { CMUPlatoonFatigues: 1 }
-      squadSpecializations: [ UPPSpecVDV ]
-      entries:
-      - id: RuMCFatiguesVDV
-        maxPerUser: 1
-    - name: cmu-vendor-section-upp-recon-fatigues
-      choices: { CMUPlatoonFatigues: 1 }
-      squadSpecializations: [ UPPSpecRecon ]
-      entries:
-      - id: RuMCFatiguesRecon
-        maxPerUser: 1
     - name: Footwear
       entries:
       - id: RMCBootsSPPBlackFilled
@@ -57,7 +45,6 @@
       - id: AU14WebbingDropPouchUPP
         amount: 20
     - name: Headgear
-      excludeSquadSpecializations: [ UPPSpecVDV, UPPSpecRecon ]
       entries:
       - id: AU14UPPConscriptHelmetmask
         amount: 40
@@ -75,32 +62,6 @@
         amount: 40
       - id: RMCM5CameraGear
         amount: 30
-    - name: cmu-vendor-section-upp-vdv-headgear
-      squadSpecializations: [ UPPSpecVDV ]
-      entries:
-      - id: RuMCHeadBeretVDV
-        amount: 40
-      - id: RuMCUPPInfantryHelmetVDV
-        amount: 40
-      - id: RuMCHeadCapVDV
-        amount: 20
-      - id: RuMCHeadBoonieVDV
-        amount: 15
-      - id: RMCM5CameraGear
-        amount: 30
-    - name: cmu-vendor-section-upp-recon-headgear
-      squadSpecializations: [ UPPSpecRecon ]
-      entries:
-      - id: AU14UPPBoonie
-        amount: 40
-      - id: RuMCHeadBeretSSO
-        amount: 30
-      - id: AU14UPPPatrolCap
-        amount: 20
-      - id: AU14HeadCommandoBeanie
-        amount: 20
-      - id: RMCM5CameraGear
-        amount: 30
     - name: Heads Up Display
       entries:
       - id: RMCVisorSquad
@@ -108,31 +69,12 @@
       - id: RMCVisorWelding
         amount: 8
     - name: Armor
-      excludeSquadSpecializations: [ UPPSpecVDV, UPPSpecRecon ]
       entries:
       - id: AU14UPPArmor
         amount: 40
       - id: AU14UPPArmorMinimalistic
         amount: 30
       - id: AU14UPPArmorBulky
-        amount: 25
-    - name: cmu-vendor-section-upp-vdv-armor
-      squadSpecializations: [ UPPSpecVDV ]
-      entries:
-      - id: RuMCUPPArmorVDV
-        amount: 40
-      - id: RuMCUPPArmorVDV_Light
-        amount: 30
-      - id: RuMCUPPArmorVDV_Heavy
-        amount: 25
-    - name: cmu-vendor-section-upp-recon-armor
-      squadSpecializations: [ UPPSpecRecon ]
-      entries:
-      - id: AU14UPPArmor
-        amount: 40
-      - id: AU14UPPArmorMinimalistic
-        amount: 30
-      - id: AU14ArmorArmyUPP
         amount: 25
     - name: Armor Components
       entries:
@@ -267,21 +209,11 @@
       - id: RMCGlassesTriMaxBronze
         amount: 25
     - name: Patches
-      excludeSquadSpecializations: [ UPPSpecVDV ]
       entries:
       - id: AU14PatchUPP
         amount: 80
       - id: AU14PatchUPPNavalInfantry
         amount: 80
-    - name: Patches
-      squadSpecializations: [ UPPSpecVDV ]
-      entries:
-      - id: RuMCPatchVDV
-        maxPerUser: 1
-      - id: RuMCPatchVDValt
-        maxPerUser: 1
-      - id: RuMCUPPHelmetGarbVDV
-        maxPerUser: 1
 
 - type: entity
   parent: ColMarTechBase
@@ -457,6 +389,8 @@
         amount: 3
       - id: AU14GuidebookSOP
         amount: 3
+      - id: CMURiotBaton
+        amount: 5
 
 - type: entity
   parent: ColMarTechBase
@@ -480,12 +414,6 @@
     - AU14JobOPFOROfficerMedical
     - AU14JobOPFORAuxSupportSynth
     sections:
-    - name: cmu-vendor-section-upp-vdv-fatigues
-      choices: { CMUPlatoonFatigues: 1 }
-      squadSpecializations: [ UPPSpecVDV ]
-      entries:
-      - id: RuMCFatiguesVDV_medic
-        amount: 20
     # - name: cmu-vendor-section-pressurized-canisters # RuMC edit
     #   entries:
     #   - id: RMCPouchReagentCanister
@@ -1016,11 +944,6 @@
     - AU14JobGOVFORSquadSergeantUPP
     - AU14JobGOVFORSquadSergeantWYPMC
     sections:
-    - name: cmu-vendor-section-sl-doctrine
-      takeAll: CMDoctrine
-      entries:
-      - id: UPPSquadSpecializationTablet
-        recommended: true
     - name: cmu-vendor-section-sl-scopes
       choices: { CMUSquadLeaderScope: 1 }
       entries:
@@ -1258,11 +1181,6 @@
     - AU14JobGOVFOROfficerEngi
     - AU14JobOPFOROfficerEngi
     sections:
-    - name: cmu-vendor-section-upp-vdv-fatigues
-      choices: { CMUPlatoonFatigues: 1 }
-      squadSpecializations: [ UPPSpecVDV ]
-      entries:
-      - id: RuMCFatiguesVDV_eng
     - name: Engineer Set
       takeAll: CMEngineerSet
       entries:
@@ -1272,7 +1190,7 @@
       entries:
       - id: AU14CaseSentry
       - id: AU14CaseSentryFlamer
-      - id: CMUConstructionRobotKit
+      - id: CMUConstructionRobotVendorKit
       - id: CMUPlantedFlagUPP
       - id: RMCM271A2BruteLauncherRigFilled
     - name: Sentry Gun Upgrade Kit
@@ -1409,7 +1327,7 @@
       takeAll: CMStandard
       entries:
       - id: CMGlassesSecurity
-      - id: CMBeltSecurityMPFilled
+      - id: AU14BeltSecurityFilled
       - id: RMCBoxZiptie
       - id: AU14GuidebookLawMarine
       - id: AU14GuidebookSOP
@@ -1452,6 +1370,8 @@
       - id: RuMCUPPPouchIFAKFill
       - id: RuMCUPPPouchMagazinePistol
       - id: RuMCUPPPouchPistolAlt
+      - id: RuMCUPPPouchShotgunLarge
+      - id: AU14PouchPoliceEquipmentMP
     - name: Record Keeping
       takeAll: CMRecordKeeping
       entries:
@@ -1459,10 +1379,15 @@
       - id: RMCUniversalRecorder
       - id: CMHandLabeler
       - id: RMCDigitalClock
+      - id: CMUPhotoCamera
     - name: Inmate Restraining Gear
       entries:
       - id: AU14ClothingOuterStraitjacket
         amount: 5 # TODO: bandaid - remove after mappers have placed this
+    - name: Armbands
+      entries: 
+      - id: RMCMPArmband
+        amount: 5
 
 - type: entity
   parent: ColMarTechCargo
@@ -1472,6 +1397,11 @@
   components:
   - type: CMUVendGunsOnSafety
   - type: CMURequisitionsVendor
+  # RuMC edit start: ASRS settings
+  - type: RuMCFactionRequisitions
+    exclude:
+    - RMCType88SniperRifle
+  # RuMC edit end
   - type: AccessReader
     access: [ ["AU14AccessGovforReq"] ]
   - type: Sprite
@@ -1498,18 +1428,22 @@
         amount: 10
     - name: special issue firearms
       entries:
-      - id: AU14KitUPPMarksmanType88
+      # RuMC edit start
+      # - id: AU14KitUPPMarksmanType88
+      #   amount: 1
+      - id: RMCType88SniperRifle
         amount: 1
+      # RuMC edit end
       - id: RMCWeaponRifleType71
         amount: 6
       - id: RMCWeaponRifleType71C
         amount: 2
       - id: RMCWeaponRifleAK4047
-        amount: 6
+        amount: 3 # RuMC edit: 6 -> 3
       - id: RuMCWeaponRifleAK7074
         amount: 2
       - id: RuMCRifleVAL
-        amount: 2
+        amount: 1 # RuMC edit: 2 -> 1
       - id: RMCWeaponPistolNP92Empty
         amount: 15
       - id: RMCWeaponPistolNPZ92
@@ -1519,7 +1453,7 @@
       - id: RMCWeaponSMGType19
         amount: 3
       - id: RMCWeaponShotgunType23
-        amount: 3
+        amount: 1 # RuMC edit: 3 -> 1
       - id: RuMCUTES-CCase
         amount: 1
     - name: primary ammunition
@@ -1570,6 +1504,10 @@
         amount: 25
       - id: RMCMagazineSMGType64
         amount: 200
+      # RuMC edit start
+      - id: RMCMagazineSniperType88
+        amount: 20
+      # RuMC edit end
     - name: secondary ammunition
       entries:
       - id: RMCMagazinePistolT73
@@ -1658,6 +1596,14 @@
     - name: Barrel Attachments
       entries:
       - id: RMCAttachmentExtendedBarrel
+        amount: 10
+      - id: RMCAttachmentSuppressorCompact
+        amount: 5
+      - id: RMCAttachmentSuppressor
+        amount: 5
+      - id: RMCAttachmentRecoilCompensator
+        amount: 6
+      - id: RMCAttachmentExtendedCompensator
         amount: 5
     - name: Rail Attachments
       entries:
@@ -1668,17 +1614,37 @@
       - id: RMCAttachmentRailFlashlight
         amount: 25
       - id: RMCAttachmentS42xTelescopicMiniscope
-        amount: 2
+        amount: 4
+      - id: RMCAttachmentS6ReflexSight
+        amount: 10
+      - id: RMCAttachmentS5MicroRedDotSight
+        amount: 7
+      - id: RMCAttachmentS5RedDotSight
+        amount: 10
+      - id: RMCAttachmentS84xTelescopicScope
+        amount: 3
     - name: Underbarrel Attachments
       entries:
       - id: RMCAttachmentFlashlightGrip
         amount: 15
       - id: RMCAttachmentVerticalGrip
-        amount: 5
+        amount: 15
       - id: RMCAttachmentBipod
-        amount: 5
+        amount: 8
       - id: RMCAttachmentUnderbarrelExtinguisher
-        amount: 5
+        amount: 10
+      - id: RMCAttachmentU7UnderbarrelShotgun
+        amount: 6
+      - id: RMCAttachmentAngledGrip
+        amount: 10
+      - id: RMCAttachmentGyroscopicStabilizer
+        amount: 6
+      - id: RMCAttachmentBurstFireAssembly
+        amount: 6
+      - id: RMCAttachmentLaserSight
+        amount: 8
+      - id: RMCAttachmentMiniFlamethrower
+        amount: 6
     - name: Load Bearing Equipment
       entries:
       - id: RMCOuterClothingExternalWebbingBlack
@@ -1702,12 +1668,6 @@
       - id: RuMCUPPNavalInfantryHeavyHelmet
         amount: 2
       - id: RuMCUPPNavalInfantryHeavyHelmet2
-        amount: 4
-      - id: RuMCUPPArmorCrew
-        amount: 4
-      - id: RuMCUPPCrewHelmet
-        amount: 4
-      - id: RuMCUPPFatiguesCrew
         amount: 4
     - name: Devices
       entries:
@@ -1779,6 +1739,10 @@
         amount: 1
       - id: RMCTentUNMCExtendedMessFolded
         amount: 1
+      - id: CMUTentExtraLargeFolded
+        amount: 1
+      - id: CMUTentExtraLargeMPFolded
+        amount: 1
     - name: Flag
       entries:
       - id: AU14FlagCarriableUPP
@@ -1807,24 +1771,7 @@
       - id: RuMCUPPNavalInfantryCapUshanka
         amount: 40
     - name: Fatigues
-      excludeSquadSpecializations: [ UPPSpecVDV, UPPSpecRecon ]
       entries:
-      - id: AU14FatiguesUPP
-        amount: 40
-    - name: cmu-vendor-section-upp-vdv-fatigues
-      squadSpecializations: [ UPPSpecVDV ]
-      entries:
-      - id: RuMCFatiguesVDV
-        amount: 40
-      - id: RuMCFatiguesVDV_eng
-        amount: 20
-      - id: RuMCFatiguesVDV_medic
-        amount: 20
-    - name: cmu-vendor-section-upp-recon-fatigues
-      squadSpecializations: [ UPPSpecRecon ]
-      entries:
-      - id: CMJumpsuitSPP
-        amount: 40
       - id: AU14FatiguesUPP
         amount: 40
     - name: Footwear

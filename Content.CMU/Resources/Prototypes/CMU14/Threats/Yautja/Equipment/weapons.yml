@@ -1331,6 +1331,7 @@
     soundGunshot:
       collection: RMCFlamerFL3Shoot
   - type: RMCFlamerAmmoProvider
+    streamRange: 0
     dryFireSound:
       path: /Audio/_RMC14/Weapons/Guns/Flamer/wy_flamer_dryfire.ogg
   - type: ItemSlots
@@ -1395,6 +1396,7 @@
     maxIntensity: 70
     ignoreReagentRange: true
     allowBlueFire: true # specialist weapon: full CMSS13 tank range and its own intensity cap
+    coneMaxWidth: 5 # CMU14: specialist tanks get the widest flame cone
   - type: RMCSolutionTransferWhitelist
     popup: rmc-solution-transfer-whitelist-failed-not-reagent-tank
     targetWhitelist:

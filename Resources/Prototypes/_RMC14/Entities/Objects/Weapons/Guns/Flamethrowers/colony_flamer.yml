@@ -4,6 +4,8 @@
   name: LC9 incinerator unit
   description: The LC9 is a large, bulky incinerator designed for civilian use with a unique flame intensity switch on the bottom. The low-intensity setting serves as a welding torch, with the high-intensity setting used for organic matter disposal and waste clearing. The switch is jammed to the high-intensity setting.
   components:
+  - type: CMUGunDistantSound # CMU14
+    maxRange: 0
   - type: Sprite
     sprite: _RMC14/Objects/Weapons/Guns/Flamethrower/colony.rsi
     state: base
@@ -54,6 +56,8 @@
     heavy: 0.806
   - type: GunRequiresWield
   - type: RMCFlamerAmmoProvider
+  - type: CMUFlamerZFalloff # CMU14
+    falloffPerLevel: 0.45
   - type: MagazineVisuals
     magState: mag
     steps: 1
@@ -115,6 +119,7 @@
         - ReagentId: RMCNapalmUT
           Quantity: 100
   - type: RMCFlamerTank
+    reachFraction: 0.6 # CMU14: the civilian LC9 projects 60% of its reach (UT 3; B-gel is capped to the tank's 5, so also 3)
   - type: RMCSolutionTransferWhitelist
     popup: rmc-solution-transfer-whitelist-failed-not-reagent-tank
     targetWhitelist:

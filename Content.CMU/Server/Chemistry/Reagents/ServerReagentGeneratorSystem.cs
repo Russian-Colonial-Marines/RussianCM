@@ -806,7 +806,8 @@ public sealed partial class ServerReagentGeneratorSystem : SharedReagentGenerato
         foreach (var id in list)
         {
             var prop = props[id];
-            // Volatile combustibles (Explosive) detonate on synthesis; keep them to Hard contracts.
+            // Volatile combustibles (Explosive) detonate once heated to their ignition point or set off in a chem
+            // grenade; keep them to Hard contracts.
             if (tier < 3 && prop.Volatile && prop.Category.HasFlag(ReagentPropertyTypeEnum.Combustible))
                 continue;
             var weight = prop.Rarity == ReagentPropertyRarityEnum.Uncommon ? uncommonWeight : 1f;
@@ -1188,24 +1189,24 @@ public sealed partial class ServerReagentGeneratorSystem : SharedReagentGenerato
                 !prop.Value.Category.HasFlag(ReagentPropertyTypeEnum.Anomalous)) ||
                 prop.Value.ID == "Ciphering")
             {
-                for (int i = 0; i < 5; i++)
+                // Pick from nonempty categories with equal probability. A recipe is
+                // matched as a set, so a second occurrence cannot fill another slot.
+                var categories = new[] { "neutral", "positive", "negative" };
+                var cipher = prop.Value.ID == "Ciphering";
+                var count = _legendaryCombineProperties - (cipher ? 1 : 0);
+                while (recipe.Count < count)
                 {
-                    for (int j = 0; j < _legendaryCombineProperties; j++) //the hardcoding is parity :godo:
-                    {
-                        List<string> picks = ["neutral", "positive", "negative"];
-                        string pick = _random.Pick(picks);
-                        string toaddpick = _random.Pick(_propertiesList[pick]);
-                        recipe.Add(toaddpick);
-                    }
-
-                    if (recipe.Count == _legendaryCombineProperties)
-                    {
-                        if (prop.Value.ID == "Ciphering")
-                            recipe[2] = "Encrypted";
+                    var available = categories.Select(category => _propertiesList[category]
+                        .Where(id => !recipe.Contains(id) && (!cipher || id != "Encrypted")).ToList())
+                        .Where(pool => pool.Count > 0).ToList();
+                    if (available.Count == 0)
                         break;
-                    }
+                    recipe.Add(_random.Pick(_random.Pick(available)));
                 }
-                if (recipe.Count >= 3)
+
+                if (cipher)
+                    recipe.Add("Encrypted");
+                if (recipe.Count == _legendaryCombineProperties)
                     _unfoldedCombinations.TryAdd(prop.Value.ID, recipe);
             }
         }

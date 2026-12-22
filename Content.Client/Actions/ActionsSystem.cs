@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using Content.Client._RMC14.Movement;
+using Content.Shared._RMC14.Xenonids.Lunge; // CMU14
 using Content.Shared._RMC14.Actions;
 using Content.Shared.Actions;
 using Content.Shared.Actions.Components;
@@ -359,6 +360,15 @@ namespace Content.Client.Actions
 
                 PerformAction((user, user.Comp), (uid, action));
             }
+            // CMU14: capture the selected marine's center and the predicted movement tick once, at input.
+            else if (comp.Event is XenoLungeActionEvent && targetEnt is { } marine)
+            {
+                var request = new RequestPerformActionEvent(GetNetEntity(uid), GetNetEntity(marine),
+                    GetNetCoordinates(coords), _rmcLagCompensation.GetLastRealTick(null));
+                var aim = GetNetCoordinates(EntityManager.System<SharedTransformSystem>().GetMoverCoordinates(marine));
+                RaisePredictiveEvent(new CMUWarriorLungeRequest(request, GameTiming.CurTick, aim));
+            }
+            // CMU14 end
             else
                 RaisePredictiveEvent(new RequestPerformActionEvent(GetNetEntity(uid), GetNetEntity(targetEnt), GetNetCoordinates(coords), _rmcLagCompensation.GetLastRealTick(null)));
 
@@ -370,13 +380,15 @@ namespace Content.Client.Actions
             if (args.Handled)
                 return;
 
-            args.Handled = true;
-
-            if (args.Input.EntityUid is not { Valid: true } entity)
-            {
-                RaisePredictiveEvent(new RMCMissedTargetActionEvent(GetNetEntity(ent)));
-                return;
-            }
+            // RuMC edit start: leave the click unhandled for the world target handler
+            // args.Handled = true;
+            //
+            // if (args.Input.EntityUid is not { Valid: true } entity)
+            // {
+            //     RaisePredictiveEvent(new RMCMissedTargetActionEvent(GetNetEntity(ent)));
+            //     return;
+            // }
+            // RuMC edit end
 
             // Let world-target actions handle entity-world targeting, including floor clicks.
             var (uid, comp) = ent;
@@ -385,6 +397,16 @@ namespace Content.Client.Actions
                 DebugTools.Assert(HasComp<WorldTargetActionComponent>(ent), $"Action {ToPrettyString(ent)} requires WorldTargetActionComponent for entity-world targeting");
                 return;
             }
+
+            // RuMC edit start
+            args.Handled = true;
+
+            if (args.Input.EntityUid is not { Valid: true } entity)
+            {
+                RaisePredictiveEvent(new RMCMissedTargetActionEvent(GetNetEntity(ent)));
+                return;
+            }
+            // RuMC edit end
 
             var action = args.Action;
             var user = args.User;

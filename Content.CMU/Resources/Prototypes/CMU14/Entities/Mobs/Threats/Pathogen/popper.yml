@@ -52,8 +52,12 @@
     - CMU14ActionXenoPathogenDirectSporeInfect
     - CMU14ActionXenoPathogenRegurgitate
   - type: XenoRegen
-    healOffWeeds: true
+    healOffWeeds: false
     restHealMultiplier: 1.0
+  - type: DamageOffWeeds
+    damage:
+      types:
+        Blunt: 0.5
   - type: XenoPlasma
     plasma: 400
     maxPlasma: 400
@@ -105,6 +109,9 @@
         Piercing: 3.34
   - type: CMArmor
     explosionArmor: 10
+  - type: CMUNeoCapture
+    struggleSpeed: 0.15
+    struggleDuration: 1
   - type: Tackle
     min: 6
     max: 6

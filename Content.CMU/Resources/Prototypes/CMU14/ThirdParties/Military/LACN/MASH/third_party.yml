@@ -42,6 +42,7 @@
     background:
       sprite: /Textures/_RMC14/Interface/map_blips.rsi
       state: background_medical
+  - type: MarineOrders
   - type: Skills
     preset: AU14SkillPresetOfficerMedical
   - type: Language
@@ -76,7 +77,7 @@
 
 - type: entity
   parent: AU14BaseMobSpeciesOrganicLACN
-  suffix: CMU, LACN, MASH
+  suffix: CM14, LACN, MASH
   id: CMUJobLACNMASHCMO
   name: LACN MASH Chief Medical Officer
   components:
@@ -126,6 +127,7 @@
     background:
       sprite: /Textures/_RMC14/Interface/map_blips.rsi
       state: background_medical
+  - type: MarineOrders
   - type: Skills
     preset: AU14SkillPresetMilitaryDoctor
   - type: Language
@@ -160,7 +162,7 @@
 
 - type: entity
   parent: AU14BaseMobSpeciesOrganicLACN
-  suffix: CMU, LACN, MASH
+  suffix: CM14, LACN, MASH
   id: CMUJobLACNMASHDoctor
   name: LACN MASH Doctor
   components:
@@ -244,7 +246,7 @@
 
 - type: entity
   parent: AU14BaseMobSpeciesOrganicLACN
-  suffix: CMU, LACN, MASH
+  suffix: CM14, LACN, MASH
   id: CMUJobLACNMASHNurse
   name: LACN MASH Nurse
   components:
@@ -328,7 +330,7 @@
 
 - type: entity
   parent: AU14BaseMobSpeciesOrganicLACN
-  suffix: CMU, LACN, MASH
+  suffix: CM14, LACN, MASH
   id: CMUJobLACNMASHRifleman
   name: LACN MASH Rifleman
   components:

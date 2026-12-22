@@ -17,6 +17,7 @@
     - WEYU
     - CMBCIU
     - RMC
+    - ProdigySF
     platoonsOpfor:
     - UPP
     - BEAR
@@ -76,6 +77,7 @@
     - BiomorphsThreatCF
     - TribalsThreatCF
     - ApeThreatCF
+    - CMUThreatWorkingJoesShipment
     joboverrides:
       AU14JobLEOLeaderBase: AU14JobCivilianCWPSMarshal
       AU14JobLEOBase: AU14JobCivilianCWPSRanger
@@ -96,8 +98,9 @@
   mapsAbove:
   - /Maps/CMU14/Planets/ShepherdsPride/SheperdsMultiZ1.yml
   - /Maps/CMU14/Planets/ShepherdsPride/SheperdsMultiZ2.yml
+  - /Maps/CMU14/Planets/ShepherdsPride/SheperdsMultiZ3.yml
   minPlayers: 0
-  maxPlayers: 75
+  maxPlayers: 175
   maxRandomOffset: 0
   randomRotation: false
   stations:
@@ -109,11 +112,11 @@
         - type: StationJobs
           availableJobs:
             AU14JobCivilianColonist: [-1, -1]
-            AU14JobCivilianJournalist: [1, 1]
+            AU14JobCivilianJournalist: [2, 2]
 
             # Colony Service
             AU14JobCivilianHeadOfService: [1, 1]
-            AU14JobCivilianShopkeep: [1, 1]
+            #AU14JobCivilianShopkeep: [1, 1]
             AU14JobCivilianFoodServiceWorker: [2, 2]
             AU14JobCivilianWasteManagementSpecialist: [2, 2]
 
@@ -131,8 +134,10 @@
             AU14JobCivilianCorporateLiaison: [1, 1]
             AU14JobCivilianCorporateAssistant: [1, 1]
 
-            AU14JobCivilianScientist: [4, 4]
+            CMUJobCorporateLeadResearcher: [1, 1]
+            AU14JobCivilianScientist: [3, 3] # RuMC edit 4 -> 3
             AU14JobWYGuard: [3, 3]
+            RuMCJobCorporateSynthetic: [1, 1] # RuMC edit
 
             # Security/LEO
             AU14JobCivilianCWPSMarshal: [1, 1]
@@ -148,10 +153,10 @@
 
             # Medical
             AU14JobCivilianHeadPhysician : [1, 1]
-            AU14JobCivilianPhysician: [1, 1]
-            AU14JobCivilianNurse: [1, 1]
+            AU14JobCivilianPhysician: [4, 4]
+            AU14JobCivilianNurse: [4, 4]
             AU14JobCivilianEthicsAndWellnessAdvisor: [1, 1]
-            AU14JobCivilianEmergencyResponseOfficer: [1, 1]
+            AU14JobCivilianEmergencyResponseOfficer: [2, 2]
 
             # Orbital
             AU14JobCivilianOrbitalArbiter: [1, 1]

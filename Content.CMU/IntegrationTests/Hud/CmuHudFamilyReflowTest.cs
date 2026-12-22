@@ -26,7 +26,8 @@ namespace Content.IntegrationTests.CMU14.Hud;
 [TestFixture, NonParallelizable]
 public sealed class CmuHudFamilyReflowTest : GameTest
 {
-    public override PoolSettings PoolSettings => new() { Connected = true, Dirty = true };
+    // Cached screen widgets can retain visibility and slot state from earlier borrowers.
+    public override PoolSettings PoolSettings => new() { Connected = true, Fresh = true, Dirty = true };
 
     [TestCase(false, false)]
     [TestCase(false, true)]
@@ -45,6 +46,15 @@ public sealed class CmuHudFamilyReflowTest : GameTest
             if (separated) ui.LoadScreen<SeparatedChatGameScreen>();
             else ui.LoadScreen<DefaultGameScreen>();
             var update = ui.GetType().GetMethod("FrameUpdate")!.CreateDelegate<Action<FrameEventArgs>>(ui);
+            // RuMC edit start
+            // Screen widgets outlive the test, drop what it adds
+            var owned = new List<Control>();
+            T Own<T>(T control) where T : Control
+            {
+                owned.Add(control);
+                return control;
+            }
+            // RuMC edit end
             void Settle()
             {
                 for (var frame = 0; frame < 8; frame++)
@@ -58,7 +68,7 @@ public sealed class CmuHudFamilyReflowTest : GameTest
                 var hotbar = screen.GetWidget<HotbarGui>()!;
                 var inventory = screen.GetWidget<InventoryGui>()!;
                 for (var i = 0; i < 12; i++)
-                    actions.ActionsContainer.AddChild(new ActionButton(CEntMan) { MinSize = new Vector2(64) });
+                    actions.ActionsContainer.AddChild(Own(new ActionButton(CEntMan) { MinSize = new Vector2(64) })); // RuMC edit
                 foreach (var name in new[] { "id", "belt", "back" })
                     hotbar.FindControl<ItemSlotButtonContainer>("SecondHotbar").TryAddButton(
                         new SlotButton { SlotName = name, ButtonTexturePath = "Slots/" + name });
@@ -83,17 +93,17 @@ public sealed class CmuHudFamilyReflowTest : GameTest
                 ghost.Visible = true;
                 ghost.Update(12, true);
                 for (var i = 0; i < 3; i++)
-                    hotbar.SingleStorageContainer.AddChild(new PanelContainer { MinSize = new Vector2(96, 64) });
+                    hotbar.SingleStorageContainer.AddChild(Own(new PanelContainer { MinSize = new Vector2(96, 64) })); // RuMC edit
                 var left = hotbar.FindControl<BoxContainer>("LeftStorageContainer");
                 var right = hotbar.FindControl<BoxContainer>("RightStorageContainer");
                 for (var i = 0; i < 2; i++)
                 {
-                    left.AddChild(new PanelContainer { MinSize = new Vector2(96, 64) });
-                    right.AddChild(new PanelContainer { MinSize = new Vector2(96, 64) });
+                    left.AddChild(Own(new PanelContainer { MinSize = new Vector2(96, 64) })); // RuMC edit
+                    right.AddChild(Own(new PanelContainer { MinSize = new Vector2(96, 64) })); // RuMC edit
                 }
                 var vote = controller.GetEntries().Single(e => e.Id == "VoteMenu").Control;
                 for (var i = 0; i < 3; i++)
-                    vote.AddChild(new Button { Text = "Vote " + i, MinSize = new Vector2(96, 32) });
+                    vote.AddChild(Own(new Button { Text = "Vote " + i, MinSize = new Vector2(96, 32) })); // RuMC edit
                 Settle();
                 var families = new List<(string Id, Control[] Items)>
                 {
@@ -113,6 +123,7 @@ public sealed class CmuHudFamilyReflowTest : GameTest
                 {
                     var entry = controller.GetEntries().Single(e => e.Id == id);
                     var root = entry.Control;
+                    Assert.That(root.VisibleInTree, Is.True, id + " must be visible before resizing");
                     var parents = items.Select(c => c.Parent).ToArray();
                     var oldSetSize = root.SetSize;
                     var oldMaxSize = root.MaxSize;
@@ -183,6 +194,18 @@ public sealed class CmuHudFamilyReflowTest : GameTest
             {
                 cfg.SetCVar(Content.Shared.CCVar.CCVars.CMUHudLayout, previous);
                 cfg.SetCVar(Content.Shared.CCVar.CCVars.CrtUiEnabled, previousCrt);
+                // RuMC edit start
+                foreach (var control in owned)
+                    control.Orphan();
+                if (ui.ActiveScreen is InGameScreen owner)
+                {
+                    var bar = owner.GetWidget<HotbarGui>()!;
+                    bar.FindControl<ItemSlotButtonContainer>("MainHotbar").ClearButtons();
+                    bar.FindControl<ItemSlotButtonContainer>("SecondHotbar").ClearButtons();
+                    bar.HandContainer.ClearButtons();
+                    owner.GetWidget<InventoryGui>()!.InventoryHotbar.ClearButtons();
+                }
+                // RuMC edit end
                 ui.UnloadScreen();
             }
         });

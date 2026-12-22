@@ -18,6 +18,7 @@ using Content.Server.CMU14.Hearing;
 using Content.Server.Players.RateLimiting;
 using Content.Server.Preferences.Managers;
 using Content.Shared._RMC14.CCVar;
+using Content.Server.CMU14.Chat; // CMU14
 using Content.Shared._RMC14.Chat;
 using Content.Shared.Administration;
 using Content.Shared.CCVar;
@@ -343,9 +344,14 @@ internal sealed partial class ChatManager : IChatManager
             wrappedMessage = Loc.GetString("chat-manager-send-ooc-patron-wrap-message", ("patronColor", $"{color}"),("playerName", player.Name), ("message", FormattedMessage.EscapeText(message)));
         }
 
+        // CMU14: mark verified Twitch subscribers in OOC.
+        if (_entityManager.System<Content.Server.CMU14.Cmtv.CmtvSystem>().IsSubscriber(player.UserId))
+            wrappedMessage = Loc.GetString("cmu-cmtv-subscriber", ("message", wrappedMessage));
+
         //TODO: player.Name color, this will need to change the structure of the MsgChatMessage
         ChatMessageToAll(ChatChannel.OOC, message, wrappedMessage, EntityUid.Invalid, hideChat: false, recordReplay: true, colorOverride: colorOverride, author: player.UserId);
         _discordLink.SendMessage(message, player.Name, ChatChannel.OOC);
+        _entityManager.System<Content.Server.Chat.Systems.ChatSystem>().CMUCheckSpeech(player, message); // CMU14
         _adminLogger.Add(LogType.Chat, LogImpact.Low, $"OOC from {player:Player}: {message}");
     }
 
@@ -457,7 +463,8 @@ internal sealed partial class ChatManager : IChatManager
         var netSource = _entityManager.GetNetEntity(source);
         user?.AddEntity(netSource);
 
-        speechStyleClass ??= _entityManager.GetComponentOrNull<RMCSpeechBubbleSpecificStyleComponent>(source)?.SpeechStyleClass;
+        // CMU14: speechStyleClass ??= _entityManager.GetComponentOrNull<RMCSpeechBubbleSpecificStyleComponent>(source)?.SpeechStyleClass;
+        speechStyleClass ??= _entityManager.GetSpeechBubbleStyle(source);
         var repeatCheckSender = !_entityManager.HasComponent<ChatRepeatIgnoreSenderComponent>(source);
         // CMU14
         var ghostFollowEntity = NetEntity.Invalid;
@@ -492,6 +499,7 @@ internal sealed partial class ChatManager : IChatManager
             xenoWatchEntity: xenoWatchEntity
         );
         _netManager.ServerSendMessage(new MsgChatMessage() { Message = msg }, client);
+        CMURecordDelivery(client, msg); // CMU14
 
         if (!recordReplay)
             return;
@@ -529,7 +537,8 @@ internal sealed partial class ChatManager : IChatManager
         user?.AddEntity(netSource);
 
         // CMU14
-        var speechStyleClass = _entityManager.GetComponentOrNull<RMCSpeechBubbleSpecificStyleComponent>(source)?.SpeechStyleClass;
+        // CMU14: var speechStyleClass = _entityManager.GetComponentOrNull<RMCSpeechBubbleSpecificStyleComponent>(source)?.SpeechStyleClass;
+        var speechStyleClass = _entityManager.GetSpeechBubbleStyle(source);
         var repeatCheckSender = !_entityManager.HasComponent<ChatRepeatIgnoreSenderComponent>(source);
         foreach (var client in clients)
         {
@@ -563,6 +572,7 @@ internal sealed partial class ChatManager : IChatManager
                 backgroundColorOverride: backgroundColorOverride,
                 accentColorOverride: accentColorOverride);
             _netManager.ServerSendMessage(new MsgChatMessage { Message = msg }, client);
+            CMURecordDelivery(client, msg); // CMU14
         }
         // CMU14
 
@@ -637,6 +647,14 @@ internal sealed partial class ChatManager : IChatManager
 
         return _netConfigManager.GetClientCVar(recipient, CCVars.InterfaceChatFollowButton);
     }
+    // CMU14 - Record only the personalized, delivered version of in-character chat.
+    private void CMURecordDelivery(INetChannel client, ChatMessage msg)
+    {
+        if (msg.Channel is ChatChannel.Radio or ChatChannel.Local or ChatChannel.Whisper or ChatChannel.Emotes &&
+            _player.TryGetSessionById(client.UserId, out var session) && session.AttachedEntity is { } listener)
+            _entityManager.System<Content.Server.Administration.Logs.CMUIncidentSceneSystem>().RecordHeard(listener, msg);
+    }
+
 }
 
 public enum OOCChatType : byte

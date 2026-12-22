@@ -60,11 +60,13 @@
   supervisors: cmu-job-supervisors-uscm-mp
   accessGroups:
   - AU14GovforSquad
+  access:
+  - AU14AccessGovforSecurity
   hidden: true
 
 - type: entity
   parent: AU14BaseMobSpeciesOrganicFORECON
-  suffix: CMU, USCM, MP Fireteam
+  suffix: CM14, USCM, MP Fireteam
   id: CMUJobUSCMMPTeamLeader
   name: USCM MP Team Leader (MP Fireteam)
   components:
@@ -132,11 +134,13 @@
   supervisors: cmu-job-supervisors-uscm-mp
   accessGroups:
   - AU14GovforSquad
+  access:
+  - AU14AccessGovforSecurity
   hidden: true
 
 - type: entity
   parent: AU14BaseMobSpeciesOrganicFORECON
-  suffix: CMU, USCM, MP Fireteam
+  suffix: CM14, USCM, MP Fireteam
   id: CMUJobUSCMMPOfficer
   name: USCM MP Officer (MP Fireteam, M39)
   components:
@@ -204,11 +208,13 @@
   supervisors: cmu-job-supervisors-uscm-mp
   accessGroups:
   - AU14GovforSquad
+  access:
+  - AU14AccessGovforSecurity
   hidden: true
 
 - type: entity
   parent: AU14BaseMobSpeciesOrganicFORECON
-  suffix: CMU, USCM, MP Fireteam
+  suffix: CM14, USCM, MP Fireteam
   id: CMUJobUSCMMPOfficerShotgun
   name: USCM MP Officer (MP Fireteam, M37A1)
   components:
@@ -251,7 +257,7 @@
     gloves: CMHandsBlackMarine
     shoes: CMBootsBlackFilled
     ears: AU14HeadsetGovforMarineMP
-    belt: CMBeltSecurityMPFilled
+    belt: AU14BeltSecurityFilled
     pocket2: AU14PouchIFAKFill
     back: CMSatchel
 

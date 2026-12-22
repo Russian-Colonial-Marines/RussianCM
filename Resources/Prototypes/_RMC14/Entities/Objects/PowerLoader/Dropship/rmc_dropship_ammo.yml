@@ -25,7 +25,7 @@
   components:
   #cmu start
   - type: RMCGenericExamine
-    message: It can penetrate 1 z-level.
+    message: Strikes the first exposed surface.
   #cmu end
   - type: Sprite
     layers:
@@ -38,7 +38,7 @@
     roundsPerShot: 40
     fireMissionDelay: 1
     #cmu start
-    zLevelPenetration: 1
+    # zLevelPenetration: 1 # CMU14: no penetration.
     # CMU14: per-level effects removed with the field; a munition never detonates below its target.
     # applyEffectsOnPenetrationLevels: true
     #cmu end
@@ -56,7 +56,8 @@
       params:
         volume: -6
     impactEffects:
-    - RMCEffectExplosionParticle
+    # - RMCEffectExplosionParticle
+    - CMUEffectGauImpact # CMU14: particle explosions
   - type: DropshipFabricatorPrintable
     category: Ammo
     cost: 400
@@ -69,7 +70,7 @@
   components:
   #cmu start
   - type: RMCGenericExamine
-    message: It can penetrate 2 z-levels.
+    message: Strikes the first exposed surface.
   #cmu end
   - type: Sprite
     layers:
@@ -86,7 +87,8 @@
     armorPiercing: 40
     travelTime: 6
     #cmu start
-    zLevelPenetration: 2
+    # CMU14: zLevelPenetration: 2
+    zLevelPenetration: 0
     # CMU14: per-level effects removed with the field; a munition never detonates below its target.
     # applyEffectsOnPenetrationLevels: true
     #cmu end
@@ -128,7 +130,7 @@
   # CMU14 End
   #cmu start
   - type: RMCGenericExamine
-    message: It can penetrate 2 z-levels.
+    message: Strikes the first exposed surface.
   #cmu end
   - type: Sprite
     sprite: _RMC14/Objects/dropship_ammo_64.rsi
@@ -148,6 +150,7 @@
         layer:
         - MachineLayer
   - type: DropshipAmmo
+    fallEffect: CMUDropshipRocketFalling # CMU14: particle explosions
     rounds: 1
     maxRounds: 1
     roundsPerShot: 1
@@ -156,7 +159,8 @@
     travelTime: 6
     fireMissionDelay: 3
     #cmu start
-    zLevelPenetration: 2
+    # CMU14: zLevelPenetration: 2
+    zLevelPenetration: 0
     # CMU14: per-level effects removed with the field; a munition never detonates below its target.
     # applyEffectsOnPenetrationLevels: true
     #cmu end
@@ -173,12 +177,13 @@
   components:
   #cmu start
   - type: RMCGenericExamine
-    message: It can penetrate 2 z-levels.
+    message: Strikes the first exposed surface.
   #cmu end
   - type: DropshipAmmo
     travelTime: 3
     #cmu start
-    zLevelPenetration: 2
+    # CMU14: zLevelPenetration: 2
+    zLevelPenetration: 0
     # CMU14: per-level effects removed with the field; a munition never detonates below its target.
     # applyEffectsOnPenetrationLevels: true
     #cmu end
@@ -199,16 +204,18 @@
   components:
   #cmu start
   - type: RMCGenericExamine
-    message: It can penetrate 2 z-levels.
+    message: Strikes the first exposed surface.
   #cmu end
   - type: Sprite
     layers:
     - state: paveway
       map: [ "enum.DropshipAmmoVisuals.Fill"]
   - type: DropshipAmmo
+    fallEffect: CMUDropshipRocketFallingKeeper # CMU14: particle explosions
     travelTime: 2
     #cmu start
-    zLevelPenetration: 2
+    # CMU14: zLevelPenetration: 2
+    zLevelPenetration: 0
     # CMU14: per-level effects removed with the field; a munition never detonates below its target.
     # applyEffectsOnPenetrationLevels: true
     #cmu end
@@ -229,16 +236,18 @@
   components:
   #cmu start
   - type: RMCGenericExamine
-    message: It can penetrate 2 z-levels.
+    message: Strikes the first exposed surface.
   #cmu end
   - type: Sprite
     layers:
     - state: napalm
       map: [ "enum.DropshipAmmoVisuals.Fill"]
   - type: DropshipAmmo # TODO RMC14 not usable in fire mission, only direct bombardment
+    fallEffect: CMUDropshipRocketFallingNapalm # CMU14: particle explosions
     travelTime: 6
     #cmu start
-    zLevelPenetration: 2
+    # CMU14: zLevelPenetration: 2
+    zLevelPenetration: 0
     # CMU14: per-level effects removed with the field; a munition never detonates below its target.
     # applyEffectsOnPenetrationLevels: true
     #cmu end
@@ -264,16 +273,18 @@
   components:
   #cmu start
   - type: RMCGenericExamine
-    message: It can penetrate 2 z-levels.
+    message: Strikes the first exposed surface.
   #cmu end
   - type: Sprite
     layers:
     - state: harpoon
       map: [ "enum.DropshipAmmoVisuals.Fill"]
   - type: DropshipAmmo
+    fallEffect: CMUDropshipRocketFallingHarpoon # CMU14: particle explosions
     travelTime: 5
     #cmu start
-    zLevelPenetration: 2
+    # CMU14: zLevelPenetration: 2
+    zLevelPenetration: 0
     # CMU14: per-level effects removed with the field; a munition never detonates below its target.
     # applyEffectsOnPenetrationLevels: true
     #cmu end
@@ -294,16 +305,18 @@
   components:
   #cmu start
   - type: RMCGenericExamine
-    message: It can penetrate 2 z-levels.
+    message: Strikes the first exposed surface.
   #cmu end
   - type: Sprite
     layers:
     - state: fatty
       map: [ "enum.DropshipAmmoVisuals.Fill"]
   - type: DropshipAmmo
+    fallEffect: CMUDropshipRocketFallingThermobaric # CMU14: particle explosions
     travelTime: 5
     #cmu start
-    zLevelPenetration: 2
+    # CMU14: zLevelPenetration: 2
+    zLevelPenetration: 0
     # CMU14: per-level effects removed with the field; a munition never detonates below its target.
     # applyEffectsOnPenetrationLevels: true
     #cmu end
@@ -330,16 +343,19 @@
   components:
   #cmu start
   - type: RMCGenericExamine
-    message: It can penetrate 2 z-levels.
+    message: Strikes the first exposed surface.
   #cmu end
   - type: Sprite
     layers:
     - state: banshee
       map: [ "enum.DropshipAmmoVisuals.Fill"]
   - type: DropshipAmmo
+    fallEffect: CMUDropshipRocketFallingBanshee # CMU14: particle explosions
+    markerDuration: 8
     travelTime: 6
     #cmu start
-    zLevelPenetration: 2
+    # CMU14: zLevelPenetration: 2
+    zLevelPenetration: 0
     # CMU14: per-level effects removed with the field; a munition never detonates below its target.
     # applyEffectsOnPenetrationLevels: true
     #cmu end
@@ -355,7 +371,7 @@
       ordinalRange: 3
   - type: DropshipFabricatorPrintable
     category: Ammo
-    cost: 500
+    cost: 900
 
 - type: entity
   abstract: true
@@ -368,9 +384,10 @@
       map: [ "enum.DropshipAmmoVisuals.Fill" ]
   #cmu start
   - type: RMCGenericExamine
-    message: It can penetrate 1 z-level.
+    message: Strikes the first exposed surface.
   #cmu end
   - type: DropshipAmmo
+    fallEffect: CMUDropshipMiniRocketFalling # CMU14: particle explosions
     rounds: 6
     maxRounds: 6
     roundsPerShot: 1
@@ -378,7 +395,7 @@
     travelTime: 8
     fireMissionDelay: 2
     #cmu start
-    zLevelPenetration: 1
+    # zLevelPenetration: 1 # CMU14: no penetration.
     # CMU14: per-level effects removed with the field; a munition never detonates below its target.
     # applyEffectsOnPenetrationLevels: true
     #cmu end
@@ -401,7 +418,8 @@
       slope: 8
       max: 40
     impactEffects:
-    - RMCEffectExplosionParticle
+    # - RMCEffectExplosionParticle
+    - CMUEffectGauImpact # CMU14: particle explosions
     - RMCSmokeExplosionProofSmall
   - type: DropshipFabricatorPrintable
     category: Ammo
@@ -418,11 +436,16 @@
     - state: minirocket_inc_6
       map: [ "enum.DropshipAmmoVisuals.Fill" ]
   - type: DropshipAmmo
+    fallEffect: CMUDropshipMiniRocketFallingIncendiary # CMU14: particle explosions
+    # CMU14: a three-shot pod with a bounded fire patch.
+    rounds: 3
+    maxRounds: 3
     ammoType: minirocket_inc
     fire:
-      type: RMCTileFireMiniMike
+      type: CMUTileFireCASIncendiary
       range: 1
-      cardinalRange: 2
+      cardinalRange: 1
+      ordinalRange: 1
   - type: DropshipFabricatorPrintable
     category: Ammo
     cost: 700 # CMU14
@@ -439,11 +462,12 @@
       map: [ "enum.DropshipAmmoVisuals.Fill" ]
   #cmu start
   - type: RMCGenericExamine
-    message: It can penetrate 1 z-level.
+    message: Strikes the first exposed surface.
   #cmu end
   - type: DropshipAmmo
     ammoType: minirocket_heat
-    zLevelPenetration: 2
+    # CMU14: zLevelPenetration: 2
+    zLevelPenetration: 0
     explosion:
       total: 500
       slope: 5.5
@@ -508,7 +532,7 @@
   parent: RMCDropshipAttachmentAmmoRocketMiniMike
   id: RMCDropshipAttachmentAmmoRocketMiniMikeSmoke # CMU14
   name: AGR-59-WP 'Mini-Mike'
-  description: The AGR-59-WP 'Mini-Mike' white-phosphorus smoke minirocket is a cheap and efficient means of creating smoke screens, although it burns as a side effect! Though rockets lack a guidance package, it makes up for it in ammunition count. Can be loaded into the LAU-229 Rocket Pod.
+  description: The AGR-59-WP 'Mini-Mike' white-phosphorus smoke minirocket is a cheap and efficient means of creating smoke screens, to cover infantry movement! Though rockets lack a guidance package, it makes up for it in ammunition count. Can be loaded into the LAU-229 Rocket Pod.
   components:
   - type: Sprite
     layers:
@@ -524,10 +548,7 @@
     impactEffects:
     - RMCSmokeExplosionProofMiniRocket
     - CMUCasFalloutObscurant # CMU14
-    fire:
-      type: RMCTileFireMiniMikePhosphorus
-      range: 2
-      cardinalRange: 2
+    # CMU14: smoke screen without the phosphorus tile fire.
   - type: DropshipFabricatorPrintable
     category: Ammo
     cost: 600
@@ -536,7 +557,7 @@
   parent: RMCDropshipAttachmentAmmoRocketMiniMike
   id: RMCDropshipAttachmentAmmoRocketMiniMikeClusterIncendiary # CMU14
   name: AGR-59-CI 'Mini-Mike'
-  description: The AGR-59-CI 'Mini-Mike' cluster incendiary minirocket is a cheap and efficient means of putting hate down range multiple times AND setting them on fire! It releases 6 mini-rockets per shot. Though rockets lack a guidance package, it makes up for it in ammunition count. Can be loaded into the LAU-229 Rocket Pod.
+  description: The AGR-59-CI 'Mini-Mike' cluster incendiary minirocket is a cheap and efficient means of putting hate down range multiple times AND setting them on fire! It releases 2 mini-rockets per shot. Though rockets lack a guidance package, it makes up for it in ammunition count. Can be loaded into the LAU-229 Rocket Pod.
   components:
   - type: Sprite
     layers:
@@ -544,21 +565,23 @@
       map: [ "enum.DropshipAmmoVisuals.Fill" ]
   - type: DropshipAmmo
     ammoType: minirocket_ci
-    rounds: 36
-    maxRounds: 36
-    roundsPerShot: 6
-    bulletSpread: 5
+    rounds: 6
+    maxRounds: 6
+    roundsPerShot: 2
+    bulletSpread: 1
+    markerDuration: 8
     explosion:
       total: 50
       slope: 6
       max: 5.5
     impactEffects:
-    - RMCEffectExplosionParticle
+    # - RMCEffectExplosionParticle
+    - CMUEffectGauImpact # CMU14: particle explosions
     - RMCSmokeExplosionProofSmall
     fire:
-      type: RMCTileFireMiniMike
-      range: 1
-      cardinalRange: 2
+      type: CMUTileFireCASIncendiary
+      range: 0
+      cardinalRange: 0
   - type: DropshipFabricatorPrintable
     category: Ammo
     cost: 750

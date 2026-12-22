@@ -72,6 +72,7 @@
     - BiomorphsThreatCF
     - TribalsThreatCF
     - ApeThreatCF
+    - CMUThreatWorkingJoesShipment
     joboverrides:
       AU14JobLEOLeaderBase: AU14JobCivilianCMBMarshal
       AU14JobLEOBase: AU14JobCivilianCMBDeputy
@@ -83,6 +84,9 @@
   mapName: Stable Garrison
   zLevelsComponentOverrides:
   - type: CMU3DMap
+  # CMU14: cave-heavy map; a wider roof span stops routine mining from caving in (GrandMachine F3.P0.4).
+  - type: ZBuildableMap
+    maxRoofSpan: 4
   allegiance: UA
   mapPath: /Maps/CMU14/Planets/StableGarrison/StableGarrisonMultiZ0.yml
   mapsBelow:
@@ -106,7 +110,7 @@
         - type: StationJobs
           availableJobs:
             AU14JobCivilianColonist: [-1, -1]
-            AU14JobCivilianJournalist: [1, 1]
+            AU14JobCivilianJournalist: [2, 2]
 
             # Colony Service
             AU14JobCivilianHeadOfService: [1, 1]
@@ -130,8 +134,10 @@
             AU14JobCivilianCorporateLiaison: [1, 1]
             AU14JobCivilianCorporateAssistant: [1, 1]
 
-            AU14JobCivilianScientist: [8, 8]
+            CMUJobCorporateLeadResearcher: [1, 1]
+            AU14JobCivilianScientist: [7, 7] # RuMC edit 8 -> 7
             AU14JobWYGuard: [8, 8]
+            RuMCJobCorporateSynthetic: [1, 1] # RuMC edit
 
             # Security/LEO
             AU14JobCivilianCMBMarshal: [1, 1]

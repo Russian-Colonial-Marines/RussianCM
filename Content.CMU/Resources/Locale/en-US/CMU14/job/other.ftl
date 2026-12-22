@@ -74,10 +74,13 @@ au14-job-name-unisc-enforcer = UNISC Enforcer
 au14-job-name-unisc-lead-enforcer = UNISC Lead Enforcer
 au14-job-name-unisc-squad-leader = UNISC Squad Leader
 au14-job-name-unisc-platoon-operations-officer = UNISC Platoon Operations Officer
+au14-job-name-unisc-platoon-operations-Commander = UNISC Platoon Operations Commander
+au14-job-name-unisc-combat-technician = UNISC Combat Technician
 au14-job-name-unisc-rifleman = UNISC Rifleman
 au14-job-name-unisc-corpsman = UNISC Corpsman
 au14-job-name-unisc-hospital-corpsman = UNISC Hospital Corpsman
 au14-unisc-description = United Nations Interstellar Space Corps personnel (peacekeepers).
+cmu-ghost-role-description-unisc-operations-officer = Coordinate the UNISC platoon's peacekeeping operations and relay orders to its squad leaders.
 chat-radio-unisc = UNISOF
 
 rmc-squad-info-GROMCommandingOfficer = GROM Commanding Officer
@@ -281,6 +284,7 @@ au14-job-name-wypmc-leader = PMC Leader
 au14-job-name-wypmc-smartgun-operator = PMC Smartgun Operator
 au14-job-name-wypmc-sniper = PMC Sniper
 au14-job-name-wypmc-engineer = PMC Combat Engineer
+au14-job-name-wypmc-medic = PMC Combat Lifesaver
 
 au14-job-name-ipie-lawyer = IPIE Lawyer
 au14-job-name-ipie-ppo = IPIE Personal Protection Officer
@@ -442,7 +446,7 @@ au14-job-greeting-IASFsurv = You have been stranded in this colony, dropship out
 
     You are a member of the Three World Empires Imperial Armed Space Forces, you are NEUTRAL to civilians and other countries and HOSTILE to the CLF.
 
-au14-job-rules-IASFsurv = You are a member of the TWEs IASF, you are NEUTRAL to civilians and other countries and HOSTILE to the CLF.
+au14-job-rules-IASFsurv = You are a member of the TWEs IASF, you are neutral to civilians and other countries. You have poor or tense relations with the CLF.
     You are fully aware of the threat after having witnessed it for several days.
 cmu-job-name-iasf-mortar-gunner = Mortar Gunner
 cmu-job-name-iasf-mortar-loader = Mortar Loader

@@ -582,6 +582,8 @@
     RMCSunglasses: 2 #Contraband
     AU14CivilianPrisonJumpsuit: 25
     RMCShoesBlack: 25
+    ClothingEyesBlindfold: 5 # CMU14
+    ClothingMaskMuzzle: 5 # CMU14
     CMUCircuitboardRecharger: 1 # NOTE: Temporary until mappers implement more
 
 - type: entity
@@ -685,6 +687,7 @@
     # DiethylamineBottle: 5 #Premium
     BoxMouthSwab: 1
     HydroponicsToolScythe: 3
+    CMUPlantAnalyzer: 2 # CMU14
 
 
 # Seeds
@@ -1009,7 +1012,9 @@
 - type: entity
   parent: CMVendorSec
   id: RMCVendorSecTSEPA
-  suffix: TSEPA
+  # cmu edit start: TSEPA renamed to NSPA
+  suffix: NSPA
+  # cmu edit end
   components:
   - type: AccessReader
     access: [["RMCAccessTSEPA"]]

@@ -60,6 +60,7 @@ public sealed partial class RMCExplosionSystem : SharedRMCExplosionSystem
 
         CacheDecals("RMCScorch");
         CacheDecals("RMCScorchSmall");
+        CMUInitializeExplosionVisuals(); // CMU14: particle explosions
     }
 
     private void OnActiveTimerTrigger(Entity<MetaDataComponent> ent, ref SharedActiveTimerTriggerEvent ev)
@@ -112,6 +113,9 @@ public sealed partial class RMCExplosionSystem : SharedRMCExplosionSystem
 
     private void OnExplosionEffectTriggered(Entity<RMCScorchEffectComponent> ent, ref CMExplosiveTriggeredEvent args)
     {
+        if (CMUScorchesItself(ent)) // CMU14: particle explosions scorch their own blast area
+            return;
+
         if (ent.Comp.Radius > 0)
         {
             if (!_rmcMap.TryGetTileRefForEnt(Transform(ent).Coordinates, out var grid, out var tile))
@@ -204,7 +208,8 @@ public sealed partial class RMCExplosionSystem : SharedRMCExplosionSystem
         float tileBreakScale = 1f,
         int maxTileBreak = int.MaxValue,
         bool canCreateVacuum = true,
-        bool addLog = true)
+        bool addLog = true,
+        Vector2? throwDirection = null) // RMC14
     {
         _explosion.QueueExplosion(
             epicenter,
@@ -216,7 +221,8 @@ public sealed partial class RMCExplosionSystem : SharedRMCExplosionSystem
             tileBreakScale,
             maxTileBreak,
             canCreateVacuum,
-            addLog
+            addLog,
+            throwDirection // RMC14
         );
     }
 
@@ -224,9 +230,10 @@ public sealed partial class RMCExplosionSystem : SharedRMCExplosionSystem
         bool delete = true,
         float? totalIntensity = null,
         float? radius = null,
-        EntityUid? user = null)
+        EntityUid? user = null,
+        Vector2? throwDirection = null) // RMC14
     {
-        _explosion.TriggerExplosive(uid, null, delete, totalIntensity, radius, user);
+        _explosion.TriggerExplosive(uid, null, delete, totalIntensity, radius, user, throwDirection);
     }
 
     private ProtoId<DecalPrototype>[] GetDecals(string decalTag)

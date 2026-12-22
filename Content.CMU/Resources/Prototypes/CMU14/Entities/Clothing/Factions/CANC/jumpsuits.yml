@@ -1,0 +1,21 @@
+- type: entity
+  parent: RMCMarineUniformBase
+  id: CMUCANCUniformT52
+  suffix: AU14
+  name: Pattern 52 Combat Fatigues
+  description: A reproduction of the CANC's old standard issue uniforms. This variant appears to have unknown symbols sewn into the sleeves.
+  components:
+  - type: Sprite
+    sprite: CMU14/Clothing/CANC/Uniforms/T52.rsi
+
+- type: entity
+  parent: CMUCANCUniformT52
+  id: CMUCANCHeavenlyKingdomUni
+  name: Pattern 54 C.B.R.N suit
+  description: A pair of P52 Combat fatigues shoddily modified to house lead insulation. Provides minor protection from chemical explosions
+  components:
+  - type: Sprite
+    sprite: _RMC14/Objects/Clothing/Uniforms/Marine/cbrnsuit.rsi
+  - type: CMArmor
+    bio: 50
+    explosionArmor: 15

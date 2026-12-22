@@ -110,7 +110,10 @@ public sealed class NovemberFifteenRegressionTest : GameTest
 
             SEntMan.EventBus.RaiseEvent(EventSource.Local, new CMUMycotoxinInjectDoReanimateEvent(victim, injector));
 
-            Assert.That(SEntMan.GetComponent<CMUPathogenWalkerComponent>(victim).Hive, Is.EqualTo(corrupted));
+            var walker = SEntMan.GetComponent<CMUPathogenWalkerComponent>(victim);
+            Assert.That(walker.Hive, Is.EqualTo(corrupted));
+            Assert.That(walker.OfferResolved, Is.True, "A ghost role must not accept a previous player's reply");
+            Assert.That(walker.OfferExpiresAt, Is.Null);
             Assert.That(hives.GetHive(victim)?.Owner, Is.EqualTo(corrupted));
         });
     }
@@ -153,6 +156,7 @@ public sealed class NovemberFifteenRegressionTest : GameTest
     }
 
     // BUG-1391: armor is per zone, so the suit's 100 bio never reached the hands, feet or head
+    // (the USCM MOPP gloves and boots were later rebalanced to 10 bio, so only check they have some)
     [TestCase("RMCHandsVeteranCBRN")]
     [TestCase("RMCBootsCBRN")]
     [TestCase("AU14BootsCBRN")]
@@ -164,7 +168,7 @@ public sealed class NovemberFifteenRegressionTest : GameTest
         await Server.WaitAssertion(() =>
         {
             var uid = SEntMan.SpawnEntity(piece, map.GridCoords);
-            Assert.That(SEntMan.GetComponent<CMArmorComponent>(uid).Bio, Is.GreaterThanOrEqualTo(75));
+            Assert.That(SEntMan.GetComponent<CMArmorComponent>(uid).Bio, Is.GreaterThan(0), "each piece needs bio of its own");
         });
     }
 

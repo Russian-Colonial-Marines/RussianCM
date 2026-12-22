@@ -2,9 +2,13 @@ using System.Collections.Generic;
 using System.Linq;
 using Content.Server.CMU14.Yautja;
 using Content.Shared.CMU14.Clothing;
+using Content.Shared.CMU14.Hearing;
+using Content.Shared.CMU14.Radio;
 using Content.Shared.CMU14.Yautja;
 using Content.Shared._RMC14.NightVision;
 using Content.Shared._RMC14.Xenonids;
+using Content.Shared.Inventory;
+using Content.Shared.Radio.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
@@ -87,8 +91,20 @@ public sealed class YautjaHuntPreyGearTest
 
             var smartgunMags = 0;
             var m42aScopes = 0;
+            var inventory = entMan.System<InventorySystem>();
             foreach (var (proto, prey) in spawned)
             {
+                var hasEarProtection = false;
+                foreach (var slot in new[] { "ears", "ears2" })
+                {
+                    if (!inventory.TryGetSlotEntity(prey, slot, out var worn))
+                        continue;
+
+                    Assert.That(entMan.HasComponent<HeadsetComponent>(worn.Value), Is.False, $"{proto} has a worn radio");
+                    hasEarProtection |= entMan.HasComponent<CMUCombatEarProtectionComponent>(worn.Value);
+                }
+
+                Assert.That(hasEarProtection, Is.True, $"{proto} landed without electronic hearing protection");
                 Assert.That(entMan.HasComponent<NightVisionComponent>(prey), Is.False, $"{proto} sees in the dark");
 
                 var contained = new List<EntityUid>();
@@ -96,6 +112,7 @@ public sealed class YautjaHuntPreyGearTest
                 foreach (var item in contained)
                 {
                     var itemProto = entMan.GetComponent<MetaDataComponent>(item).EntityPrototype?.ID ?? string.Empty;
+                    Assert.That(entMan.HasComponent<AccessoryHeadsetComponent>(item), Is.False, $"{proto} carries a concealed radio");
                     Assert.That(itemProto, Does.Not.Contain("irradiated").IgnoreCase, $"{proto} carries {itemProto}");
                     Assert.That(entMan.HasComponent<NightVisionItemComponent>(item) ||
                                 entMan.HasComponent<NightVisionVisorComponent>(item),

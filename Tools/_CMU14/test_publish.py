@@ -17,6 +17,23 @@ with patch.dict("os.environ", {"PUBLISH_TOKEN": "local-test-token", "GITHUB_SHA"
     import publish_multi_request as publisher
 
 
+class UploadRateTests(unittest.TestCase):
+    def test_same_connection_can_finish_the_server_but_not_the_client(self):
+        # These are the actual package sizes from the interrupted release.
+        client = 722_251_234
+        server = 251_932_681
+        rate = 100 * 1024
+        self.assertLess(publisher.minimum_upload_rate(server), rate)
+        self.assertGreater(publisher.minimum_upload_rate(client), rate)
+
+    def test_threshold_allows_the_slowest_whole_byte_rate_that_fits(self):
+        for size in (722_251_234, 251_932_681, 360_000_000):
+            with self.subTest(size=size):
+                rate = publisher.minimum_upload_rate(size)
+                self.assertGreaterEqual(rate * publisher.UPLOAD_TIMEOUT_SECONDS, size)
+                self.assertLess((rate - 1) * publisher.UPLOAD_TIMEOUT_SECONDS, size)
+
+
 class PublishTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -118,7 +135,7 @@ class PublishTests(unittest.TestCase):
                                        ROBUST_CDN_URL=f"http://127.0.0.1:{self.server.server_port}/")
         self.settings.start()
         self.addCleanup(self.settings.stop)
-        engine = patch.object(publisher, "get_engine_version", return_value="295.0.2")
+        engine = patch.dict("os.environ", {"PUBLISH_ENGINE_VERSION": "297.0.1"})
         engine.start()
         self.addCleanup(engine.stop)
 
@@ -130,6 +147,52 @@ class PublishTests(unittest.TestCase):
     def run_publish(self, *args):
         with patch.object(sys, "argv", ["publish", *args]), contextlib.redirect_stdout(io.StringIO()):
             publisher.main()
+
+    def test_standard_upload_rejects_missing_duplicate_and_invalid_archives_before_sending(self):
+        client = self.root / "SS14.Client.zip"
+        server = self.root / "SS14.Server_linux-x64.zip"
+        server.write_bytes(b"truncated")
+        for packages in ([client], [client, client], [client, server]):
+            with self.subTest(packages=packages), patch.object(
+                sys, "argv", ["publish", "upload", "--package", "standard", *map(str, packages)]
+            ), self.assertRaises(ValueError):
+                publisher.main()
+        self.assertEqual(self.upload_attempts, [])
+
+    def test_standard_upload_accepts_both_archives_in_any_order(self):
+        names = ["SS14.Server_linux-x64.zip", "SS14.Client.zip"]
+        files = [str(self.root / name) for name in names]
+        with patch.object(sys, "argv", ["publish", "--upload-workers", "1", "upload", "--package", "standard", *files]):
+            publisher.main()
+        self.assertEqual(self.uploads, {name: self.expected[name] for name in names})
+        self.assertEqual(self.finishes, 0)
+
+    def test_corrupt_server_contents_stop_upload_before_sending_client(self):
+        server = self.root / "SS14.Server_linux-x64.zip"
+        server.write_bytes(server.read_bytes().replace(b"fixturefixture", b"broken!fixture", 1))
+        self.assertTrue(zipfile.is_zipfile(server))
+        with self.assertRaisesRegex(ValueError, "corrupt ZIP"):
+            publisher.publish_files([self.root / "SS14.Client.zip", server], "test", 1)
+        self.assertEqual(self.upload_attempts, [])
+
+    def test_fast_jobs_only_accept_their_own_platform(self):
+        for job, name in zip(("client", "server-linux-x64", "server-win-x64"), self.expected):
+            with self.subTest(job=job):
+                wrong = next(other for other in self.expected if other != name)
+                with self.assertRaises(ValueError):
+                    self.run_publish("upload", "--package", job, str(self.root / wrong))
+                self.run_publish("upload", "--package", job, str(self.root / name))
+        self.assertEqual(self.uploads, self.expected)
+        self.assertEqual(self.upload_attempts, list(self.expected))
+        self.assertEqual(self.finishes, 0)
+
+    def test_serial_upload_stops_after_first_failed_file(self):
+        self.upload_status = 503
+        files = [str(self.root / name) for name in self.expected]
+        with self.assertRaises(publisher.PublishError):
+            publisher.publish_files(files, "test", 1)
+        self.assertEqual(self.upload_attempts, ["SS14.Client.zip"])
+        self.assertEqual(self.finishes, 0)
 
     def test_interrupted_upload_restarts_transaction_and_reuses_exact_packages(self):
         self.disconnects = 1
@@ -179,7 +242,7 @@ class PublishTests(unittest.TestCase):
                     self.run_publish("check")
                 self.assertIn(f"already-published={str(existing).lower()}", output.read_text())
                 if not existing:
-                    self.assertIn("engine-version=295.0.2", output.read_text())
+                    self.assertIn("engine-version=297.0.1", output.read_text())
         self.assertEqual(self.starts, 0)
         self.assertEqual(self.upload_attempts, [])
 
@@ -188,6 +251,13 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(self.starts, 0)
         self.assertEqual(self.upload_attempts, [])
         self.assertEqual(self.finishes, 0)
+
+    def test_engine_version_from_shallow_checkout_without_tags(self):
+        props = self.root / "RobustToolbox/MSBuild/Robust.Engine.Version.props"
+        props.parent.mkdir(parents=True)
+        props.write_text("<Project><PropertyGroup><Version>297.0.1</Version></PropertyGroup></Project>")
+        with contextlib.chdir(self.root), patch.dict("os.environ", {"PUBLISH_ENGINE_VERSION": ""}):
+            self.assertEqual(publisher.get_engine_version(), "297.0.1")
 
     def test_publish_credentials_are_not_forwarded_through_redirects(self):
         self.redirect_start = True

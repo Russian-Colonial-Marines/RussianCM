@@ -10,6 +10,7 @@ using Content.Shared.CMU14.Medical.Injuries.Shrapnel;
 using Content.Shared.CMU14.Medical.Injuries.Pain;
 using Content.Shared.CMU14.Medical.Injuries.Wounds;
 using Content.Shared.CMU14.Round.Antags.Rider;
+using Content.Shared.CMU14.Weapons.Taser;
 using Content.Shared._RMC14.Marines.Skills;
 using Content.Shared._RMC14.Medical.Scanner;
 using Content.Shared._RMC14.Medical.Wounds;
@@ -43,6 +44,8 @@ public sealed partial class HealthScannerCMUExtensionSystem : EntitySystem
     private static readonly EntProtoId<SkillDefinitionComponent> MedicalSkill = "RMCSkillMedical";
     private static readonly ProtoId<DamageGroupPrototype> BruteGroup = "Brute";
     private static readonly ProtoId<DamageGroupPrototype> BurnGroup = "Burn";
+
+    [Dependency] private SharedCMUWoundsSystem _scannerWounds = default!;
 
     public override void Initialize()
     {
@@ -189,7 +192,11 @@ public sealed partial class HealthScannerCMUExtensionSystem : EntitySystem
                 groups.GetValueOrDefault(BruteGroup),
                 groups.GetValueOrDefault(BurnGroup),
                 untreatedBrute,
-                untreatedBurn);
+                untreatedBurn,
+                // Taser prongs sit in the torso, as far as the scanner is concerned.
+                partComp.PartType == BodyPartType.Torso && TryComp<CMUTaserProngsComponent>(patient, out var prongs)
+                    ? prongs.Count
+                    : 0);
         }
         state.CMUParts = parts;
 
@@ -302,13 +309,10 @@ public sealed partial class HealthScannerCMUExtensionSystem : EntitySystem
         var bleeds = new List<CMUInternalBleedReadout>();
         foreach (var (partUid, partComp) in _medicalIndex.GetBodyParts(patient))
         {
-            if (!TryComp<InternalBleedingComponent>(partUid, out var ib))
-                continue;
-            bleeds.Add(new CMUInternalBleedReadout(
-                partComp.PartType,
-                partComp.Symmetry,
-                exactLocation,
-                ib.BloodlossPerSecond));
+            if (TryComp<InternalBleedingComponent>(partUid, out var ib))
+                bleeds.Add(new(partComp.PartType, partComp.Symmetry, exactLocation, ib.BloodlossPerSecond));
+            else if (_scannerWounds.HasSuppressedInternalBleed(partUid))
+                bleeds.Add(new(partComp.PartType, partComp.Symmetry, exactLocation, 0, Suppressed: true));
         }
         state.CMUInternalBleeds = bleeds;
 

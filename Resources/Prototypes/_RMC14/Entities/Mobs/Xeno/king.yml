@@ -40,8 +40,11 @@
     - ActionXenoBulwarkOfTheHive
     - ActionXenoPheromones
     tier: 0
+    cmuDisplayTier: 4 # CMU14: admin display only
     bypassTierCount: true
     countedInSlots: false
+    showInWatchWindowFilter: false # CMU14: keep the king out of the watch window tier filter
+    watchWindowKing: true # CMU14: king crown/bar and top-of-list sorting
     unlockAt: 0
     hudOffset: -0.1,0
   - type: XenoHeavy
@@ -56,7 +59,7 @@
   - type: CMArmor
     xenoArmor: 50
     explosionArmor: 100
-  - type: InnateCommandSpeech
+  - type: StaticCommandSpeech # CMU14: RMC-14/RMC-14#10523, no toggle for xeno rulers
   - type: XenoClaws
     clawType: VerySharp
     armorPiercing: 100

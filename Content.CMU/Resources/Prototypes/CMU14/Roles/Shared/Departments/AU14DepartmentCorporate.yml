@@ -13,6 +13,16 @@
     - AU14JobCivilianKellandWarden
     - AU14JobCivilianCorporateAssistant
     - AU14JobColonyWorkingJoe
+    - CMUJobCorporateExecutive
+    - CMUJobCorporateDivisionManager
+    - CMUJobCorporateChiefExecutive
+    - CMUJobCorporateLegalSpecialist
+    - CMUJobCorporateLegalSupervisor
+    - CMUJobCorporateLeadResearcher
+    - CMUJobWYSecuritySergeant
+    - CMUJobWYPersonalProtection
+    - CMUJobWYPersonalProtectionCoordinator
+    - RuMCJobCorporateSynthetic # RuMC edit
   departmentRadio: null
   headOfDepartment: AU14JobCivilianCorporateAdministrator
   faction: colonist

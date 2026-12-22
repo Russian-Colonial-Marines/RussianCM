@@ -14,8 +14,8 @@ allegiance-laselle-name = Laselle Bionational
 allegiance-laselle-description = Laselle Bionational. Могущественная биотехнологическая корпорация с собственными колониальными интересами.
 allegiance-wy-name = Вейланд-Ютани
 allegiance-wy-description = Корпорация «Вейланд-Ютани». «Строим лучшие миры». Доминирующая мегакорпорация в освоенном человечеством космосе.
-allegiance-twe-name = Третья Римская Империя
-allegiance-twe-description = Третья Римская Империя. Конституционная монархия, объединяющая Великобританию, Японию, Индию и Австралию.
+allegiance-twe-name = Империя Трёх Миров
+allegiance-twe-description = Империя Трёх Миров. Конституционная монархия, объединяющая Великобританию, Японию, Индию и Австралию.
 allegiance-neutral-name = Неприсоединившиеся
 allegiance-neutral-description = Не друзья и не враги ни одному знамени. Независимые свободные порты и затерянные аванпосты, открытые для честных торговцев и отчаявшихся путников.
 
@@ -71,22 +71,22 @@ origin-twe-ireland-name = ИТМ - Ирландия
 origin-twe-ireland-description = Родом из Ирландии, входящей в состав Третьей Римской Империи.
 
 # Происхождение — Центральноафриканская Конфедерация
-origin-cca-southafrica-name = ККА - Южная Африка
+origin-cca-southafrica-name = КЦА - Южная Африка
 origin-cca-southafrica-description = Родом из Южной Африки, входящей в состав Центральноафриканской Конфедерации.
-origin-cca-zimbabwe-name = ККА - Зимбабве
+origin-cca-zimbabwe-name = КЦА - Зимбабве
 origin-cca-zimbabwe-description = Родом из Зимбабве, входящего в состав Центральноафриканской Конфедерации.
-origin-cca-nigeria-name = ККА - Нигерия
+origin-cca-nigeria-name = КЦА - Нигерия
 origin-cca-nigeria-description = Родом из Нигерии, входящей в состав Центральноафриканской Конфедерации.
-origin-cca-botswana-name = ККА - Ботсвана
+origin-cca-botswana-name = КЦА - Ботсвана
 origin-cca-botswana-description = Родом из Ботсваны, входящей в состав Центральноафриканской Конфедерации.
-origin-cca-colonies-name = ККА - Колонии
-origin-cca-colonies-description = Выросли в одной из внесолнечных колоний ККА.
-origin-cca-tunisia-name = ККА - Тунис
+origin-cca-colonies-name = КЦА - Колонии
+origin-cca-colonies-description = Выросли в одной из внесолнечных колоний КЦА.
+origin-cca-tunisia-name = КЦА - Тунис
 origin-cca-tunisia-description = Родом из Туниса, входящего в состав Центральноафриканской Конфедерации.
-origin-cca-other-name = ККА - Другое
+origin-cca-other-name = КЦА - Другое
 origin-cca-other-description = Родом из другого региона Центральноафриканской Конфедерации.
-origin-cca-luna-name = ККА - Рождённый на Луне
-origin-cca-luna-description = Родились на борту корабля или космической станции ККА.
+origin-cca-luna-name = КЦА - Рождённый на Луне
+origin-cca-luna-description = Родились на борту корабля или космической станции КЦА.
 
 # Происхождение — Союз Прогрессивных Народов
 origin-upp-russia-name = СПН - Россия
@@ -187,23 +187,23 @@ origin-corp-colonies-description = Выросли во внесолнечной 
 origin-corp-other-name = Корпорации - Другое
 origin-corp-other-description = Родом из другой территории под корпоративным контролем.
 
-# Происхождение — Коалиция Независимых Основных Систем (ICSC)
+# Происхождение — Коалиция Независимых Основных Систем (НКВС)
 
-origin-icsc-persia-name = ICSC - Персия
-origin-icsc-persia-description = Родом из Персии, независимого государства в составе ICSC.
+origin-icsc-persia-name = НКВС - Персия
+origin-icsc-persia-description = Родом из Персии, независимого государства в составе НКВС.
 
-origin-icsc-france-name = ICSC - Франция
-origin-icsc-france-description = Родом из Франции, независимого государства в составе ICSC.
+origin-icsc-france-name = НКВС - Франция
+origin-icsc-france-description = Родом из Франции, независимого государства в составе НКВС.
 
-origin-icsc-korea-name = ICSC - Корея
-origin-icsc-korea-description = Родом из Кореи, независимого государства в составе ICSC.
+origin-icsc-korea-name = НКВС - Корея
+origin-icsc-korea-description = Родом из Кореи, независимого государства в составе НКВС.
 
-origin-icsc-turkey-name = ICSC - Турция
-origin-icsc-turkey-description = Родом из Турции, независимого государства в составе ICSC.
+origin-icsc-turkey-name = НКВС - Турция
+origin-icsc-turkey-description = Родом из Турции, независимого государства в составе НКВС.
 
-origin-icsc-pakistan-name = ICSC - Пакистан
-origin-icsc-pakistan-description = Родом из Пакистана, независимого государства в составе ICSC.
+origin-icsc-pakistan-name = НКВС - Пакистан
+origin-icsc-pakistan-description = Родом из Пакистана, независимого государства в составе НКВС.
 
 # Происхождение — Prodigy
-origin-prodigy-newsiam-name = Prodigy - Новый Сиам
+origin-prodigy-newsiam-name = Продиджи - Новый Сиам
 origin-prodigy-newsiam-description = Родом из Нового Сиама, территории Prodigy Security Corp.

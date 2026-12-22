@@ -162,6 +162,11 @@ public sealed class CmuHudWorkspaceTest : GameTest
                 wheelInput(new MouseWheelEventArgs(new Vector2(0, 1), point));
                 Settle();
                 Assert.That(bar.Value, Is.LessThan(before - 40));
+                var scrolled = bar.Value;
+                log.InvalidateMeasure();
+                Settle();
+                Assert.That(bar.Value, Is.EqualTo(scrolled).Within(0.1f),
+                    "A later arrange must not reapply an anchor from before the wheel step.");
             }
             finally
             {
@@ -308,6 +313,8 @@ public sealed class CmuHudWorkspaceTest : GameTest
                 loader.LoadScreen();
                 var menu = ui.GetActiveUIWidget<GameTopMenuBar>();
                 var grid = menu.FindControl<GridContainer>("MenuGrid");
+                Assert.That(grid.Parent, Is.TypeOf<CmuHudPanel>());
+                Assert.That(((CmuHudPanel) grid.Parent!).RasterEnabled, Is.True);
                 Assert.That(grid.ChildCount, Is.EqualTo(10), "The runtime language button must join all nine stock menu buttons.");
                 Assert.That(grid.Children.OfType<MenuButton>().Count(), Is.EqualTo(10));
                 Assert.That(menu.ChildCount, Is.EqualTo(1), "Dynamic menu controls must use the adaptive grid.");
@@ -357,8 +364,12 @@ public sealed class CmuHudWorkspaceTest : GameTest
             cfg.SetCVar(Content.Shared.CCVar.CCVars.CMUHudLayout, "");
             if (separated) ui.LoadScreen<SeparatedChatGameScreen>();
             else ui.LoadScreen<DefaultGameScreen>();
+            // A pooled screen can have action buttons over the menu's test destination.
+            var actions = ((InGameScreen) ui.ActiveScreen!).GetWidget<ActionsBar>()!;
+            var actionsVisible = actions.Visible;
             try
             {
+                actions.Visible = false;
                 var screen = (InGameScreen) ui.ActiveScreen!;
                 var controller = ui.GetUIController<CmuHudLayoutController>();
                 var size = new Vector2(1280, 900);
@@ -381,7 +392,10 @@ public sealed class CmuHudWorkspaceTest : GameTest
                 var point = new ScreenCoordinates(button.GlobalPixelRect.Center, button.Root!.Window!.Id);
                 var hit = ui.MouseGetControl(point);
                 Assert.That(hit?.GetSelfAndLogicalAncestors().Contains(button), Is.True,
-                    "The moved button must remain clickable at its visible position.");
+                    // RuMC edit start
+                    "The moved button must remain clickable at its visible position. " +
+                    $"Hit: {string.Join(" < ", hit?.GetSelfAndLogicalAncestors().Take(6).Select(c => c.GetType().Name) ?? [])}");
+                    // RuMC edit end
                 controller.Reset(entry.Id);
                 Arrange();
                 Assert.That(entry.Control.GlobalPosition.X, Is.EqualTo(natural.X).Within(2));
@@ -389,6 +403,7 @@ public sealed class CmuHudWorkspaceTest : GameTest
             }
             finally
             {
+                actions.Visible = actionsVisible;
                 cfg.SetCVar(Content.Shared.CCVar.CCVars.CMUHudLayout, previous);
                 ui.UnloadScreen();
             }
@@ -485,6 +500,14 @@ public sealed class CmuHudWorkspaceTest : GameTest
             if (separated) ui.LoadScreen<SeparatedChatGameScreen>();
             else ui.LoadScreen<DefaultGameScreen>();
             CmuHudLayoutEditor? editor = null;
+            // RuMC edit start
+            var owned = new List<Control>();
+            T Own<T>(T control) where T : Control
+            {
+                owned.Add(control);
+                return control;
+            }
+            // RuMC edit end
             void Settle()
             {
                 for (var frame = 0; frame < 8; frame++)
@@ -498,9 +521,9 @@ public sealed class CmuHudWorkspaceTest : GameTest
                 var inventory = Descendants(screen).OfType<InventoryGui>().Single();
                 inventory.InventoryButton.Visible = true;
                 for (var i = 0; i < 7; i++)
-                    actions.ActionsContainer.AddChild(new ActionButton(Client.ResolveDependency<IEntityManager>()));
+                    actions.ActionsContainer.AddChild(Own(new ActionButton(Client.ResolveDependency<IEntityManager>()))); // RuMC edit
                 var equipment = Descendants(inventory).Single(c => c.Name == "EquipmentPanel");
-                equipment.AddChild(new Control { MinSize = new Vector2(190, 260) });
+                equipment.AddChild(Own(new Control { MinSize = new Vector2(190, 260) })); // RuMC edit
                 inventory.CMUSetEquipmentVisible(false);
                 Settle();
                 var nativeMenuPosition = controller.GetEntries().Single(e => e.Id == "menu").Control.GlobalPosition;
@@ -567,6 +590,11 @@ public sealed class CmuHudWorkspaceTest : GameTest
             finally
             {
                 editor?.Close();
+                // RuMC edit start
+                // Screen widgets outlive the test, drop what it adds
+                foreach (var control in owned)
+                    control.Orphan();
+                // RuMC edit end
                 cfg.SetCVar(Content.Shared.CCVar.CCVars.CMUHudLayout, previous);
                 ui.UnloadScreen();
             }

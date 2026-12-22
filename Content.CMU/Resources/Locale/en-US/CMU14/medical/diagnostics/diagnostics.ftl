@@ -40,6 +40,7 @@ cmu-medical-scanner-bone                   = Bone
 cmu-medical-scanner-fracture               = Fracture: { $severity }
 cmu-medical-scanner-fracture-vague         = Fracture: detected
 cmu-medical-scanner-bleed-internal         = Internal Bleed
+cmu-medical-scanner-bleed-internal-suppressed = Internal Bleed (suppressed)
 cmu-medical-scanner-pain-unknown           = Pain: ?
 cmu-medical-scanner-pain-none              = Pain: None
 cmu-medical-scanner-pain-mild              = Pain: Mild
@@ -92,6 +93,10 @@ cmu-medical-scanner-bleed-tier-arterial    = Arterial
 cmu-medical-scanner-chip-stump-bleeding    = Stump: {$tier} bleed
 cmu-medical-scanner-chip-stump-clamped     = Stump: tourniquet
 cmu-medical-scanner-chip-shrapnel          = { $count } frag.
+cmu-medical-scanner-chip-taser-prongs      = { $count ->
+    [one] taser prongs
+   *[other] { $count }x taser prongs
+}
 cmu-medical-scanner-chip-splint            = Splint
 cmu-medical-scanner-chip-cast              = Cast
 cmu-medical-scanner-chip-tourniquet        = TQ

@@ -38,9 +38,10 @@ public sealed class CMUApolloAnnouncementTest : GameTest
         var original = ServerSession!.AttachedEntity;
         var controller = _ui.GetUIController<ChatUIController>();
         var heard = new List<ChatMessage>();
+        var coreNet = NetEntity.Invalid; // RuMC edit
         void OnMessage(ChatMessage chat)
         {
-            if (chat.Channel == ChatChannel.Radio && chat.WrappedMessage.Contains("APOLLO"))
+            if (chat.Channel == ChatChannel.Radio && (chat.WrappedMessage.Contains("APOLLO") || chat.SenderEntity == coreNet)) // RuMC edit
                 heard.Add(chat);
         }
 
@@ -66,6 +67,7 @@ public sealed class CMUApolloAnnouncementTest : GameTest
                 SEntMan.EnsureComponent<IntrinsicRadioReceiverComponent>(listener);
                 SEntMan.EnsureComponent<ActiveRadioComponent>(listener).Channels.Add("radioOpforCommand");
                 core = SEntMan.SpawnAtPosition("AU14AICoreApolloGOVFOR", map.GridCoords);
+                coreNet = SEntMan.GetNetEntity(core); // RuMC edit
                 SEntMan.EnsureComponent<CMUClearRadioTransmissionComponent>(core);
                 Server.PlayerMan.SetAttachedEntity(ServerSession!, listener);
             });
@@ -74,7 +76,10 @@ public sealed class CMUApolloAnnouncementTest : GameTest
             await Server.WaitAssertion(() =>
             {
                 var announce = Server.System<MarineAnnounceSystem>();
+                var radio = SEntMan.GetComponent<ActiveRadioComponent>(listener);
+                radio.Channels.Remove("radioOpforCommand"); // An OPFOR channel is a captured headset: it would listen in.
                 announce.AnnounceARES(core, message, faction: "opfor"); // Outside the audience.
+                radio.Channels.Add("radioOpforCommand");
                 announce.AnnounceARES(core, message); // GOVFOR hears Mandarin.
                 SEntMan.GetComponent<MarineComponent>(listener).Faction = "opfor";
                 announce.AnnounceARES(core, message); // Same broadcast on the OPFOR feed.

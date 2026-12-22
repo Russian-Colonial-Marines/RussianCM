@@ -1,3 +1,7 @@
+cmu-loadout-group-detective-sidearm = Личное оружие
+cmu-loadout-group-marshal-sidearm = Личное оружие
+cmu-loadout-group-nspa-inspector-sidearm = Личное оружие
+
 au14-loadout-group-role-specific-ID = Специализация
 au14-loadout-group-synth-belt = Пояс синтетика
 au14-loadout-group-synth-pouches = Подсумки синтетика (слева)
@@ -60,3 +64,5 @@ cmu-loadout-group-detective-hat = Головные уборы
 cmu-loadout-group-detective-glasses = Очки
 
 cmu-loadout-group-detective-satchel = Сумки
+
+cmu-loadout-group-research-labcoat = Лабораторные халаты

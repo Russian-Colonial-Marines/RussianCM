@@ -15,6 +15,7 @@ using Content.Shared.CMU14.Roles;
 // cmu edit start
 using Content.Client.CMU14.Interface;
 using Content.Shared.CMU14.Squads.Foxtrot;
+using Content.Shared.CMU14.Squads.Preference;
 // cmu edit end
 using Content.Shared._RMC14.LinkAccount;
 using Content.Shared._RMC14.Marines.Squads;
@@ -116,7 +117,9 @@ public sealed partial class HumanoidProfileEditor
         SetupGamemodeTabTitles();
         // CMU14: Force on Force roles, hijacking, announcements and identification.
         InitializeForceOnForcePreferences();
-        TabContainer.OnTabChanged += _ => ReloadPreview(false);
+        TabContainer.OnTabChanged += RefreshJobSelectorsIfNeeded; // CMU14: populate pending role lists before displaying them.
+        // CMU14: TabContainer.OnTabChanged += _ => ReloadPreview(false);
+        TabContainer.OnTabChanged += RefreshPagePreview;
 
         ApplyDividerColors();
         _cfgManager.OnValueChanged(CCVars.CrtUiColor, OnCrtDividerColorChanged);
@@ -155,37 +158,29 @@ public sealed partial class HumanoidProfileEditor
             SetArmorPreference((ArmorPreference)args.Id);
         };
 
-        SquadPreferenceButton.AddItem(Loc.GetString("loadout-none"), 0);
-        var squad = _entManager.System<SquadSystem>();
-        for (var i = 0; i < squad.SquadPrototypes.Length; i++)
+        // cmu edit start: one entry per GOVFOR/OPFOR platoon squad, named for both sides. The GOVFOR squad
+        // is stored and the mirrored OPFOR squad is used when joining OPFOR. Foxtrot has its own opt-in.
+        SquadPreferenceButton.AddItem(Loc.GetString("cmu-humanoid-profile-editor-squad-preference-none"), 0);
+        for (var i = 0; i < CMUPlatoonSquads.Govfor.Length && i < CMUPlatoonSquads.Opfor.Length; i++)
         {
-            var squadProto = squad.SquadPrototypes[i];
-            // Preference menu is GovFor-only; OpFor players get the mirrored squad at spawn.
-            if (!squadProto.TryComp(out SquadTeamComponent? team, _componentFactory)
-                || !team.RoundStart
-                || team.Group != "GOVFOR")
-                continue;
-
-            // cmu edit start: Foxtrot is joined through its own opt-in
-            if (squadProto.HasComp<CMUFoxtrotSquadComponent>(_componentFactory))
-                continue;
-            // cmu edit end
-
-            SquadPreferenceButton.AddItem(squadProto.Name, i + 1);
+            SquadPreferenceButton.AddItem(Loc.GetString("cmu-humanoid-profile-editor-squad-preference-entry",
+                    ("govfor", CMUSquadName(CMUPlatoonSquads.Govfor[i])),
+                    ("opfor", CMUSquadName(CMUPlatoonSquads.Opfor[i]))),
+                i + 1);
         }
 
         SquadPreferenceButton.OnItemSelected += args =>
         {
             SquadPreferenceButton.SelectId(args.Id);
-            if (args.Id == 0)
+            if (args.Id <= 0 || args.Id > CMUPlatoonSquads.Govfor.Length)
             {
                 SetSquadPreference(null);
                 return;
             }
 
-            if (squad.SquadPrototypes.TryGetValue(args.Id - 1, out var proto))
-                SetSquadPreference(proto.ID);
+            SetSquadPreference(new EntProtoId<SquadTeamComponent>(CMUPlatoonSquads.Govfor[args.Id - 1]));
         };
+        // cmu edit end
 
         PlaytimePerksButton.OnPressed += args => SetPlaytimePerks(args.Button.Pressed);
         // cmu edit start
@@ -393,6 +388,7 @@ public sealed partial class HumanoidProfileEditor
     public void RefreshRMC(SharedRMCPatronTier? tier)
     {
         TabContainer.SetTabVisible(NamedItemsTabIndex, tier is { NamedItems: true });
+        RefreshPersonnelPages(); // CMU14: refresh account-specific entries immediately.
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -560,8 +556,11 @@ public sealed partial class HumanoidProfileEditor
 
     private void UpdatePreviewJobLabel(LobbyHighJobPreviewEntry? entry)
     {
-        if (!ShowClothes.Pressed)
+        // CMU14: the loadout editor temporarily shows the selected job's uniform.
+        // if (!ShowClothes.Pressed)
+        if (!ShowClothes.Pressed && JobOverride == null)
         {
+            PreviewJobLabel.ToolTip = null; // CMU14
             PreviewJobLabel.Visible = false;
             PreviewJobLabel.Text = string.Empty;
             return;
@@ -570,11 +569,15 @@ public sealed partial class HumanoidProfileEditor
         if (JobOverride != null)
         {
             PreviewJobLabel.Text = JobOverride.LocalizedName;
+            PreviewJobLabel.MouseFilter = MouseFilterMode.Stop; // CMU14
+            PreviewJobLabel.ToolTip = PreviewJobLabel.Text;
             PreviewJobLabel.Visible = true;
             return;
         }
 
         PreviewJobLabel.Text = entry?.DisplayName ?? string.Empty;
+        PreviewJobLabel.MouseFilter = MouseFilterMode.Stop; // CMU14
+        PreviewJobLabel.ToolTip = PreviewJobLabel.Text;
         PreviewJobLabel.Visible = entry != null;
     }
 
@@ -732,20 +735,18 @@ public sealed partial class HumanoidProfileEditor
         if (Profile is null)
             return;
 
-        var index = 0;
-        if (Profile.SquadPreference is { } preference)
-        {
-            var squads = new List<EntityPrototype>(_entManager.System<SquadSystem>().SquadPrototypes);
-            var squadProto = squads.FirstOrDefault(s => s.ID == preference.Id);
-            if (squadProto != null
-                && squadProto.TryComp(out SquadTeamComponent? team, _componentFactory)
-                && team.RoundStart
-                && team.Group == "GOVFOR")
-                index = squads.IndexOf(squadProto) + 1;
-        }
-
-        SquadPreferenceButton.SelectId(index);
+        // cmu edit start: entries are the platoon squad slots; a preference for either side's squad selects it
+        var slot = CMUPlatoonSquads.GetSlot(Profile.SquadPreference?.Id);
+        SquadPreferenceButton.SelectId(slot >= 0 && slot < CMUPlatoonSquads.Govfor.Length ? slot + 1 : 0);
+        // cmu edit end
     }
+
+    // cmu edit start
+    private string CMUSquadName(string squadId)
+    {
+        return _prototypeManager.TryIndex<EntityPrototype>(squadId, out var proto) ? proto.Name : squadId;
+    }
+    // cmu edit end
 
     private void UpdateNamedItems()
     {
@@ -790,6 +791,7 @@ public sealed partial class HumanoidProfileEditor
         MedicalRecordEdit.TextRope = new Rope.Leaf(Profile?.MedicalRecord ?? string.Empty);
         CriminalRecordEdit.TextRope = new Rope.Leaf(Profile?.CriminalRecord ?? string.Empty);
         GeneralRecordEdit.TextRope = new Rope.Leaf(Profile?.GeneralRecord ?? string.Empty);
+        RefreshRecordCounts(); // CMU14: loading a new record bypasses TextEdit.OnTextChanged.
         BuildButton.SelectId((int)(Profile?.Build ?? BuildType.Average));
         BloodTypeButton.SelectId((int)(Profile?.BloodType ?? CMUBloodType.OPositive)); // CMU14
         HideMetaInformationButton.Pressed = Profile?.HideMetaInformation ?? false;
@@ -867,14 +869,18 @@ public sealed partial class HumanoidProfileEditor
                 if (markings.Count == 0)
                     break;
 
-                CharacterHairPickers.AddChild(new HSeparator { Color = StyleNano.CrtGreenDim, Margin = new Thickness(0, 5) });
-                CharacterHairPickers.AddChild(new Label { Text = Loc.GetString($"markings-layer-{layer}") });
-                CharacterHairPickers.AddChild(new LayerMarkingPicker(_markingsModel, organ, layer, markings)
-                {
-                    HorizontalExpand = true,
-                    MinHeight = 350,
-                    ShowFooter = false,
-                });
+                // CMU14 Begin: name and catalogue count follow the actual permitted hair styles.
+                // CharacterHairPickers.AddChild(new HSeparator { Color = StyleNano.CrtGreenDim, Margin = new Thickness(0, 5) });
+                // CharacterHairPickers.AddChild(new Label { Text = Loc.GetString($"markings-layer-{layer}") });
+                // CharacterHairPickers.AddChild(new LayerMarkingPicker(_markingsModel, organ, layer, markings)
+                AddHairCatalogue(Loc.GetString($"markings-layer-{layer}"), markings.Count,
+                    new LayerMarkingPicker(_markingsModel, organ, layer, markings)
+                    {
+                        HorizontalExpand = true,
+                        MinHeight = 350,
+                        ShowFooter = false,
+                    });
+                // CMU14 End
                 break;
             }
         }
@@ -1174,6 +1180,9 @@ public sealed partial class HumanoidProfileEditor
 
     private static string GetThreatDisplayName(ThreatPrototype threat)
     {
+        if (threat.Name is { } name) // CMU14: use an authored threat name when available.
+            return Loc.GetString(name);
+
         var id = threat.ID;
         var suffix = string.Empty;
         if (id.EndsWith("OnMarker", StringComparison.OrdinalIgnoreCase))
