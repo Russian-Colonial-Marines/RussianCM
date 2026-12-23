@@ -16,7 +16,7 @@ public sealed class CMUConsolePermissionTest : GameTest
             var environment = toolshed.DefaultEnvironment;
             var session = ServerSession!;
             var inspector = new CommandSpec(environment.GetCommand("explain"), null);
-            var help = new CommandSpec(environment.GetCommand("help"), null);
+            var currentTick = new CommandSpec(environment.GetCommand("curtick"), null);
 
             Assert.That(toolshed.CheckInvokable(inspector, null, out _), Is.True);
             Assert.That(toolshed.CheckInvokable(inspector, session, out _), Is.False);
@@ -30,7 +30,7 @@ public sealed class CMUConsolePermissionTest : GameTest
                 Assert.That(parser.Error, Is.TypeOf<CommandPermissionsUnassignedError>());
             }
 
-            Assert.That(toolshed.CheckInvokable(help, session, out _), Is.True);
+            Assert.That(toolshed.CheckInvokable(currentTick, session, out _), Is.True);
         });
     }
 }
