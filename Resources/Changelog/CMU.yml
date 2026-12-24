@@ -22737,6 +22737,31 @@ Entries:
       командные полномочия
   id: 1341
   url: https://github.com/flex5hybrid/RussianCM/pull/700
+- author: TheHellFireo
+  changes:
+  - message: In Distress Signal, Govfor gets free APC access at 80 players and tank
+      access at 100. In Insurgency, the cutoffs are 100 for APCs and 120 for tanks.
+    type: Tweak
+  - message: Below those counts, the lobby announces what Govfor can unlock through
+      Intel. APC access costs 15 points in Tier 1 and tank access costs 25 points
+      in Tier 2.
+    type: Add
+  - message: Removed one Tier 1 and one Tier 2 personnel call-in from each Govfor
+      Intel tree.
+    type: Remove
+  - message: Govfor ASRS now restocks 1 bundle per type of infantry explosive every
+      30 minutes and 1 launcher kit per type every 60 minutes.
+    type: Tweak
+  - message: Govfor M2C and Mk86 cases restock every 2 hours and their ammo every
+      hour. Light vehicle ammo, including shared bundles, now restocks every 2 hours.
+    type: Tweak
+  - message: The standard Humvee turret turns at 90°/s, down from 180°/s. About 6
+      seconds of continuous fire triggers a 5-second cooldown with a visible barrel
+      effect.
+    type: Tweak
+  id: 1349
+  time: '2026-12-11T23:13:55.0000000+00:00'
+  url: https://github.com/cmss13-devs/ColonialMarines14/pull/2812
 - author: ArturUr1
   time: '2026-12-12T08:08:55Z'
   changes:
@@ -22753,6 +22778,20 @@ Entries:
       специального Джо антага на КФ
   id: 1343
   url: https://github.com/flex5hybrid/RussianCM/pull/704
+- author: TheHellFireo
+  changes:
+  - message: All tier 2 and 3 xenos can Z-jump. Castes without a plasma pool have
+      a 20-second cooldown.
+    type: Add
+  - message: Z-jumps knock victims down for at most half a second. Landing on your
+      starting level slows you by 20% for two seconds instead of knocking you down.
+    type: Tweak
+  - message: Working Joes are protected from player faction conversions and automatic
+      Early Warning Joe assignment outside Colony Fall.
+    type: Fix
+  id: 1350
+  time: '2026-12-12T15:54:07.0000000+00:00'
+  url: https://github.com/cmss13-devs/ColonialMarines14/pull/2817
 - author: ArturUr1
   time: '2026-12-12T19:18:14Z'
   changes:
@@ -22774,6 +22813,30 @@ Entries:
       эмоуты доступны текстом.
   id: 1345
   url: https://github.com/flex5hybrid/RussianCM/pull/687
+- author: ArturUr1
+  changes:
+  - message: The synthetic's surgical drops now have the same contents as the surgical
+      webbings.
+    type: Tweak
+  id: 1351
+  time: '2026-12-13T12:09:55.0000000+00:00'
+  url: https://github.com/cmss13-devs/ColonialMarines14/pull/2815
+- author: theselfish
+  changes:
+  - message: Purged various RMCisms in descriptions, names, etc.
+    type: Tweak
+  id: 1352
+  time: '2026-12-13T12:10:18.0000000+00:00'
+  url: https://github.com/cmss13-devs/ColonialMarines14/pull/2816
+- author: ChumpShrimpson
+  changes:
+  - message: Unparented the M57 "Terminator" smartgun's sprite issues.
+    type: Fix
+  - message: fixed the attachment offsets for the L90A3/b and the VP70MA6
+    type: Fix
+  id: 1353
+  time: '2026-12-13T12:11:01.0000000+00:00'
+  url: https://github.com/cmss13-devs/ColonialMarines14/pull/2807
 - author: RomiGur
   time: '2026-12-14T13:54:16Z'
   changes:
@@ -22820,69 +22883,6 @@ Entries:
     message: Добавлены доступы ОКБ корпоративному синту Ве-Ю
   id: 1348
   url: https://github.com/flex5hybrid/RussianCM/pull/710
-- author: TheHellFireo
-  changes:
-  - message: In Distress Signal, Govfor gets free APC access at 80 players and tank
-      access at 100. In Insurgency, the cutoffs are 100 for APCs and 120 for tanks.
-    type: Tweak
-  - message: Below those counts, the lobby announces what Govfor can unlock through
-      Intel. APC access costs 15 points in Tier 1 and tank access costs 25 points
-      in Tier 2.
-    type: Add
-  - message: Removed one Tier 1 and one Tier 2 personnel call-in from each Govfor
-      Intel tree.
-    type: Remove
-  - message: Govfor ASRS now restocks 1 bundle per type of infantry explosive every
-      30 minutes and 1 launcher kit per type every 60 minutes.
-    type: Tweak
-  - message: Govfor M2C and Mk86 cases restock every 2 hours and their ammo every
-      hour. Light vehicle ammo, including shared bundles, now restocks every 2 hours.
-    type: Tweak
-  - message: "The standard Humvee turret turns at 90\xB0/s, down from 180\xB0/s. About\
-      \ 6 seconds of continuous fire triggers a 5-second cooldown with a visible barrel\
-      \ effect."
-    type: Tweak
-  id: 1349
-  time: '2026-12-11T23:13:55.0000000+00:00'
-  url: https://github.com/cmss13-devs/ColonialMarines14/pull/2812
-- author: TheHellFireo
-  changes:
-  - message: All tier 2 and 3 xenos can Z-jump. Castes without a plasma pool have
-      a 20-second cooldown.
-    type: Add
-  - message: Z-jumps knock victims down for at most half a second. Landing on your
-      starting level slows you by 20% for two seconds instead of knocking you down.
-    type: Tweak
-  - message: Working Joes are protected from player faction conversions and automatic
-      Early Warning Joe assignment outside Colony Fall.
-    type: Fix
-  id: 1350
-  time: '2026-12-12T15:54:07.0000000+00:00'
-  url: https://github.com/cmss13-devs/ColonialMarines14/pull/2817
-- author: ArturUr1
-  changes:
-  - message: The synthetic's surgical drops now have the same contents as the surgical
-      webbings.
-    type: Tweak
-  id: 1351
-  time: '2026-12-13T12:09:55.0000000+00:00'
-  url: https://github.com/cmss13-devs/ColonialMarines14/pull/2815
-- author: theselfish
-  changes:
-  - message: Purged various RMCisms in descriptions, names, etc.
-    type: Tweak
-  id: 1352
-  time: '2026-12-13T12:10:18.0000000+00:00'
-  url: https://github.com/cmss13-devs/ColonialMarines14/pull/2816
-- author: ChumpShrimpson
-  changes:
-  - message: Unparented the M57 "Terminator" smartgun's sprite issues.
-    type: Fix
-  - message: fixed the attachment offsets for the L90A3/b and the VP70MA6
-    type: Fix
-  id: 1353
-  time: '2026-12-13T12:11:01.0000000+00:00'
-  url: https://github.com/cmss13-devs/ColonialMarines14/pull/2807
 - author: TheHellFireo
   changes:
   - message: Leadership roles missing their orders, including the strike organizer,
@@ -23279,7 +23279,7 @@ Entries:
   changes:
   - message: Crowbars and other floor-removal tools can no longer pry up roofs.
     type: Fix
-  - message: "Saying \u201Cadmins\u201D now leaves the word unchanged."
+  - message: Saying “admins” now leaves the word unchanged.
     type: Tweak
   id: 1357
   time: '2026-12-17T19:57:19.0000000+00:00'
@@ -23298,6 +23298,135 @@ Entries:
   id: 1359
   time: '2026-12-18T11:37:46.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2843
+- author: flex5hybrid
+  time: '2026-12-18T16:04:02Z'
+  changes:
+  - type: Code
+    message: Увеличено время загрузки сборок на CDN и добавлена проверка архивов перед
+      публикацией.
+  id: 1387
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/723
+  labels:
+  - S
+  - 'C: No C#'
+- author: flex5hybrid
+  time: '2026-12-18T16:04:37Z'
+  changes:
+  - type: Add
+    message: Апстрим на 18.12.26
+  - type: Fix
+    message: Исправлено падение сервера при обработке сообщений устаревшей игровой
+      сессии.
+  id: 1389
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/725
+  labels:
+  - 'C: Sprites'
+  - 'C: Map'
+  - 'C: UI'
+  - 'C: Translations'
+  - XXL
+- author: RomiGur
+  time: '2026-12-18T16:04:39Z'
+  changes:
+  - type: Add
+    message: Апстрим на 18.12.26
+  id: 1388
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/724
+  labels:
+  - 'C: Sprites'
+  - 'C: Map'
+  - 'C: UI'
+  - 'C: Translations'
+  - XXL
+- author: flex5hybrid
+  time: '2026-12-18T16:06:54Z'
+  changes:
+  - type: Add
+    message: В лобби появился бортовой терминал с орбитальным обзором, тактической
+      картой, личным маршрутом и журналом событий.
+  - type: Tweak
+    message: В сводке операции можно проверить предпочтения персонажа, подтвердить
+      готовность или перейти к позднему входу. Классический вид доступен в верхней
+      панели.
+  - type: Tweak
+    message: В редакторе персонажа появились поиск по картотеке и должностям, приближение
+      лица и защита несохранённых правок. В CRT-лобби обновлены шрифты для имён, кнопок,
+      координат и описаний.
+  - type: Add
+    message: При подключении появилась заставка терминала с выбранным досье. В архиве
+      службы можно посмотреть стаж, допуски и награды.
+  - type: Tweak
+    message: При позднем входе видно количество мест, можно искать должности и менять
+      сторону. В лобби удобнее переключаться между голосованиями и следить за началом
+      операции.
+  - type: Tweak
+    message: Игровые панели и окна используют стиль терминала. Сведения об авторах
+      и фоне перенесены в «Аудио».
+  - type: Add
+    message: При входе в раунд и возврате в лобби появилась отключаемая развёртка
+      ЭЛТ.
+  - type: Fix
+    message: При наведении на кнопки терминала перестали сдвигаться соседние панели.
+  - type: Add
+    message: Через «Окна» над чатом можно переключать приборы и возвращать окна в
+      центр экрана.
+  - type: Tweak
+    message: Обновлены метки рук, таймеры действий и оформление терминалов. В грузовой
+      ведомости видны обе шкалы загрузки, а на передовой базе кнопки управления резервом
+      остаются на виду.
+  id: 1386
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/722
+  labels:
+  - 'C: Map'
+  - 'C: UI'
+  - 'C: Shaders'
+  - 'C: Audio'
+  - 'C: Translations'
+  - XXL
+- author: TheMaiji
+  time: '2026-12-18T16:15:40Z'
+  changes:
+  - type: Admin
+    message: В Discord можно найти историю блокировок по сикею или персонажу, выдать
+      серверный бан и снять действующий бан с указанием причины и ника администратора.
+      Разбаны из панели поступают в реестр модерации.
+  id: 1385
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/721
+  labels:
+  - 'S: Approved'
+  - L
+  - 'C: Translations'
+- author: flex5hybrid
+  time: '2026-12-18T16:25:34Z'
+  changes:
+  - type: Fix
+    message: Исправлены попадания через открытые этажи и проверка препятствий для
+      ПВО.
+  - type: Tweak
+    message: Изменены защита от аэрозоля, полевое лечение, снабжение гранатами и выплаты
+      по контрактам.
+  - type: Add
+    message: Добавлены радиовещание, планшет ИНСФОР, новые роли посольств и задачи
+      спасения выживших.
+  - type: Tweak
+    message: Обновлены ротация карт, осмотр креплений оружия и победная музыка.
+  - type: Add
+    message: В Discord появился личный кабинет Nexus с профилем, ролями, таймерами
+      и обращениями.
+  - type: Admin
+    message: В закрытом форуме можно вести ахелп, отвечать игроку, оставлять служебные
+      комментарии и передавать обращение.
+  - type: Fix
+    message: Исправлены кнопки личной очереди Discord и повторы уведомлений при старте
+      раунда.
+  - type: Fix
+    message: Название треда ахелпа сохраняется при смене статуса, личные подтверждения
+      работают и после исправления текста.
+  id: 1383
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/717
+  labels:
+  - 'C: Translations'
+  - XXL
 - author: TheHellFireo
   changes:
   - message: Updated RobustToolbox to 299.1.1 and fixed client sandbox compatibility
@@ -23324,8 +23453,8 @@ Entries:
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2833
 - author: TheHellFireo
   changes:
-  - message: "Choose a preset or fine-tune Multi-Z graphics under Game Options \u2192\
-      \ Graphics. Combat keeps the world at 1\xD7."
+  - message: Choose a preset or fine-tune Multi-Z graphics under Game Options → Graphics.
+      Combat keeps the world at 1×.
     type: Add
   - message: Default and Balanced keep your current floor at the normal viewport resolution.
       Lower floors and stair previews use reduced resolution by default.
@@ -23453,6 +23582,27 @@ Entries:
   id: 1370
   time: '2026-12-18T20:53:52.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2850
+- author: flex5hybrid
+  time: '2026-12-18T21:16:55Z'
+  changes:
+  - type: Map
+    message: Добавлен корабль Vigilance.
+  - type: Tweak
+    message: Снижена скорострельность ряда дробовиков и обновлено вооружение HazOps.
+  - type: Tweak
+    message: В дереве подкреплений CLF отряд Lasalle заменил VAISO.
+  - type: Code
+    message: Обновлены отрисовка нескольких этажей и просмотр инцидентов.
+  id: 1390
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/726
+  labels:
+  - 'C: Sprites'
+  - 'C: Map'
+  - 'C: UI'
+  - 'C: Shaders'
+  - 'C: Audio'
+  - 'C: Translations'
+  - XXL
 - author: CatoChristopherMrow
   changes:
   - message: Added beanbag slugs to all govfor and colony ares
@@ -23496,6 +23646,240 @@ Entries:
   id: 1372
   time: '2026-12-18T21:32:22.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2806
+- author: flex5hybrid
+  time: '2026-12-18T21:51:45Z'
+  changes:
+  - type: Fix
+    message: Для двух вариантов синтетика поддержки Lasalle HIG установлен средний
+      уровень белого списка RuCM.
+  - type: Code
+    message: Стандартная публикация передаёт изменившиеся части архивов и проверяет
+      SHA-256 перед загрузкой в Robust.Cdn.
+  id: 1391
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/727
+  labels:
+  - M
+  - 'C: No C#'
+- author: flex5hybrid
+  time: '2026-12-20T08:51:07Z'
+  changes:
+  - type: Fix
+    message: Исправлено зависание игры при открытии бумажек с ошибками в форматировании
+      текста.
+  id: 1393
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/729
+  labels:
+  - S
+  - 'C: UI'
+- author: flex5hybrid
+  time: '2026-12-20T10:42:14Z'
+  changes:
+  - type: Fix
+    message: Исправлена выдача запасных магазинов медикам LGD.
+  - type: Fix
+    message: Исправлено восстановление гильз при откате предсказания выстрела.
+  - type: Fix
+    message: После неудачного старта раунда старый манифест экипажа больше не мешает
+      следующему запуску.
+  id: 1396
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/733
+  labels:
+  - M
+  - 'C: UI'
+- author: flex5hybrid
+  time: '2026-12-20T11:37:40Z'
+  changes:
+  - type: Add
+    message: Яутджам доступны три новых голоса — Ульфрик Буревестник, Legion Commander
+      и Сирона Райан.
+  id: 1397
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/734
+  labels:
+  - XXS
+- author: flex5hybrid
+  time: '2026-12-20T14:04:03Z'
+  changes:
+  - type: Fix
+    message: Исправлена загрузка спрайтов двух вариантов брони PIONER на Linux.
+  - type: Fix
+    message: При случайном выборе имён и подсказок теперь учитываются пропущенные
+      русские записи.
+  id: 1402
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/740
+  labels:
+  - XS
+- author: flex5hybrid
+  time: '2026-12-20T17:41:03Z'
+  changes:
+  - type: Fix
+    message: Исправлены ошибки воспроизведения речи TTS при переключении голосов и
+      остановке реплик.
+  id: 1400
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/738
+  labels:
+  - S
+- author: flex5hybrid
+  time: '2026-12-20T17:41:39Z'
+  changes:
+  - type: Admin
+    message: При повторном открытии AHelp список игроков виден сразу, даже если сообщение
+      пришло при закрытом окне.
+  id: 1405
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/744
+  labels:
+  - XS
+  - 'C: UI'
+- author: flex5hybrid
+  time: '2026-12-20T17:41:48Z'
+  changes:
+  - type: Add
+    message: Разведчики посольств могут заключать добровольные соглашения с источниками
+      и обмениваться сигналами о встречах через терминалы труда и медицины.
+  - type: Add
+    message: Завершение проекта госпиталя оставляет два документа. Разведчик может
+      сопоставить их и подтвердить, кто финансировал проект и в каком городе.
+  id: 1404
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/743
+  labels:
+  - L
+  - 'C: Translations'
+- author: flex5hybrid
+  time: '2026-12-20T17:41:59Z'
+  changes:
+  - type: Tweak
+    message: Разведчики пяти посольств доступны по HWL. Они получили второй уровень
+      рукопашного боя, стрельбы и полицейской подготовки, освоили вождение и переноску
+      на плече. Бытовой навык убран.
+  - type: Fix
+    message: Названия государств в русской локализации и Nexus теперь используют единые
+      сокращения КЦА, НКВС и СПН.
+  id: 1401
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/739
+  labels:
+  - M
+  - 'C: Translations'
+- author: flex5hybrid
+  time: '2026-12-20T17:42:10Z'
+  changes:
+  - type: Admin
+    message: Администраторы и руководство могут выбрать один из четырёх адмиральских
+      обликов для наблюдения и aghost во вкладке «Призраки».
+  id: 1403
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/741
+  labels:
+  - M
+  - 'C: Sprites'
+  - 'C: Translations'
+- author: ArturUr1
+  time: '2026-12-20T17:43:00Z'
+  changes:
+  - type: Add
+    message: Синтетикам добавлено пальто СПН в лодаут верхней одежды
+  id: 1395
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/732
+  labels:
+  - XS
+  - 'C: No C#'
+- author: flex5hybrid
+  time: '2026-12-20T17:43:09Z'
+  changes:
+  - type: Admin
+    message: Nexus показывает привязанный Discord и его ID в служебном профиле игрока
+      и результатах поиска.
+  id: 1398
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/735
+  labels:
+  - XS
+- author: flex5hybrid
+  time: '2026-12-20T17:44:38Z'
+  changes:
+  - type: Fix
+    message: При осмотре через Shift + ЛКМ длинные описания предметов переносятся
+      на новые строки и больше не уходят за край экрана.
+  id: 1399
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/736
+  labels:
+  - XXS
+- author: flex5hybrid
+  time: '2026-12-20T17:45:10Z'
+  changes:
+  - type: Add
+    message: У колоний появились свои звуки леса, улиц и непогоды. На кораблях слышны
+      гул корпуса и работа оборудования.
+  - type: Add
+    message: За выстрелами остаётся дым, попадания выбивают искры и пыль, а у РПГ
+      появилась задняя струя.
+  - type: Tweak
+    message: Звук боя зависит от расстояния, помещений и перекрытий. Глушитель сокращает
+      слышимость выстрела.
+  - type: Tweak
+    message: Сутки на планетах с циклом длятся 15 минут. Квоты приходят по сменам,
+      стартовый долг Ве-Ю взыскивается каждые двое суток.
+  - type: Tweak
+    message: Из стартового выбора TTS убраны 16 голосов.
+  - type: Fix
+    message: Убраны двойные искры и дым от попаданий. Команда particlepanic очищает
+      и боевые частицы.
+  - type: Fix
+    message: Снег больше не выпадает на тёплых картах, а вспышка взрыва гаснет независимо
+      от дыма.
+  id: 1394
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/731
+  labels:
+  - XL
+  - 'C: Map'
+  - 'C: Shaders'
+  - 'C: Audio'
+  - 'C: Translations'
+- author: TheMaiji
+  time: '2026-12-20T17:45:28Z'
+  changes:
+  - type: Admin
+    message: При выдаче бана через Discord бот автоматически указывает привязанный
+      игровой аккаунт администратора. Вводить ник больше не нужно.
+  id: 1392
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/728
+  labels:
+  - S
+  - 'C: Translations'
+- author: flex5hybrid
+  time: '2026-12-20T17:49:45Z'
+  changes:
+  - type: Fix
+    message: В окне квалификаций длинное имя больше не скрывает кнопки «Выбрать игрока»
+      и «Моя карточка». При увеличении масштаба интерфейса окно помещается на экране.
+  id: 1384
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/718
+  labels:
+  - S
+- author: flex5hybrid
+  time: '2026-12-20T22:27:28Z'
+  changes:
+  - type: Fix
+    message: Исправлено зависание при подключении к серверу из-за конфликта звуковых
+      систем.
+  id: 1407
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/747
+  labels:
+  - XS
+- author: RomiGur
+  time: '2026-12-21T14:43:51Z'
+  changes:
+  - type: Add
+    message: Взгляд вверх переключается по одному этажу. Зажмите Ctrl и крутите колесико
+      мыши или используйте бинды на уровень выше/ниже
+  - type: Tweak
+    message: Кнопка "Посмотреть вверх" включает только слабый взгляд на уровень выше
+  - type: Fix
+    message: Пули и снаряды ксеноморфов на другой этаж больше не рисуются мимо цели
+  - type: Fix
+    message: Исправлены плевки ксено
+  id: 1408
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/748
+  labels:
+  - M
+  - 'C: UI'
+  - 'C: Translations'
 - author: TheHellFireo
   changes:
   - message: Rushing MOU53 and Olympiets reloads risks dropping the gun and spilling
@@ -23718,6 +24102,40 @@ Entries:
   id: 1380
   time: '2026-12-21T23:53:28.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2873
+- author: ArturUr1
+  time: '2026-12-22T13:35:09Z'
+  changes:
+  - type: Add
+    message: Корпоративный синтетик Ве-Ю теперь появляется всегда на Восстании и Падении
+      колонии
+  - type: Remove
+    message: Удален 1 слот ученых со всех карт, куда добавлен корпоративный синтетик,
+      чтобы не создавать переизбыток ролей
+  id: 1406
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/746
+  labels:
+  - 'C: Map'
+  - 'C: No C#'
+  - XXS
+- author: flex5hybrid
+  time: '2026-12-22T16:39:45Z'
+  changes:
+  - type: Tweak
+    message: Colony Fall доступен для голосования при онлайне до 60 игроков.
+  - type: Add
+    message: Охотник за головами получает перцовый баллончик вместе с привычным кейсом.
+  - type: Fix
+    message: CLF не может завершить вербовку, если цель получила защищённую должность
+      во время нанесения татуировки.
+  - type: Admin
+    message: Мини-реплеи сохраняются между раундами и перезапусками сервера.
+  id: 1409
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/750
+  labels:
+  - XL
+  - 'C: Map'
+  - 'C: UI'
+  - 'C: Translations'
 - author: TheHellFireo
   changes:
   - message: Added Gun Game, an admin-run free-for-all with a shared shuffled ladder,
@@ -23736,5 +24154,120 @@ Entries:
   id: 1382
   time: '2026-12-23T13:12:48.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2879
+- author: flex5hybrid
+  time: '2026-12-23T15:33:40Z'
+  changes:
+  - type: Add
+    message: В настройках графики появилось кинематографическое освещение. Новые игроки
+      начинают с высокого качества. Настройки освещения можно изменить во время игры.
+  - type: Add
+    message: На высоком качестве и выше персонажи, мебель и светофоры отбрасывают
+      мягкие тени сразу от нескольких ламп.
+  - type: Tweak
+    message: Фаеры и пламя подсвечивают окружение своим цветом. У Humvee сбоку видны
+      обе фары. Исправлено исчезновение эффектов при смене камеры в транспорте.
+  - type: Tweak
+    message: Свет автоматов стабильнее при движении. Появились направленные вспышки
+      винтовок и пусковых, тени транспорта, короткие тени мелких животных и пылинки
+      в свете уличных фонарей.
+  - type: Tweak
+    message: Тени видны на коврах и настилах. У посадочных огней появилась подсветка
+      площадки.
+  - type: Tweak
+    message: Бочки, мебель и оружие отбрасывают разные тени. Ширина мягкого края зависит
+      от формы лампы, а соседние источники ослабляют затемнение.
+  - type: Tweak
+    message: Тень персонажа может падать на стол и соседние предметы. При боковом
+      свете видны тени от ножек мебели и стоек ограждений.
+  - type: Tweak
+    message: В режимах высокого и ультракачества предметы в дальних рядах сохраняют
+      направленные тени. Тень техники учитывает поворот корпуса, ходовую часть, главную
+      башню и ствол.
+  - type: Tweak
+    message: В насыщенных сценах можно автоматически уменьшать число световых эффектов
+      при падении частоты кадров.
+  id: 1411
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/755
+  labels:
+  - 'C: UI'
+  - 'C: Shaders'
+  - 'C: Translations'
+  - XXL
+- author: flex5hybrid
+  time: '2026-12-23T16:19:53Z'
+  changes:
+  - type: Map
+    message: В Insurgency добавлена семиуровневая колония Argon 2 с наземной базой
+      GOVFOR.
+  id: 1413
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/758
+  labels:
+  - 'C: Map'
+  - 'C: No C#'
+  - XXXL
+- author: flex5hybrid
+  time: '2026-12-23T16:20:35Z'
+  changes:
+  - type: Tweak
+    message: В лобби кнопки «Настроить роли» и «Я готов» теперь рядом. Остальные инструменты
+      собраны в меню «Программы».
+  - type: Fix
+    message: В лобби больше не обрезается последний вариант голосования. Длинные списки
+      можно прокрутить до конца.
+  - type: Fix
+    message: На небольших экранах при крупном масштабе панель готовности больше не
+      перекрывает ввод чата.
+  id: 1412
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/756
+  labels:
+  - M
+  - 'C: UI'
+  - 'C: Translations'
+- author: flex5hybrid
+  time: '2026-12-23T16:34:08Z'
+  changes:
+  - type: Fix
+    message: Исправлены повреждённые ссылки на объекты Argon 2. Кейсы Type 73 теперь
+      вмещают комплектный фонарь.
+  id: 1414
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/759
+  labels:
+  - XS
+  - 'C: Map'
+  - 'C: No C#'
+- author: flex5hybrid
+  time: '2026-12-23T17:54:49Z'
+  changes:
+  - type: Admin
+    message: Диагностика выражений перенесена в локальную консоль сервера. Обычная
+      справка остаётся доступной игрокам.
+  id: 1415
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/760
+  labels:
+  - XS
+- author: RomiGur
+  time: '2026-12-23T19:59:40Z'
+  changes:
+  - type: Tweak
+    message: Щиты защищают только с той стороны, куда повернут оператор(120 градусов)
+  - type: Tweak
+    message: Поднятие и опускание щита занимает 1 секунду
+  - type: Tweak
+    message: Поднятый баллистический щит FBS-B блокирует больше урона
+  - type: Tweak
+    message: В голосовании ИНСФОР остался только  КОФ
+  - type: Tweak
+    message: Уменьшены отряды подкрепления КОФ и Ласалль
+  - type: Fix
+    message: Слот-машины больше не позволяют бесконечно зарабатывать
+  - type: Fix
+    message: Танку КОФ выдаются подходящие снаряды
+  - type: Fix
+    message: Стрелкам КОФ выдаются подходящие магазины
+  id: 1410
+  url: https://github.com/Russian-Colonial-Marines/RussianCM/pull/751
+  labels:
+  - M
+  - 'C: Translations'
 Name: CMU
 Order: -1
