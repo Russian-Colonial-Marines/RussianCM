@@ -41,7 +41,7 @@ jobs:
             .github
             Tools/_CMU14/Changelog
             Resources/Changelog
-      - uses: actions/setup-python@v7.0.0
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.13"
       - run: python3 -m pip install requests pyyaml
