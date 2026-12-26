@@ -30,6 +30,7 @@ public sealed partial class XenoHeadbuttSystem : EntitySystem
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private INetManager _net = default!;
+    [Dependency] private ISharedPlayerManager _headbuttPlayers = default!; // CMU14
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedRMCActionsSystem _rmcActions = default!;
@@ -100,6 +101,11 @@ public sealed partial class XenoHeadbuttSystem : EntitySystem
 
     private void OnXenoHeadbuttHit(Entity<XenoHeadbuttComponent> xeno, ref ThrowDoHitEvent args)
     {
+        // CMU14: landing a headbutt rebuilds contacts. Only predict our own hit,
+        // never a remote attack or a contact replayed during a state reset.
+        if (_net.IsClient && (_timing.ApplyingState || _headbuttPlayers.LocalEntity != xeno.Owner))
+            return;
+
         // TODO RMC14 lag compensation
         var targetId = args.Target;
         if (!_xeno.CanAbilityAttackTarget(xeno, targetId))

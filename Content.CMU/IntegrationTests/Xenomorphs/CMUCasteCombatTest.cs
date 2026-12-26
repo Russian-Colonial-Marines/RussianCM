@@ -10,6 +10,7 @@ using Content.Shared._RMC14.Xenonids.Burrow;
 using Content.Shared._RMC14.Xenonids.Collision;
 using Content.Shared._RMC14.Xenonids.Construction.DeployedTraps;
 using Content.Shared._RMC14.Xenonids.Energy;
+using Content.Shared._RMC14.Xenonids.Heatshield;
 using Content.Shared._RMC14.Xenonids.Hedgehog;
 using Content.Shared._RMC14.Xenonids.Hive;
 using Content.Shared._RMC14.Xenonids.Melee;
@@ -732,7 +733,13 @@ public sealed class CMUCasteCombatTest : GameTest
                 Assert.That(brain.SupportingMarine.HasValue, Is.EqualTo(!partnerDown));
                 Assert.That(brain.AbilityUses.GetValueOrDefault("ActionXenoSelfImmolate"), Is.EqualTo(ignite ? 1 : 0),
                     $"{brain.Decision} {brain.PlanReason} with {brain.LandedSlashes} swipes");
-                Assert.That(brain.AbilityUses.GetValueOrDefault("ActionXenoToggleCrest"), Is.EqualTo(ignite ? 1 : 0));
+                // The Heatshield has Absorb instead of Toggle Crest. Check the actual ignition channel.
+                var igniting = SEntMan.TryGetComponent<DoAfterComponent>(xeno, out var actions) &&
+                               actions.DoAfters.Values.Any(d => d.Args.Event is XenoSelfImmolateDoAfterEvent &&
+                                                                !d.Cancelled && !d.Completed);
+                Assert.That(igniting, Is.EqualTo(ignite));
+                if (ignite)
+                    Assert.That(SEntMan.GetComponent<XenoHeatshieldComponent>(xeno).Absorbing, Is.False);
             });
         }
         finally

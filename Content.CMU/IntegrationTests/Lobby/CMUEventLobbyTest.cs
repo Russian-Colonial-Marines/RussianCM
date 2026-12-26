@@ -412,6 +412,13 @@ public sealed class CMUEventLobbyTest : GameTest
         var map = await Pair.CreateTestMap();
         await Server.WaitAssertion(() =>
         {
+            // The test pair enters the ordinary lobby before this test enables PvE.
+            var votes = Server.ResolveDependency<Content.Server.Voting.Managers.IVoteManager>();
+            foreach (var vote in votes.ActiveVotes.ToArray())
+                vote.Cancel();
+            votes.Update();
+            Assert.That(votes.ActiveVotes, Is.Empty);
+
             Server.CfgMan.SetCVar(CCVars.CMUPveLobby, true);
             SEntMan.EventBus.RaiseEvent(EventSource.Local, new RoundRestartCleanupEvent());
             var round = SEntMan.System<Content.Server.CMU14.Round.AuRoundSystem>();
@@ -446,7 +453,6 @@ public sealed class CMUEventLobbyTest : GameTest
             instance.Vehicles = console.Vehicles;
             Assert.That(depot.GetCatalog(terminal, instance).Any(entry => entry.Vehicle.Id == "VehicleTank"), Is.False);
             Assert.That(uscm.VehicleSupplyCatalog.Any(x => x.Id == "VehicleTank"), Is.True);
-            var votes = Server.ResolveDependency<Content.Server.Voting.Managers.IVoteManager>();
             votes.CreateStandardVote(null, Content.Shared.Voting.StandardVoteType.Preset);
             votes.CreateStandardVote(null, Content.Shared.Voting.StandardVoteType.Map);
             Assert.That(votes.ActiveVotes, Is.Empty);
