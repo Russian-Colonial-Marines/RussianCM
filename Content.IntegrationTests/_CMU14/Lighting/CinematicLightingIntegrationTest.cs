@@ -370,6 +370,134 @@ public sealed class CinematicLightingIntegrationTest : GameTest
     }
 
     [Test]
+    public async Task VendorDisplayFollowsPowerAndDamageIndependentlyOfNativeBulb()
+    {
+        var map = await Pair.CreateTestMap();
+        NetEntity grid = default;
+        await Server.WaitPost(() =>
+        {
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, map.Grid.Owner);
+            grid = SEntMan.GetNetEntity(map.Grid.Owner);
+        });
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var config = Client.ResolveDependency<IConfigurationManager>();
+            var saved = config.GetCVar(CCVars.CMUCinematicLighting);
+            var system = CEntMan.System<CinematicLightingSystem>();
+            var lights = CEntMan.System<SharedPointLightSystem>();
+            var coords = CEntMan.System<SharedTransformSystem>().GetMapCoordinates(CEntMan.GetEntity(grid));
+            var eye = new ClientEye { Position = coords };
+            var bounds = Box2.CenteredAround(coords.Position, new Vector2(18));
+            var sources = new List<CinematicLightSource>();
+            try
+            {
+                config.SetCVar(CCVars.CMUCinematicLighting, 3);
+                foreach (var id in new[] { "CMVendorCola", "CMVendorSnack", "CMVendorCoffee" })
+                {
+                    var uid = CEntMan.SpawnAtPosition(id, new EntityCoordinates(CEntMan.GetEntity(grid), map.GridCoords.Position));
+                    try
+                    {
+                        var receiver = CEntMan.GetComponent<ApcPowerReceiverComponent>(uid);
+                        var vendor = CEntMan.GetComponent<Content.Shared.VendingMachines.Components.VendingMachineComponent>(uid);
+                        var light = CEntMan.GetComponent<PointLightComponent>(uid);
+                        receiver.Powered = true;
+                        lights.SetEnabled(uid, false, light);
+                        system.CollectSources(coords.MapId, bounds, eye, sources);
+                        Assert.That(sources.Count(s => s.Uid == uid && s.Energy > 0), Is.EqualTo(1), id);
+                        Assert.That(light.Enabled, Is.False, id);
+                        lights.SetEnabled(uid, true, light);
+                        system.CollectSources(coords.MapId, bounds, eye, sources);
+                        Assert.That(sources.Count(s => s.Uid == uid), Is.EqualTo(1), id);
+                        var display = sources.Single(s => s.Uid == uid);
+                        Assert.That(display.Radius, Is.EqualTo(display.Profile.Radius), id);
+                        lights.SetContainerOccluded(uid, true, light);
+                        system.CollectSources(coords.MapId, bounds, eye, sources);
+                        Assert.That(sources.Any(s => s.Uid == uid), Is.False, id);
+                        lights.SetContainerOccluded(uid, false, light);
+                        vendor.Broken = true;
+                        system.CollectSources(coords.MapId, bounds, eye, sources);
+                        Assert.That(sources.Any(s => s.Uid == uid), Is.False, id);
+                        vendor.Broken = false;
+                        receiver.Powered = false;
+                        system.CollectSources(coords.MapId, bounds, eye, sources);
+                        Assert.That(sources.Any(s => s.Uid == uid), Is.False, id);
+                        receiver.Powered = true;
+                        system.CollectSources(coords.MapId, bounds, eye, sources);
+                        Assert.That(sources.Any(s => s.Uid == uid), Is.True, id);
+                    }
+                    finally
+                    {
+                        CEntMan.DeleteEntity(uid);
+                    }
+                }
+            }
+            finally
+            {
+                config.SetCVar(CCVars.CMUCinematicLighting, saved);
+            }
+        });
+        await Server.WaitPost(() => Server.PlayerMan.SetAttachedEntity(ServerSession!, null));
+    }
+
+    [Test]
+    public async Task CashVendorReplacementsKeepTheirDisplaysAcrossCameraChanges()
+    {
+        var map = await Pair.CreateTestMap();
+        // These cash machines replace the map's original vendors at round start.
+        (string Id, string Profile)[] replacements =
+        [
+            ("AU14CashVendorSodas", "CMUVendorRed"),
+            ("CMUCashVendorColaResearch", "CMUVendorRed"),
+            ("CMUCashVendorColaSPP", "CMUVendorRed"),
+            ("CMUCashVendorSodaSoviet", "CMUVendor"),
+            ("AU14CashVendorSnackMachine", "CMUVendor"),
+            ("CMUCashVendorSnackSimple", "CMUVendor"),
+            ("AU14CashVendorHotDrinks", "CMUVendor"),
+            ("CMUCashVendorCoffeeSimple", "CMUVendor"),
+        ];
+        var vendors = new List<NetEntity>();
+        await Server.WaitPost(() =>
+        {
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, map.Grid.Owner);
+            foreach (var (id, _) in replacements)
+                vendors.Add(SEntMan.GetNetEntity(SSpawnAtPosition(id, map.GridCoords)));
+        });
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var config = Client.ResolveDependency<IConfigurationManager>();
+            var saved = config.GetCVar(CCVars.CMUCinematicLighting);
+            var system = CEntMan.System<CinematicLightingSystem>();
+            var coords = CEntMan.System<SharedTransformSystem>().GetMapCoordinates(CEntMan.GetEntity(vendors[0]));
+            var sources = new List<CinematicLightSource>();
+            try
+            {
+                config.SetCVar(CCVars.CMUCinematicLighting, 3);
+                foreach (var offset in new[] { -5f, 0f, 5f, 0f })
+                {
+                    var eye = new ClientEye { Position = new MapCoordinates(coords.Position + Vector2.UnitX * offset, coords.MapId) };
+                    var bounds = Box2.CenteredAround(eye.Position.Position, new Vector2(18));
+                    system.CollectSources(coords.MapId, bounds, eye, sources);
+                    for (var i = 0; i < vendors.Count; i++)
+                    {
+                        var uid = CEntMan.GetEntity(vendors[i]);
+                        var (id, profile) = replacements[i];
+                        Assert.That(sources.Count(s => s.Uid == uid && s.Profile.ID == profile && s.Energy > 0),
+                            Is.EqualTo(1), id);
+                        Assert.That(CEntMan.HasComponent<PointLightComponent>(uid), Is.False, id);
+                    }
+                }
+            }
+            finally
+            {
+                config.SetCVar(CCVars.CMUCinematicLighting, saved);
+            }
+        });
+        await Server.WaitPost(() => Server.PlayerMan.SetAttachedEntity(ServerSession!, null));
+    }
+
+    [Test]
     public async Task FlareAndHeadlightFollowTheNativeSwitchAndLens()
     {
         var map = await Pair.CreateTestMap();

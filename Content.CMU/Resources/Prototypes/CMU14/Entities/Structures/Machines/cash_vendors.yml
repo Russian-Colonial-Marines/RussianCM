@@ -113,6 +113,8 @@
   description: A Weyland-Yutani branded hot drinks machine. Insert cash to purchase coffee, tea, or cocoa.
   suffix: Cash, Hot Drinks
   components:
+  - type: CMUCinematicEmitter
+    profile: CMUVendor
   - type: Sprite
     sprite: _RMC14/Structures/Machines/VendingMachines/coffee.rsi
     layers:
@@ -143,6 +145,8 @@
   description: A softdrink vending machine by Souto Soda Company. Insert cash to purchase a cold drink.
   suffix: Cash, Sodas
   components:
+  - type: CMUCinematicEmitter
+    profile: CMUVendorRed
   - type: Sprite
     sprite: _RMC14/Structures/Machines/VendingMachines/cola.rsi
     layers:
@@ -233,6 +237,8 @@
   description: A Weyland-Yutani snack machine stocked with packaged foods. Insert cash to purchase a snack.
   suffix: Cash, Snacks
   components:
+  - type: CMUCinematicEmitter
+    profile: CMUVendor
   - type: Sprite
     sprite: _RMC14/Structures/Machines/VendingMachines/snack.rsi
     layers:

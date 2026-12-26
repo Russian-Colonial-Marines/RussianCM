@@ -7,6 +7,7 @@ using Robust.Shared.Timing;
 using Content.Client.Viewport;
 using Content.Shared.CCVar;
 using Content.Shared.CMU14.Lighting;
+using Content.Shared.VendingMachines.Components;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.ComponentTrees;
@@ -272,6 +273,21 @@ public sealed partial class CinematicLightingSystem : EntitySystem
             && _prototypes.TryIndex(mountedId, out var mounted))
             profile = mounted;
 
+        // A vending display is powered independently of the optional native bulb.
+        // Match VendingMachineSystem's live state, including server power changes.
+        var vendorDisplay = false;
+        if (profile.Shape == CMUCinematicSourceShape.EmissiveSurface
+            && !profile.RequireLight && TryComp<VendingMachineComponent>(uid, out var vendor))
+        {
+            vendorDisplay = true;
+            if (vendor.Broken || light is { ContainerOccluded: true }
+                || TryComp<ApcPowerReceiverComponent>(uid, out var receiver) && !receiver.Powered)
+                return;
+
+            if (light is { Enabled: false } or { Energy: <= 0f } or { Radius: <= 0f })
+                light = null;
+        }
+
         if (light is null && profile.RequireLight || light is { Enabled: false } or { ContainerOccluded: true }
             || light is { Energy: <= 0f } or { Radius: <= 0f })
             return;
@@ -340,7 +356,7 @@ public sealed partial class CinematicLightingSystem : EntitySystem
         if (sprite != null && !profile.ProceduralEmission)
             emissionPosition = entityPosition + (sprite.NoRotation ? -eye.Rotation : rotation).RotateVec(sprite.Offset);
         emissionPosition += rotation.RotateVec(emitter?.EmissionOffset ?? Vector2.Zero);
-        var radius = Math.Clamp(MathF.Min(light?.Radius ?? profile.Radius, profile.Radius), 0.15f, 7f);
+        var radius = Math.Clamp(vendorDisplay ? profile.Radius : MathF.Min(light?.Radius ?? profile.Radius, profile.Radius), 0.15f, 7f);
         var coverage = Quality.Irradiance
             ? CinematicLightingGeometry.Coverage(bounds, position, radius)
             : CinematicLightingGeometry.Coverage(bounds, emissionPosition, Math.Max(profile.EmissionSize.Length(), 0.5f));
