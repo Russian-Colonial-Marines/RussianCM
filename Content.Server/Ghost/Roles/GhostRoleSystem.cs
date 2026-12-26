@@ -675,7 +675,6 @@ public sealed partial class GhostRoleSystem : EntitySystem
     /// <returns>True if takeover was successful, otherwise false.</returns>
     public bool Takeover(ICommonSession player, uint identifier)
     {
-        if (!EntityManager.System<Content.Server._RuCM.Discord.DiscordLinkGateSystem>().EnsureCanPlay(player)) return false; // CMU14
         // UI entry points validate ghost/lobby state and role eligibility before reaching this raw API.
         // Keeping the gate here prevents sequential programmatic takeovers and leaves spawned roles unusable.
         if (!_ghostRoles.TryGetValue(identifier, out var role))
