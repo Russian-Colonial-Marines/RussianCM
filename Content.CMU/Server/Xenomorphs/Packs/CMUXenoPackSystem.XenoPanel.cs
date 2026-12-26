@@ -87,14 +87,17 @@ public sealed partial class CMUXenoPackSystem
         foreach (var members in ActivePacks())
         {
             var pack = members.Key;
-            state.Packs.Add(new(pack.Number, $"#{pack.Number}  ·  {members.Count()} NPCs  ·  Map {Transform(pack.Grid).MapID}  ·  {pack.Order}"));
+            var order = CMUXenoPanelText.Label(pack.Order.ToString());
+            state.Packs.Add(new(pack.Number, Loc.GetString("cmu-xeno-pack-label",
+                ("number", pack.Number), ("count", members.Count()), ("map", (int) Transform(pack.Grid).MapID), ("order", order))));
             if (selected == 0) selected = pack.Number;
             if (selected != pack.Number) continue;
             state.Selected = selected;
             var hive = Exists(pack.Hive) ? MetaData(pack.Hive).EntityName : "—";
-            state.Summary = $"#{pack.Number}  ·  {hive}  ·  {pack.Order}";
+            state.Summary = $"#{pack.Number}  ·  {hive}  ·  {order}";
             if (pack.Site is {} site)
-                state.Summary += $"  ·  {site.Planned.Count(site.Built.Contains)} / {site.Planned.Count} resin tiles";
+                state.Summary += "  ·  " + Loc.GetString("cmu-xeno-resin-progress",
+                    ("built", site.Planned.Count(site.Built.Contains)), ("total", site.Planned.Count));
             foreach (var uid in members.OrderBy(u => u.Id))
             {
                 var brain = Comp<CMURunnerCombatComponent>(uid);
@@ -104,10 +107,14 @@ public sealed partial class CMUXenoPackSystem
                 var target = brain.Target is {} enemy && Exists(enemy) && Transform(enemy).MapID == Transform(uid).MapID
                     ? _transform.GetWorldPosition(enemy) : (Vector2?) null;
                 var alive = Comp<MobStateComponent>(uid).CurrentState == MobState.Alive;
-                var name = $"#{uid.Id}  {march.Caste}  ·  {(alive ? brain.Decision.ToString() : "Critical")}";
+                var decision = CMUXenoPanelText.Label(alive ? brain.Decision.ToString() : "Critical");
+                var name = $"#{uid.Id}  {CMUXenoPanelText.Label(march.Caste)}  ·  {decision}";
                 var action = ally.PanelPlan ?? brain.PlanReason;
-                var summary = $"{name}\n{march.Job}  ·  {brain.Exchange}  ·  {action}";
-                var detail = $"Claws landed  {brain.LandedSlashes}     Hits taken  {brain.DamageEvents}     Incoming DPS  {brain.IncomingDps:F1}\n" +
+                var job = CMUXenoPanelText.Label(march.Job);
+                var exchange = CMUXenoPanelText.Label(brain.Exchange.ToString());
+                var summary = $"{name}\n{job}  ·  {exchange}  ·  {action}";
+                var detail = Loc.GetString("cmu-xeno-combat-stats", ("landed", brain.LandedSlashes),
+                    ("taken", brain.DamageEvents), ("dps", brain.IncomingDps.ToString("F1"))) + "\n" +
                     string.Join("    ", brain.AbilityUses.Take(6).Select(k => $"{k.Key} ×{k.Value}"));
                 state.Members.Add(new CMUSquadMemberView(GetNetEntity(uid), name, (int) Transform(uid).MapID,
                     _transform.GetWorldPosition(uid), target, pack.Order == CMUXenoOrder.Release ? null : At(pack.Goal),

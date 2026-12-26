@@ -31,7 +31,7 @@
                     <BoxContainer Orientation="Horizontal" SeparationOverride="5">
                         <Button Access="Public" Name="Rally" Text="{Loc cmu-xeno-rally}" HorizontalExpand="True" />
                         <Button Access="Public" Name="Assault" Text="{Loc cmu-squads-assault}" HorizontalExpand="True" />
-                        <Button Access="Public" Name="Guard" Text="{Loc cmu-squads-guard}" HorizontalExpand="True" />
+                        <Button Access="Public" Name="Guard" Text="{Loc cmu-xeno-label-guard}" HorizontalExpand="True" />
                     </BoxContainer>
                     <BoxContainer Orientation="Horizontal" SeparationOverride="5">
                         <OptionButton Access="Public" Name="LayoutChoice" HorizontalExpand="True" MinHeight="30" />

@@ -57,7 +57,7 @@ public sealed partial class CMUXenoPackSystem
                 if (!HasComp<HiveComponent>(hive))
                 {
                     if (!HasComp<HiveComponent>(_eventHive))
-                        _eventHive = _packHives.CreateHive("Event hive", "CMXenoHive");
+                        _eventHive = _packHives.CreateHive(Loc.GetString("cmu-xeno-event-hive"), "CMXenoHive");
                     hive = _eventHive;
                 }
                 pack = new AdminXenoPack(++_nextPack, grid, hive);

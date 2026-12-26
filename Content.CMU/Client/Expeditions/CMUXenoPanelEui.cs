@@ -28,7 +28,7 @@ public sealed partial class CMUXenoPanelEui : BaseEui
                 SendMessage(new CMUXenoPanelMessage { Order = CMUXenoOrder.Select, Pack = _state.Packs[args.Id].Number });
         };
         w.Caste.OnItemSelected += args => w.Caste.SelectId(args.Id);
-        for (var i = 0; i < _layouts.Length; i++) w.LayoutChoice.AddItem(_layouts[i], i);
+        for (var i = 0; i < _layouts.Length; i++) w.LayoutChoice.AddItem(CMUXenoPanelText.Label(_layouts[i]), i);
         w.LayoutChoice.SelectId(0);
         w.LayoutChoice.OnItemSelected += args => w.LayoutChoice.SelectId(args.Id);
         w.Member.OnItemSelected += args => Show(args.Id);
@@ -89,7 +89,7 @@ public sealed partial class CMUXenoPanelEui : BaseEui
         if (_state.Selected != panel.Selected) CancelDismiss();
         if (_state.Castes.Count == 0 && panel.Castes.Count > 0)
         {
-            for (var i = 0; i < panel.Castes.Count; i++) w.Caste.AddItem(panel.Castes[i], i);
+            for (var i = 0; i < panel.Castes.Count; i++) w.Caste.AddItem(CMUXenoPanelText.Label(panel.Castes[i]), i);
             w.Caste.SelectId(0);
         }
         _state = panel;
