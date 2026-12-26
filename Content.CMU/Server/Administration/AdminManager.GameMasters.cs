@@ -33,7 +33,8 @@ public sealed partial class AdminManager
 
     private void LoadStandingGms()
     {
-        if (!_cfg.GetCVar(CCVars.CMUPveLobby))
+        // Minimal IoC graphs can inject the manager before game CVars are registered.
+        if (!_cfg.IsCVarRegistered(CCVars.CMUPveLobby.Name) || !_cfg.GetCVar(CCVars.CMUPveLobby))
             return;
         var data = _res.UserData;
         data.CreateDir(GmFolder);
