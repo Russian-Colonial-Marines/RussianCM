@@ -11,6 +11,7 @@ public sealed partial class PostgresQualificationRepository : ICMUQualificationR
 {
     private readonly SemaphoreSlim _schemaLock = new(1, 1);
     private bool _schemaReady;
+    internal bool SharedPostgres { get; init; }
 
     public Task<QualificationStore?> LoadIfChanged(long revision, CancellationToken cancel = default) =>
         Task.Run(() => LoadVersion(revision, cancel), cancel);
@@ -27,11 +28,19 @@ public sealed partial class PostgresQualificationRepository : ICMUQualificationR
                 if (!_schemaReady)
                 {
                     await using var transaction = await connection.BeginTransactionAsync(cancel);
-                    await using (var setup = new NpgsqlCommand("SELECT pg_advisory_xact_lock(71714501); CREATE SCHEMA IF NOT EXISTS rucm_training; CREATE TABLE IF NOT EXISTS rucm_training.schema_migration(version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now());", connection, transaction))
-                        await setup.ExecuteNonQueryAsync(cancel);
+                    // PostgreSQL checks CREATE privileges even when the schema already exists.
+                    // Only the primary instance owns qualification migrations.
+                    if (!SharedPostgres)
+                    {
+                        await using (var setup = new NpgsqlCommand("SELECT pg_advisory_xact_lock(71714501); CREATE SCHEMA IF NOT EXISTS rucm_training; CREATE TABLE IF NOT EXISTS rucm_training.schema_migration(version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now());", connection, transaction))
+                            await setup.ExecuteNonQueryAsync(cancel);
+                    }
                     await using var version = new NpgsqlCommand("SELECT EXISTS(SELECT 1 FROM rucm_training.schema_migration WHERE version=1)", connection, transaction);
                     if (await version.ExecuteScalarAsync(cancel) is not true)
                     {
+                        if (SharedPostgres)
+                            throw new InvalidOperationException("The primary server must migrate the qualification schema first.");
+
                         await using var schema = new NpgsqlCommand(Schema, connection, transaction);
                         await schema.ExecuteNonQueryAsync(cancel);
                     }

@@ -11,7 +11,10 @@ public static class QualificationRepositoryFactory
     {
         var engine = configuration.GetCVar(CCVars.DatabaseEngine);
         if (string.Equals(engine, "postgres", StringComparison.OrdinalIgnoreCase))
-            return new PostgresQualificationRepository(PostgresQualificationRepository.GameConnectionString(configuration)!);
+            return new PostgresQualificationRepository(PostgresQualificationRepository.GameConnectionString(configuration)!)
+            {
+                SharedPostgres = configuration.GetCVar(CCVars.CMUSharedPostgres), // CMU14
+            };
         if (string.Equals(engine, "sqlite", StringComparison.OrdinalIgnoreCase) &&
             SqliteQualificationRepository.GameConnectionString(configuration, userDataRoot) is { } connection)
             return new SqliteQualificationRepository(connection);

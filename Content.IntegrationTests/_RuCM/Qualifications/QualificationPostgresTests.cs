@@ -64,6 +64,11 @@ public sealed class QualificationPostgresTests
         Assert.That(restarted.Snapshot().Audit.Count, Is.EqualTo(count));
         Assert.That(restarted.Snapshot().Suspensions.Single(x => x.Target == target).Initiator.Character, Is.EqualTo("test actor"));
 
+        // CMU14: the secondary instance must load existing data without issuing DDL.
+        var readOnly = new NpgsqlConnectionStringBuilder(connectionString) { Options = "-c default_transaction_read_only=on" };
+        var secondary = new PostgresQualificationRepository(readOnly.ConnectionString) { SharedPostgres = true };
+        Assert.That((await secondary.Load())!.Revision, Is.EqualTo(restarted.Revision));
+
         // Immutable database audit, not merely a read-only UI.
         await using (var connection = new NpgsqlConnection(connectionString))
         {
