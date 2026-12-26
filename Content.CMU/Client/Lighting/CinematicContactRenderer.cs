@@ -3,6 +3,8 @@ using System.Runtime.InteropServices;
 using Content.Client.CMU14.Lighting.Configuration;
 using Content.Shared._RMC14.Armor.ThermalCloak;
 using Content.Shared._RMC14.Entrenching;
+using Content.Shared._RMC14.Stealth;
+using Content.Shared._RMC14.Xenonids.Invisibility;
 using Content.Shared.CMU14.Lighting;
 using Content.Shared.CMU14.Yautja;
 using Content.Shared.Humanoid;
@@ -221,6 +223,9 @@ internal sealed partial class CinematicContactRenderer : IDisposable
                 return true;
         }
         if (!_visibility.VisibleSurface(uid, xform)
+            // Invisibility shaders leave the original sprite opaque in the silhouette atlas.
+            || _entities.HasComponent<EntityActiveInvisibleComponent>(uid)
+            || _entities.HasComponent<XenoActiveInvisibleComponent>(uid)
             || _entities.HasComponent<StealthComponent>(uid) || _entities.HasComponent<ThermalCloakUserComponent>(uid)
             || _entities.HasComponent<CMUYautjaOpticalCloakComponent>(uid)
             || _entities.HasComponent<YautjaCloakContextHiddenComponent>(uid)

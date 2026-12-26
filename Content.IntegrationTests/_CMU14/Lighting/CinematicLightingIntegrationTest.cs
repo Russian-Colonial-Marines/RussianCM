@@ -5,6 +5,8 @@ using Content.Client.CMU14.Lighting;
 using Content.Client.Power.Components;
 using Content.Client.Viewport;
 using Content.IntegrationTests.Fixtures;
+using Content.Shared._RMC14.Stealth;
+using Content.Shared._RMC14.Xenonids.Invisibility;
 using Content.Shared.CCVar;
 using Content.Shared.CMU14.Lighting;
 using Robust.Client.GameObjects;
@@ -784,6 +786,11 @@ public sealed class CinematicLightingIntegrationTest : GameTest
     public Task FloorShadowsStayAttachedToTheSprite(string prototype) =>
         CheckShadowGeometry(prototype, upright: false);
 
+    [TestCase("CMMobHuman")]
+    [TestCase("CMXenoLurker")]
+    public Task InvisibilitySuppressesContactAndBothShadowsUntilRevealed(string prototype) =>
+        CheckShadowGeometry(prototype, upright: false);
+
     private async Task CheckShadowGeometry(string prototype, bool upright)
     {
         var testMap = await Pair.CreateTestMap();
@@ -835,6 +842,34 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             frame.Sources.Add(Lamp(xform.GridUid!.Value, Vector2.UnitX * 2));
             frame.Sources.Add(Lamp(xform.MapUid!.Value, -Vector2.UnitX * 2));
             Draw();
+            if (prototype is "CMMobHuman" or "CMXenoLurker")
+            {
+                var xeno = prototype == "CMXenoLurker";
+                if (xeno)
+                    Assert.That(CEntMan.HasComponent<XenoTurnInvisibleComponent>(caster), Is.True);
+                else
+                    CEntMan.EnsureComponent<EntityTurnInvisibleComponent>(caster);
+
+                Draw();
+                Assert.That(quads, Has.Count.EqualTo(3), "The ability alone must not hide a visible actor.");
+                if (xeno)
+                    CEntMan.AddComponent<XenoActiveInvisibleComponent>(caster);
+                else
+                    CEntMan.AddComponent<EntityActiveInvisibleComponent>(caster);
+
+                Draw();
+                Assert.That(resources.Contact!.CastCount, Is.Zero, "A cloak must drop both cached projections.");
+                Assert.That(quads, Is.Empty, "No contact at the feet may reveal the cloaked actor.");
+
+                if (xeno)
+                    CEntMan.RemoveComponent<XenoActiveInvisibleComponent>(caster);
+                else
+                    CEntMan.RemoveComponent<EntityActiveInvisibleComponent>(caster);
+
+                Draw();
+                Assert.That(quads, Has.Count.EqualTo(3), "Revealing the actor restores contact and both shadows.");
+                return;
+            }
             if (prototype == "MobHumanDummy")
             {
                 Assert.That(resources.Contact!.DetailedCount, Is.GreaterThan(0));
