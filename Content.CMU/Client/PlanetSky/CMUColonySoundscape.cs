@@ -48,6 +48,7 @@ internal sealed record CMUColonySoundscape(
             ["StableGarrisonReduxDistress"] = new("mesa", "liftshaft", "karst", "Ship/strain", "rockfall", ColonyEnvironment.Remote),
             ["AUTrijentMap"] = new("spillway", "pistons", "habitat", "Ship/spool", "Ship/bleed", ColonyEnvironment.Remote),
             ["CMUVaradero"] = new("breakers", "leaves", "canopy", "diver", "foghorn", ColonyEnvironment.Wild),
+            ["RUMCArgon2"] = new("canopy", "pistons", "drips", "howler", "leaves", ColonyEnvironment.Wild), // RuMC edit
         };
 
     // Apply after deduplication to silence wildlife from both the planet profile and the local biome.

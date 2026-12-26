@@ -45,7 +45,7 @@ public sealed partial class LobbyGui
     {
         _inbox.ToolTip = Caption("log");
         AlertStrip.Label.Align = Label.AlignMode.Left;
-        _inbox.OnPressed += _ => OpenTool("log");
+        _inbox.OnPressed += _ => ToggleTool("log");
         TopSwitches.AddChild(_inbox);
         AlertStrip.OnPressed += _ =>
         {
@@ -192,7 +192,9 @@ public sealed partial class LobbyGui
         _inbox.Label.FontColorOverride = count > 0 ? Ink.Caution : Ink.Text;
         foreach (var (key, app) in _programs)
         {
-            var pending = _journal.Items.Any(e => e.Unread && (e.Target == key || key == "log"));
+            if (app.Window.Pinned)
+                continue;
+            var pending = _journal.Items.Any(e => e.Unread && e.Target == key);
             app.Tab.Label.FontColorOverride = pending && !app.Window.Visible
                 ? Glass.Motion && Glass.Visible && _second % 2 == 0 ? Ink.TextBright : Ink.Caution
                 : null;

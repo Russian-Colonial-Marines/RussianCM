@@ -163,7 +163,8 @@ public sealed class CmuDesktopWorkspace : LayoutContainer
             _tasks.Remove(window);
             _tabWidth = 0;
             window.Orphan();
-            window.Tab.Orphan();
+            if (!window.Pinned)
+                window.Tab.Orphan();
         }
         if (Active != window)
             return;
@@ -182,7 +183,10 @@ public sealed class CmuDesktopWorkspace : LayoutContainer
         foreach (var task in _tasks)
         {
             task.Visible = false;
-            task.Tab.Orphan();
+            if (task.Pinned)
+                task.Highlight(false);
+            else
+                task.Tab.Orphan();
             task.Orphan();
         }
         Active = null;
@@ -212,14 +216,23 @@ public sealed class CmuDesktopWorkspace : LayoutContainer
         if (Active is { Modal: true } modal && HasDialog())
             modal.Close();
 
-        if (_tasks.Count == 0)
+        var count = 0;
+        foreach (var task in _tasks)
+        {
+            if (!task.Pinned)
+                count++;
+        }
+        if (count == 0)
             return;
-        var width = Math.Clamp((int) (taskSpace - 6 * (_tasks.Count - 1)) / _tasks.Count, 38, 136);
+        var width = Math.Clamp((int) (taskSpace - 6 * (count - 1)) / count, 38, 136);
         if (width == _tabWidth)
             return;
         _tabWidth = width;
         foreach (var task in _tasks)
-            task.Tab.SetWidth = width;
+        {
+            if (!task.Pinned)
+                task.Tab.SetWidth = width;
+        }
     }
 
     private UIBox2 TabBox(CmuDesktopWindow window)

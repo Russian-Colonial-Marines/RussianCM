@@ -298,6 +298,81 @@ public sealed class CmuLobbyTerminalTest : GameTest
     }
 
     [Test]
+    public async Task DesktopShowsRolePreferencesAndReadyWithoutTheLauncher()
+    {
+        var cfg = Client.ResolveDependency<IConfigurationManager>();
+        var lobby = ((LobbyState) Client.ResolveDependency<IStateManager>().CurrentState).Lobby!;
+        var desktop = cfg.GetCVar(CCVars.CMULobbyTerminal);
+        var programs = lobby.FindControl<BoxContainer>("ProgramList");
+        var launcher = lobby.FindControl<Button>("Launcher");
+        var workspace = lobby.FindControl<CmuDesktopWorkspace>("DesktopWindows");
+        try
+        {
+            await Client.WaitPost(() => cfg.SetCVar(CCVars.CMULobbyTerminal, true));
+            await Pair.RunTicksSync(2);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(programs.VisibleInTree, Is.False);
+                Assert.That(launcher.VisibleInTree, Is.True);
+                Assert.That(lobby.ReadyButton.VisibleInTree, Is.True);
+                Assert.That(lobby.ReadyButton.Text, Is.EqualTo(Loc.GetString("cmu-brief-ready")));
+                Assert.That(lobby.ObserveButton.VisibleInTree, Is.False);
+                Assert.That(lobby.FindControl<Button>("OsDispatch").VisibleInTree, Is.True);
+                Assert.That(lobby.FindControl<Button>("OsHome").VisibleInTree, Is.False);
+            });
+
+            for (var i = 0; i < 2; i++)
+            {
+                await ClickControl(launcher);
+                await Client.WaitAssertion(() =>
+                {
+                    Assert.That(workspace.Active?.Id, Is.EqualTo("programs"));
+                    Assert.That(programs.VisibleInTree, Is.True);
+                    Assert.That(programs.Children.OfType<ContainerButton>().Count(), Is.EqualTo(12));
+                    Assert.That(lobby.ReadyButton.VisibleInTree, Is.True);
+                });
+                await ClickControl(lobby.FindControl<Button>("ProgramAudio"));
+                await Client.WaitAssertion(() =>
+                {
+                    Assert.That(programs.VisibleInTree, Is.False);
+                    Assert.That(workspace.Active?.Id, Is.EqualTo("audio"));
+                    Assert.That(lobby.FindControl<BoxContainer>("TaskButtons").Children.Single(),
+                        Is.SameAs(workspace.Active!.Tab));
+                    Assert.That(lobby.FindControl<BoxContainer>("ProgramList"), Is.SameAs(programs));
+                    workspace.Active.Close();
+                });
+            }
+            var roles = lobby.FindControl<Button>("ConfigureRoles");
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(roles.VisibleInTree, Is.True);
+                Assert.That(roles.Parent, Is.SameAs(lobby.ReadyButton.Parent!.Parent));
+            });
+            await ClickControl(roles);
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(lobby.CharacterSetupState.VisibleInTree, Is.True);
+                var setup = lobby.CharacterSetupState.Children.OfType<CharacterSetupGui>().Single();
+                var section = setup.ProfileEditor.FindControl<Button>("RolesSection");
+                Assert.That(section.Pressed, Is.True);
+                var tabs = setup.ProfileEditor.FindControl<TabContainer>("TabContainer");
+                tabs.CurrentTab = setup.ProfileEditor.FindControl<Control>("IdentitySheet").GetPositionInParent();
+                Assert.That(section.Pressed, Is.False);
+                setup.ProfileEditor.SelectAssignmentTab(null);
+                Assert.That(section.Pressed, Is.True);
+            });
+        }
+        finally
+        {
+            await Client.WaitPost(() =>
+            {
+                lobby.SwitchState(LobbyGui.LobbyGuiState.Default);
+                cfg.SetCVar(CCVars.CMULobbyTerminal, desktop);
+            });
+        }
+    }
+
+    [Test]
     public async Task DesktopApplicationsKeepOneInstanceAndRestoreTheSameControls()
     {
         var cfg = Client.ResolveDependency<IConfigurationManager>();
@@ -326,11 +401,15 @@ public sealed class CmuLobbyTerminalTest : GameTest
             await Client.WaitAssertion(() =>
             {
                 Assert.That(workspace.Children.Single(), Is.SameAs(first));
-                Assert.That(tasks.ChildCount, Is.EqualTo(1));
+                Assert.That(first.Visible, Is.False);
+                Assert.That(tasks.ChildCount, Is.Zero, "The briefing shortcut is its own tab.");
+                Assert.That(((CmuDesktopWindow) first).Tab, Is.SameAs(intel));
             });
+            await ClickControl(intel);
+            await Client.WaitAssertion(() => Assert.That(first.Visible, Is.True));
             await ClickControl(lobby.FindControl<Button>("OsHome"));
             await Client.WaitAssertion(() => Assert.That(first.Visible, Is.False));
-            await ClickControl(tasks.Children.Single());
+            await ClickControl(intel);
             await Client.WaitAssertion(() => Assert.That(first.Visible, Is.True));
             await Client.WaitPost(() => cfg.SetCVar(CCVars.CMULobbyTerminal, false));
             await Client.WaitAssertion(() =>
@@ -338,6 +417,8 @@ public sealed class CmuLobbyTerminalTest : GameTest
                 Assert.That(workspace.Visible, Is.False);
                 Assert.That(ready.Parent?.Parent, Is.SameAs(lobby.FindControl<BoxContainer>("ActionButtons")));
                 Assert.That(lobby.ReadyButton, Is.SameAs(ready));
+                Assert.That(ready.Text, Is.EqualTo(Loc.GetString(ready.Pressed ? "cmu-lobby-ready-yes" : "cmu-lobby-ready-no")));
+                Assert.That(lobby.FindControl<Button>("ConfigureRoles").VisibleInTree, Is.False);
                 Assert.That(lobby.ObserveButton, Is.SameAs(observe));
             });
         }

@@ -54,7 +54,6 @@ public sealed partial class LobbyGui
         {
             // A warm return reuses the loaded terminal. Do not cover it with a second boot.
             DesktopBoot.Skip();
-            _bootAge = 1;
         }
         PlayOsTone(OsTone.Deploy);
     }

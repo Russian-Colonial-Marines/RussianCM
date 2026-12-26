@@ -1,6 +1,7 @@
 - type: cmuInsurgencyFaction
   id: CMUInsforATNR
   ballotId: 8
+  ruMCBallot: false # RuMC edit
   definition:
     metadata:
       title: cmu-insfor-faction-atnr-title

@@ -65,15 +65,17 @@ public sealed partial class HumanoidProfileEditor
             button.AddStyleClass("CmuPersonnelTab");
             button.MuteSounds = true;
             button.ToggleMode = true;
-            button.OnPressed += _ =>
-            {
-                var page = _lastPage.GetValueOrDefault(folder);
-                var index = page?.Parent == TabContainer ? page.GetPositionInParent() : -1;
-                if (index < 0 || !TabContainer.GetTabVisible(index))
-                    index = Pages(folder).FirstOrDefault(-1);
-                SelectPage(index);
-            };
+            button.OnPressed += _ => SelectFolder(folder);
         }
+    }
+
+    private void SelectFolder(Folder folder)
+    {
+        var page = _lastPage.GetValueOrDefault(folder);
+        var index = page?.Parent == TabContainer ? page.GetPositionInParent() : -1;
+        if (index < 0 || !TabContainer.GetTabVisible(index))
+            index = Pages(folder).FirstOrDefault(-1);
+        SelectPage(index);
     }
 
     private void RefreshPagePreview(int index)

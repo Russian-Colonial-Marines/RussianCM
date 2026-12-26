@@ -75,6 +75,7 @@
     - CMXenoSpitterVenator
     - CMXenoSpitterAlchemist
   - type: XenoSpit
+    projectileId: XenoSpitProjectileSpitter
   - type: XenoChargeSpit
   - type: XenoScatteredSpit
   - type: XenoSprayAcid
@@ -90,14 +91,14 @@
         Slash: 12
         Piercing: 12
   - type: CMArmor
-    xenoArmor: 15
-    explosionArmor: 25 # RuMC edit
+    xenoArmor: 20
+    explosionArmor: 20
   - type: MeleeWeapon
     damage:
       types:
-        Blunt: 10.8 # RuMC edit
-        Slash: 10.8 # RuMC edit
-        Piercing: 10.8 # RuMC edit
+        Blunt: 9
+        Slash: 9
+        Piercing: 9
   - type: Tackle
     min: 2
     max: 6

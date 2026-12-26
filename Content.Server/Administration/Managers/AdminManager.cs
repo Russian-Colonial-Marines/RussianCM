@@ -544,6 +544,10 @@ namespace Content.Server.Administration.Managers
 
         public bool CanCommand(ICommonSession session, string cmdName)
         {
+            // CMU14: fail closed on re-entry with insufficient execution stack.
+            if (!System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack())
+                return false;
+
             if (_commandPermissions.AnyCommands.Contains(cmdName))
             {
                 // Anybody can use this command.
@@ -585,7 +589,13 @@ namespace Content.Server.Administration.Managers
                 return true; // Server console.
             }
 
-            var name = command.Cmd.Name;
+            // CMU14: Toolshed checks this before parsing arguments, including completions.
+            if (!System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack())
+            {
+                error = new NoPermissionError(command);
+                return false;
+            }
+
             if (!TryGetCommandFlags(command, out var flags))
             {
                 // Command is missing permissions.

@@ -157,7 +157,7 @@ public sealed partial class ForceInterestSystem : EntitySystem
         var canComplete = _admins.HasAdminFlag(player, AdminFlags.Admin);
         // a force that deploys without waiting for interest has nothing to sign up for
         return _forces.Where(pair => pair.Value.Ready && pair.Value.RequireInterest).Select(pair => new ForceInterestInfo(pair.Key, pair.Value.Name,
-            pair.Value.TotalRoles, pair.Value.Interested.Count, ForceInterest.RequiredPlayers(pair.Value.TotalRoles),
+            pair.Value.TotalRoles, pair.Value.Interested.Count, RuMCRequiredPlayers(pair.Value.TotalRoles), // RuMC edit
             pair.Value.Ready, pair.Value.Interested.Contains(player.UserId), CanJoin(pair.Value, player.UserId), canComplete)).ToArray();
     }
 
@@ -247,7 +247,7 @@ public sealed partial class ForceInterestSystem : EntitySystem
             // with whoever signed up. A force nobody signed up for stays queued instead of
             // spawning roles nobody asked for. A force that skips the gate deploys once ready.
             if (force.RequireInterest
-                && force.Interested.Count < ForceInterest.RequiredPlayers(force.TotalRoles)
+                && force.Interested.Count < RuMCRequiredPlayers(force.TotalRoles) // RuMC edit
                 && (force.Interested.Count == 0
                     || _timing.CurTime < force.ReadyAt + FallbackDeployDelay))
                 continue;

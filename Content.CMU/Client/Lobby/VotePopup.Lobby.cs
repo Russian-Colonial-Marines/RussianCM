@@ -102,7 +102,9 @@ public sealed partial class VotePopup
         {
             Orientation = BoxContainer.LayoutOrientation.Vertical,
             HorizontalExpand = true,
-            SeparationOverride = 4,
+            SeparationOverride = 1,
+            // Leave room for the last row when viewport and button bounds round separately at 150%.
+            Margin = new Thickness(0, 0, 0, 1),
         };
         private readonly Deadline _time = new();
         private readonly (Label Number, RichTextLabel Caption)[] _options;
@@ -129,7 +131,9 @@ public sealed partial class VotePopup
             owner.MinimizedTitle.ToolTip = owner._vote.Title;
             owner.MinimizedTitle.MouseFilter = MouseFilterMode.Stop;
             owner.VoteTitle.AddStyleClass("CmuLobbyStrong");
-            owner.VoteOptionsContainer.VSeparationOverride = 3;
+            // GridContainer measures rows with VSeparation but places them with HSeparation.
+            // A mismatch puts the last choice past both the clip edge and the scroll limit.
+            owner.VoteOptionsContainer.HSeparationOverride = owner.VoteOptionsContainer.VSeparationOverride = 2;
 
             _prev.OnPressed += _ => Step(-1);
             _next.OnPressed += _ => Step(1);
@@ -205,7 +209,8 @@ public sealed partial class VotePopup
             _owner.MinimizedContent.Margin = CmuPanelMetrics.PanelPadding;
             _owner.MinimizedTitle.RemoveStyleClass("CmuLobbyBody");
             _owner.VoteTitle.RemoveStyleClass("CmuLobbyStrong");
-            _owner.VoteOptionsContainer.VSeparationOverride = CmuPanelMetrics.RowSeparation;
+            _owner.VoteOptionsContainer.HSeparationOverride = _owner.VoteOptionsContainer.VSeparationOverride =
+                CmuPanelMetrics.RowSeparation;
             for (var i = 0; i < _options.Length; i++)
             {
                 _options[i].Number.Orphan();

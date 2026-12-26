@@ -44,11 +44,29 @@ internal static class CmuLobbyDialogStyles
         ButtonMode(ContainerButton.StylePseudoClassHover, Ink.Surface3, text, 2);
         ButtonMode(ContainerButton.StylePseudoClassPressed, Ink.Surface4, accent, 4);
         ButtonMode(ContainerButton.StylePseudoClassDisabled, body, Ink.Surface2, 1);
+
+        // The unpressed lobby action must look actionable. The confirmed ready
+        // toggle retains the inverse fill supplied by the base sheet.
+        foreach (var kind in new[] { StyleNano.StyleClassCrtReadyToggle, StyleNano.StyleClassButtonBig })
+        {
+            foreach (var mode in new[] { ContainerButton.StylePseudoClassNormal,
+                         ContainerButton.StylePseudoClassHover, ContainerButton.StylePseudoClassPressed })
+            {
+                var fill = mode == ContainerButton.StylePseudoClassNormal ? Ink.Surface3 : Ink.Surface4;
+                rules.Add(Element<Button>().Class("CmuRoundAction").Class(ContainerButton.StyleClassButton).Class(kind)
+                    .Pseudo(mode).Prop(ContainerButton.StylePropertyStyleBox,
+                        Box(fill, mode == ContainerButton.StylePseudoClassHover ? bright : accent, new Thickness(4, 1, 1, 1), 8, 4)));
+            }
+        }
         rules.Add(Child().Parent(Element<Button>().Class(StyleNano.StyleClassCrtButton)
                 .Pseudo(ContainerButton.StylePseudoClassDisabled))
             .Child(Element<Label>()).Prop(Label.StylePropertyFontColor, Ink.TextDim));
         rules.Add(Element<Button>().Class(StyleNano.StyleClassRedTopButton).Class(ContainerButton.StyleClassButton)
             .Prop(ContainerButton.StylePropertyStyleBox, Box(Ink.Surface1, Ink.Alert, new Thickness(3, 1, 1, 1), 7, 4)));
+
+        rules.Add(Child().Parent(Element<Button>().Class("CmuRoundAction").Class(ContainerButton.StyleClassButton))
+            .Child(Element<Label>().Class(StyleNano.StyleClassCrtButtonLabel))
+            .Prop(Label.StylePropertyFont, CmuLobbyFonts.Strong(cache, 16)));
 
         // Only the active folder in the personnel editor inverts its ink.
         rules.Add(Element<Button>().Class("CmuPersonnelTab").Class(StyleNano.StyleClassCrtButton)

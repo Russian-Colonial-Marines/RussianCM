@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Numerics;
 using Content.Client.CMU14.Interface;
 using Content.Client.CMU14.UserInterface;
 using Content.Client.Voting;
@@ -6,6 +7,7 @@ using Content.Client.Voting.UI;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.CCVar;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Maths;
 using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.CMU14.Lobby;
@@ -15,6 +17,55 @@ public sealed class CmuLobbyBallotTest : GameTest
 {
     // The local CRT preference changes the client stylesheet shared with other lobby tests.
     public override PoolSettings PoolSettings => new() { InLobby = true, Dirty = true };
+
+    [TestCase(5, 480, false)]
+    [TestCase(12, 220, true)]
+    public async Task LastChoiceFitsInsideTheBallotOrCanBeScrolledIntoView(int count, int height, bool needsScroll)
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var host = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
+            var crt = Client.CfgMan.GetCVar(CCVars.CrtUiEnabled);
+            try
+            {
+                Client.CfgMan.SetCVar(CCVars.CrtUiEnabled, true);
+                var now = Client.ResolveDependency<IGameTiming>().RealTime;
+                var popup = new VotePopup(new VoteManager.ActiveVote(21)
+                {
+                    Title = "Следующий режим игры",
+                    Initiator = "Сервер",
+                    StartTime = now,
+                    EndTime = now + TimeSpan.FromMinutes(1),
+                    Entries = Enumerable.Range(1, count)
+                        .Select(i => new VoteManager.VoteEntry($"Вариант {i}")).ToArray(),
+                });
+                host.AddChild(popup);
+                var size = new Vector2(278, height);
+                VotePopup.FitInLobby(host, true, size.X, size.Y);
+                var options = popup.FindControl<GridContainer>("VoteOptionsContainer");
+                var last = options.Children.OfType<Button>().Last();
+                var scroll = (ScrollContainer) options.Parent!.Parent!;
+                var area = UIBox2.FromDimensions(Vector2.Zero, size);
+                host.Measure(size);
+                host.Arrange(area);
+
+                var initialTop = last.GlobalPixelPosition.Y;
+                scroll.SetScrollValue(new Vector2(0, options.Height));
+                // The detached host has no UI frame loop. Scrolling only invalidates the viewport.
+                scroll.Arrange(UIBox2.FromDimensions(scroll.Position, scroll.Size));
+                Assert.That(last.PixelHeight, Is.Positive);
+                Assert.That(last.GlobalPixelPosition.Y, Is.GreaterThanOrEqualTo(scroll.GlobalPixelPosition.Y));
+                Assert.That(last.GlobalPixelPosition.Y + last.PixelHeight,
+                    Is.LessThanOrEqualTo(scroll.GlobalPixelPosition.Y + scroll.PixelHeight));
+                Assert.That(last.GlobalPixelPosition.Y < initialTop, Is.EqualTo(needsScroll));
+            }
+            finally
+            {
+                host.Release();
+                Client.CfgMan.SetCVar(CCVars.CrtUiEnabled, crt);
+            }
+        });
+    }
 
     [Test]
     public async Task CompactBallotRespectsVisibilityDeadlineAndOriginalControls()

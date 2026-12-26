@@ -91,7 +91,7 @@ public sealed partial class GroundStackSystem : EntitySystem
     // from above. Opposing wall contacts keep nudging the stack and resetting LyingSince.
     private void SettleBuriedStack(EntityUid uid, TransformComponent xform)
     {
-        if (!TryComp(uid, out PhysicsComponent? body) || !body.Awake || body.ContactCount == 0 ||
+        if (!TryComp(uid, out PhysicsComponent? body) || body.ContactCount == 0 || // RuMC edit: a wedged stack can fall asleep first
             body.BodyType != BodyType.Dynamic || xform.Anchored ||
             !TryComp(xform.MapUid, out ZGeneratedStoneComponent? cave) ||
             xform.ParentUid != cave.StoneGrid || !TryComp(cave.StoneGrid, out MapGridComponent? grid) ||
@@ -101,16 +101,25 @@ public sealed partial class GroundStackSystem : EntitySystem
 
         var tile = _map.TileIndicesFor(cave.StoneGrid, grid, xform.Coordinates);
         var contacts = _physics.GetContacts(uid);
+        var buried = false; // RuMC edit
+        var wedged = false; // RuMC edit
         while (contacts.MoveNext(out var contact))
         {
-            if (!contact.Hard || !contact.IsTouching)
+            if (!contact.Hard) // RuMC edit
                 continue;
 
             var other = contact.OtherEnt(uid);
             if (!HasComp<ZLevelWallSupportComponent>(other) ||
                 !TryComp(other, out TransformComponent? wall) || !wall.Anchored ||
-                wall.ParentUid != cave.StoneGrid || _map.TileIndicesFor(cave.StoneGrid, grid, wall.Coordinates) != tile)
+                wall.ParentUid != cave.StoneGrid) // RuMC edit
                 continue;
+
+            // RuMC edit start: flung debris can touch only the neighboring wall
+            buried |= _map.TileIndicesFor(cave.StoneGrid, grid, wall.Coordinates) == tile;
+            wedged |= contact.IsTouching;
+            if (!buried || !wedged)
+                continue;
+            // RuMC edit end
 
             // Enter the normal sleeping-item state. WakeBody restores collision on the
             // next impulse. Sleeping alone leaves the wedged body's contacts intact.

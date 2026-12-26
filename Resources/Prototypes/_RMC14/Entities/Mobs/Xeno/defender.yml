@@ -35,8 +35,8 @@
   - type: MobThresholds
     thresholds:
       0: Alive
-      500: Critical
-      600: Dead
+      520: Critical
+      620: Dead
   - type: Xeno
     role: CMXenoDefender
     tier: 1
@@ -75,9 +75,9 @@
   - type: MeleeWeapon
     damage:
       types:
-        Blunt: 11.16 # RuMC edit
-        Slash: 11.17 # RuMC edit
-        Piercing: 11.17 # RuMC edit
+        Blunt: 10
+        Slash: 10
+        Piercing: 10
   - type: DrawableSolution
     solution: blood
   - type: Solution

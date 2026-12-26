@@ -52,7 +52,7 @@ public sealed partial class LobbyGui
             op.Length > 0 ? "OPFOR  /  " + op : "", info.Govfor.ShipId, info.Opfor.ShipId);
         ShipName.Text = chart == null ? _ticker?.CurrentShipMapName :
             Loc.GetString("cmu-survey-sites", ("count", chart.Sites.Count));
-        SurfaceMap.Disabled = chart == null;
+        ProgramMap.Disabled = SurfaceMap.Disabled = chart == null;
         SurfaceMap.ToolTip = Loc.GetString(chart == null ? "cmu-survey-unavailable" : "cmu-survey-open");
         Orbit.ToolTip = Loc.GetString(chart == null ? "cmu-os-drag" : "cmu-survey-open") +
                         "\n" + Loc.GetString("cmu-orbit-training");

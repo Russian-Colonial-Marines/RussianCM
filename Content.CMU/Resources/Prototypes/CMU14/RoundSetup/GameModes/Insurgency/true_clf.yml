@@ -1,6 +1,7 @@
 - type: cmuInsurgencyFaction
   id: CMUInsforTrueCLF
   ballotId: 14
+  ruMCBallot: false # RuMC edit
   definition:
     metadata:
       title: cmu-insfor-faction-true-clf-title

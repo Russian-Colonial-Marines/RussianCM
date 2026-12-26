@@ -52,7 +52,6 @@ internal sealed class CMUDiscordBans(IServerDbManager db, IBanManager bans, CMUB
 {
     internal const ulong Guild = 1374886206579408927;
     internal const ulong Channel = 1583270926458552512;
-    internal const int NicknameLimit = 32;
 
     private readonly Dictionary<ulong, CMUModerationDraft> _drafts = new();
     private readonly HashSet<Guid> _processing = new();
@@ -86,7 +85,7 @@ internal sealed class CMUDiscordBans(IServerDbManager db, IBanManager bans, CMUB
     }
 
     internal async Task<CMUBanCard> Execute(ulong author, string action, string query = "",
-        string duration = "", string reason = "", string adminNickname = "")
+        string duration = "", string reason = "")
     {
         stop.ThrowIfCancellationRequested();
         if (await db.GetCMUBanModerator(author) is not { } moderator)
@@ -107,21 +106,15 @@ internal sealed class CMUDiscordBans(IServerDbManager db, IBanManager bans, CMUB
 
         if (lifting)
         {
-            adminNickname = adminNickname.Trim();
-            if (adminNickname.Length is 0 or > NicknameLimit || !adminNickname.Any(char.IsLetterOrDigit)
-                || adminNickname.Any(c => c is '@' or '<' or '>' || char.IsControl(c)
-                    || char.GetUnicodeCategory(c) is UnicodeCategory.Format or UnicodeCategory.LineSeparator
-                        or UnicodeCategory.ParagraphSeparator))
-                return cards.Notice("bad-admin");
             if (lift.Player == admin)
                 return cards.Notice("self");
             var history = await db.GetCMUBanHistory(lift.Player, lift.Page);
             var entry = history?.Entries.SingleOrDefault(e => e.Type == lift.Type && e.Id == lift.Id);
             if (history == null || entry == null || !entry.Active(DateTime.UtcNow))
                 return cards.Stale(lift.Player);
-            var draft = new CMULiftDraft(history.Ckey, new(lift.Player, entry, admin, adminNickname, reason));
+            var draft = new CMULiftDraft(history.Ckey, new(lift.Player, entry, admin, reason));
             _drafts[author] = draft;
-            return cards.LiftPreview(draft);
+            return cards.LiftPreview(draft, moderator.Ckey);
         }
 
         if (action is CMUBanCards.Issue or CMUBanCards.Ckey or CMUBanCards.Character)
@@ -180,7 +173,7 @@ internal sealed class CMUDiscordBans(IServerDbManager db, IBanManager bans, CMUB
                 var result = await bans.TryCMUPardonAsync(pardon.Request);
                 return result == CMUPardonResult.Stale
                     ? cards.Stale(pardon.Target)
-                    : cards.LiftSuccess(pardon, result);
+                    : cards.LiftSuccess(pardon, result, moderator.Ckey);
             }
             return await Issue((CMUBanDraft) pending, moderator);
         }

@@ -7,8 +7,10 @@
   roundForce: CLF
   roundRole: CLFReinforcementPlatoonKommissar
   roundComponents:
-  - type: EquipEntityPreset
-    preset: AU14CLFGuerillaReinforcement
+  # RuMC edit start
+  # - type: EquipEntityPreset
+  #   preset: AU14CLFGuerillaReinforcement
+  # RuMC edit end
   - type: CLFMember
   - type: Skills
     skills:
@@ -68,7 +70,7 @@
   id: CMUGearCLFPlatoonKommissar
   equipment:
     head: RMCHeadCapSPPPolBlack
-    jumpsuit: CMJumpsuitSPP
+    jumpsuit: RuMCFatiguesCLFCommandoLeaderArmband # RuMC edit
     outerClothing: RMCCoatKommissarShortBlack
     gloves: RMCHandsVeteranSPP
     shoes: RMCBootsSPPFilled
@@ -120,8 +122,10 @@
   roundForce: CLF
   roundRole: CLFReinforcementPlatoonCombatLifesaver
   roundComponents:
-  - type: EquipEntityPreset
-    preset: AU14CLFGuerillaReinforcement
+  # RuMC edit start
+  # - type: EquipEntityPreset
+  #   preset: AU14CLFGuerillaReinforcement
+  # RuMC edit end
   - type: CLFMember
   - type: Skills
     skills:
@@ -180,7 +184,7 @@
   equipment:
     head: CMHeadCapSPP
     eyes: RMCGlassesMedicalHUDGlasses
-    jumpsuit: CMJumpsuitSPPMedic
+    jumpsuit: RuMCFatiguesCLFCommandoMedicArmband # RuMC edit
     outerClothing: AU14ArmorArmyUPP
     gloves: RMCHandsVeteranSPP
     shoes: RMCBootsSPPFilled
@@ -199,8 +203,10 @@
   roundForce: CLF
   roundRole: CLFReinforcementPlatoonRifleman
   roundComponents:
-  - type: EquipEntityPreset
-    preset: AU14CLFGuerillaReinforcement
+  # RuMC edit start
+  # - type: EquipEntityPreset
+  #   preset: AU14CLFGuerillaReinforcement
+  # RuMC edit end
   - type: CLFMember
   - type: Skills
     skills:
@@ -256,12 +262,12 @@
   id: CMUGearCLFPlatoonRifleman
   equipment:
     head: ArmorHelmetSPP
-    jumpsuit: CMJumpsuitSPP
+    jumpsuit: RuMCFatiguesCLFCommandoArmband # RuMC edit
     outerClothing: AU14ArmorArmyUPP
     gloves: RMCHandsVeteranSPP
     shoes: RMCBootsSPPFilled
     suitstorage: CMUWeaponRifleType317
-    belt: RMCType71BeltFilled
+    belt: RuMCLW317BeltFilled # RuMC edit
     back: RMCSatchelSPPRifleman
     id: AU14IDCardColonyColonist
     pocket1: RMCPouchAutoinjectorFill

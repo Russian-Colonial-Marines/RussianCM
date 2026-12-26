@@ -68,13 +68,9 @@ internal sealed class CMUBanCards(ILocalizationManager loc)
     internal Func<CMULiftTarget, Modal> LiftForm()
     {
         var title = Text("lift");
-        var nickname = Text("admin-nickname");
-        var example = Text("admin-example");
         var reason = Text("lift-reason");
         var hint = Text("lift-hint");
         return target => new ModalBuilder().WithCustomId(target.CustomId).WithTitle($"{title} #{target.Id}")
-            .AddTextInput(nickname, "admin_nickname", placeholder: example,
-                minLength: 1, maxLength: CMUDiscordBans.NicknameLimit, required: true)
             .AddTextInput(reason, "reason", TextInputStyle.Paragraph, placeholder: hint,
                 minLength: 1, maxLength: 450, required: true).Build();
     }
@@ -86,28 +82,28 @@ internal sealed class CMUBanCards(ILocalizationManager loc)
         _ => "chat-ban",
     }) + $" #{entry.Id}";
 
-    private EmbedBuilder LiftCard(CMULiftDraft draft, string title, uint color)
+    private EmbedBuilder LiftCard(CMULiftDraft draft, string moderatorCkey, bool preview)
     {
         var request = draft.Request;
         var ban = request.Ban;
         var scope = ban.Scope.Length == 0 ? "" : $"  ·  {PlainText(ban.Scope, 500)}";
-        return Card(title, color)
+        return (preview ? Card("lift-check", Amber) : Card("lift-success", Green))
             .WithDescription($"**{BanLabel(ban)}**{scope}\n{Time(ban.Issued)}  ·  {PlainText(ban.Reason, 900)}")
             .AddField(Text("ckey"), PlainText(draft.Ckey, 160), true)
-            .AddField(Text("admin-nickname"), PlainText(request.AdminNickname, 80), true)
+            .AddField(Text(preview ? "issuer" : "lift-admin"), PlainText(moderatorCkey, 160), true)
             .AddField(Text("lift-reason"), PlainText(request.Reason, 1000));
     }
 
-    internal CMUBanCard LiftPreview(CMULiftDraft draft)
+    internal CMUBanCard LiftPreview(CMULiftDraft draft, string moderatorCkey)
     {
-        var card = LiftCard(draft, "lift-check", Amber).WithFooter(Text("lift-deadline"));
+        var card = LiftCard(draft, moderatorCkey, preview: true).WithFooter(Text("lift-deadline"));
         if (draft.Request.Ban.PlayerCount > 1)
             card.AddField(Text("lift-shared"), $"{Registry("players")} · {draft.Request.Ban.PlayerCount}");
         return new(card.Build(), Confirmation(draft, "lift-confirm", ButtonStyle.Success));
     }
 
-    internal CMUBanCard LiftSuccess(CMULiftDraft draft, CMUPardonResult result) => new(
-        LiftCard(draft, "lift-success", Green)
+    internal CMUBanCard LiftSuccess(CMULiftDraft draft, CMUPardonResult result, string moderatorCkey) => new(
+        LiftCard(draft, moderatorCkey, preview: false)
             .WithFooter(Text(result == CMUPardonResult.Queued ? "lift-queued" : "lift-no-registry")).Build(),
         OpenHistory(draft.Target));
 

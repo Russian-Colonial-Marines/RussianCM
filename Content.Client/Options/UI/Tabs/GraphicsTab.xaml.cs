@@ -37,6 +37,23 @@ public sealed partial class GraphicsTab : Control
                 new OptionDropDownCVar<int>.ValueOption(3, Loc.GetString("ui-options-particles-high")),
             ]);
         // CMU14
+        // CMU14 Begin: archived cinematic lighting controls.
+        Control.AddOptionDropDown(CCVars.CMUCinematicLighting, DropDownCinematicLighting,
+        [
+            new OptionDropDownCVar<int>.ValueOption(0, Loc.GetString("cmu-cinematic-lighting-off")),
+            new OptionDropDownCVar<int>.ValueOption(1, Loc.GetString("cmu-cinematic-lighting-low")),
+            new OptionDropDownCVar<int>.ValueOption(2, Loc.GetString("cmu-cinematic-lighting-medium")),
+            new OptionDropDownCVar<int>.ValueOption(3, Loc.GetString("cmu-cinematic-lighting-high")),
+            new OptionDropDownCVar<int>.ValueOption(4, Loc.GetString("cmu-cinematic-lighting-ultra")),
+        ]);
+        Control.AddOptionCheckBox(CCVars.CMUCinematicAdaptive, CinematicAdaptive);
+        Control.AddOptionPercentSlider(CCVars.CMUCinematicAOIntensity, CinematicAOIntensity, 0f, 2f);
+        Control.AddOptionPercentSlider(CCVars.CMUCinematicAORadius, CinematicAORadius, 0.5f, 2f);
+        Control.AddOptionPercentSlider(CCVars.CMUCinematicAtmosphere, CinematicAtmosphere);
+        Control.AddOptionPercentSlider(CCVars.CMUCinematicExposure, CinematicExposure, 0f, 3f);
+        DropDownCinematicLighting.Button.OnItemSelected += _ => UpdateCinematicOptionsVisibility();
+        AmbientOcclusionCheckBox.OnToggled += _ => UpdateCinematicOptionsVisibility();
+        // CMU14 End
 
         Control.AddOptionSlider(
             CCVars.ViewportSharpnessStrength,
@@ -96,6 +113,7 @@ public sealed partial class GraphicsTab : Control
         ZGraphics.Bind(Control); // CMU14: Stage multi-Z settings with the other graphics options.
 
         Control.Initialize();
+        UpdateCinematicOptionsVisibility(); // CMU14
 
         _cfg.OnValueChanged(CCVars.ViewportMinimumWidth, _ => UpdateViewportWidthRange());
         _cfg.OnValueChanged(CCVars.ViewportMaximumWidth, _ => UpdateViewportWidthRange());
@@ -111,6 +129,17 @@ public sealed partial class GraphicsTab : Control
         MaxFpsInput.Disabled = vSync;
         MaxFpsDisplayRateButton.Disabled = vSync || _clyde.GetMainWindowMonitor() == null;
         MaxFpsContainer.Modulate = vSync ? Color.FromHex("#FFFFFF80") : Color.White;
+    }
+
+    // CMU14 method: show controls supported by the selected cinematic preset.
+    private void UpdateCinematicOptionsVisibility()
+    {
+        var advanced = DropDownCinematicLighting.Button.SelectedId >= 3;
+        CinematicAdaptive.Visible = DropDownCinematicLighting.Button.SelectedId >= 2;
+        CinematicAOIntensity.Visible = advanced && AmbientOcclusionCheckBox.Pressed;
+        CinematicAORadius.Visible = advanced && AmbientOcclusionCheckBox.Pressed;
+        CinematicAtmosphere.Visible = advanced;
+        CinematicExposure.Visible = DropDownCinematicLighting.Button.SelectedId > 0;
     }
 
     private void SetMaxFpsToDisplayRate()

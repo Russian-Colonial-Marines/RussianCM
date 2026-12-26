@@ -3,7 +3,7 @@ cmu-discord-ban-intro =
     { "**Search**" } · Enter a ckey or part of a saved character name to see server, role and chat bans.
     { "**Issue a ban**" } · Enter the player's ckey, duration and reason. The bot uses the game account linked to your Discord.
     { "**Duration**" } · `30m` for 30 minutes, `12h` for 12 hours, `7d` for 7 days, `0` for permanent. Numbers alone count as minutes.
-    { "**Lift a ban**" } · Open the history, select an active ban and enter your nickname and reason.
+    { "**Lift a ban**" } · Select an active ban in the history and enter a reason. The bot uses your linked game account.
 cmu-discord-ban-privacy = Only you see your results  •  Requires the in-game Ban flag
 cmu-discord-ban-by-ckey = Search by ckey
 cmu-discord-ban-by-character = Search by character
@@ -12,9 +12,7 @@ cmu-discord-ban-ckey = Player ckey
 cmu-discord-ban-character = Full or partial character name
 cmu-discord-ban-example = For example, Alex Miller
 cmu-discord-ban-admin-nickname = Admin nickname
-cmu-discord-ban-issuer = Issuing as
-cmu-discord-ban-admin-example = Enter your own nickname, for example ModLynx
-cmu-discord-ban-bad-admin = Enter up to 32 characters including a letter or digit. Do not use mentions or line breaks.
+cmu-discord-ban-issuer = Acting as
 cmu-discord-ban-duration = Duration · 30m, 12h, 7d or 0 for permanent
 cmu-discord-ban-duration-example = Use a whole number and one unit. Numbers alone count as minutes.
 cmu-discord-ban-reason-hint = Explain the violation. The player will see this reason.

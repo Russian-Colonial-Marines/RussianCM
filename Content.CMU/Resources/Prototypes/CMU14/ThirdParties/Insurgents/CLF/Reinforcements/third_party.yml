@@ -70,11 +70,11 @@
   id: CLFReinforcementPlatoonSpawn
   leadersToSpawn:
     CMUJobCLFPlatoonKommissar: 1
-    CMUJobCLFPlatoonAssistantKommissar: 1
+#    CMUJobCLFPlatoonAssistantKommissar: 1 # RuMC edit
   gruntsToSpawn:
     CMUJobCLFPlatoonCombatLifesaver: 1
-    AU14IntelThirdPartyCLFInsurgentReinforcementsMachineGunner: 1
-    CMUJobCLFPlatoonRifleman: 14
+#    AU14IntelThirdPartyCLFInsurgentReinforcementsMachineGunner: 1 # RuMC edit
+    CMUJobCLFPlatoonRifleman: 6 # RuMC edit 14 -> 6
   scalewithpop: false
   spawnTogether: true
 

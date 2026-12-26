@@ -26,6 +26,8 @@
   categories: [ HideSpawnMenu ]
   save: false
   components:
+  - type: CMUCinematicEmitter # CMU14
+    profile: CMUVehicleSignal
   - type: PointLight
     radius: 5
     energy: 3
@@ -85,6 +87,8 @@
   categories: [ HideSpawnMenu ]
   save: false
   components:
+  - type: CMUCinematicEmitter # CMU14
+    profile: CMUVehicleSignal
   - type: PointLight
     radius: 5
     energy: 3

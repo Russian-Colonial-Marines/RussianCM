@@ -26,7 +26,8 @@
                         <BoxContainer Orientation="Vertical" SeparationOverride="5">
                             <PanelContainer Name="OrbitBand">
                                 <BoxContainer Orientation="Horizontal" Margin="8 5">
-                                    <Label Text="{Loc 'cmu-os-radar'}" StyleClasses="CrtHeadingSmall" />
+                                    <!-- CMU14: the mode takes the full heading on narrow plots. -->
+                                    <Label Name="OrbitTitle" Text="{Loc 'cmu-os-radar'}" StyleClasses="CrtHeadingSmall" />
                                     <Label Name="ShipName" HorizontalExpand="True" ClipText="True" Align="Right" />
                                 </BoxContainer>
                             </PanelContainer>
@@ -97,7 +98,7 @@
                                     <!-- CMU14 End -->
                                     <BoxContainer Name="HuntSlot" Access="Public" Orientation="Vertical" />
                                     <!-- CMU14: available before readying and during late join. -->
-                                    <lineup:CMUEventLobbyButtons />
+                                    <lineup:CMUEventLobbyButtons Name="EventButtons" />
                                     <!-- A rule, not just a gap. Ready/Join and Observe are ranked
                                          rather than equal, and off-theme two stacked buttons of the
                                          same fill read as one control without something between
@@ -116,7 +117,8 @@
 
                                 <!-- Reference links share the action grid's metrics but sit under a
                                      rule, so Rules doesn't read as another faction choice. -->
-                                <PanelContainer StyleClasses="CrtDivider" />
+                                <!-- CMU14: the divider follows the links into the classic layout. -->
+                                <PanelContainer Name="LinkRule" StyleClasses="CrtDivider" />
                                 <info:LinkBanner Name="LinkBanner" VerticalExpand="false" HorizontalExpand="True" />
                                 <RichTextLabel Name="PlaytimeComment" Visible="False" Access="Public" HorizontalAlignment="Center" />
                             </BoxContainer>
@@ -124,30 +126,37 @@
                         <!-- Voting Popups -->
                         <BoxContainer Orientation="Vertical" SeparationOverride="4" Name="VoteContainer"
                                       Access="Public" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0 8" />
-                        <!-- CMU14: convenience shortcuts yield to votes and the full formation. -->
-                        <PanelContainer Name="Programs" HorizontalAlignment="Left" StyleClasses="CrtPanel"
-                                        SetWidth="{x:Static cmu:CmuPanelMetrics.LobbyActionColumnWidth}" Visible="False">
-                            <BoxContainer Orientation="Vertical" SeparationOverride="4">
+                        <!-- CMU14 Begin: keep the menu and command history when the launcher closes. -->
+                        <Control Name="MenuStorage" Visible="False">
+                            <BoxContainer Name="Programs" Orientation="Vertical" SeparationOverride="5">
+                                <!-- CMU14: the launcher window has its own title and scroll container.
                                 <PanelContainer Name="ProgramBand">
                                     <Label Name="OsStatus" StyleClasses="CrtHeadingSmall" Margin="7 5" ClipText="True" />
                                 </PanelContainer>
-                                <ScrollContainer Name="ProgramScroll" HScrollEnabled="False" VerticalExpand="True">
-                                    <BoxContainer Name="ProgramList" Orientation="Vertical" SeparationOverride="2" HorizontalExpand="True" />
-                                </ScrollContainer>
+                                -->
+                                <BoxContainer Orientation="Horizontal" SeparationOverride="5">
+                                    <Button Name="ProgramMap" StyleClasses="CrtCommandCell" Text="{Loc 'cmu-desk-surface'}" HorizontalExpand="True" />
+                                    <Button Name="ProgramLog" StyleClasses="CrtCommandCell" Text="{Loc 'cmu-desk-log'}" HorizontalExpand="True" />
+                                    <Button Name="ProgramAudio" StyleClasses="CrtCommandCell" Text="{Loc 'cmu-desk-audio'}" HorizontalExpand="True" />
+                                </BoxContainer>
+                                <BoxContainer Name="ProgramList" Orientation="Vertical" SeparationOverride="2" HorizontalExpand="True" />
                                 <PanelContainer StyleClasses="CrtDivider" />
-                                <BoxContainer Name="InlineCommand" Orientation="Horizontal" MinHeight="32">
+                                <BoxContainer Orientation="Horizontal" MinHeight="32">
                                     <lineup:CmuOsIcon Symbol="11" Margin="6 0" />
                                     <HistoryLineEdit Name="OsInput" HorizontalExpand="True" PlaceHolder="{Loc 'cmu-os-prompt'}" />
                                 </BoxContainer>
                                 <Label Name="OsResponse" ClipText="True" Margin="6 2" />
+                                <!-- CMU14: playback controls now live inside Audio.
                                 <Button Name="RadioTitle" StyleClasses="CrtCommandCell" Text="{Loc 'cmu-desk-audio'}" />
                                 <BoxContainer Name="AudioControls" Orientation="Horizontal" MinHeight="34">
                                     <Button Name="OsPrev" Text="&lt;&lt;" MinWidth="48" ToolTip="{Loc 'cmu-os-prev'}" StyleClasses="CrtCommandCell" />
                                     <Button Name="OsAudio" HorizontalExpand="True" StyleClasses="CrtCommandCell" />
                                     <Button Name="OsNext" Text="&gt;&gt;" MinWidth="48" ToolTip="{Loc 'cmu-os-next'}" StyleClasses="CrtCommandCell" />
                                 </BoxContainer>
+                                -->
                             </BoxContainer>
-                        </PanelContainer>
+                        </Control>
+                        <!-- CMU14 End -->
                         <!-- CMU14: the lineup still owns its own visibility and animation state. -->
                         <Control Name="LineupHost" VerticalExpand="True" HorizontalExpand="True">
                             <lineup:LobbyLineupPanel Name="Lineup" Access="Public" VerticalExpand="True"
@@ -296,8 +305,9 @@
                                  background: the shader writes opaque, so without something solid underneath
                                  it the transparent gaps between cells would come back as black. It is the
                                  panel colour, so it is invisible against the CrtPanel behind it. -->
-                            <!-- CMU14 Bridge briefing shortcut. -->
+                            <!-- CMU14: the dock keeps a single briefing shortcut visible.
                             <Button Name="BridgeBrief" StyleClasses="CrtCommandCell" ClipText="True" MinHeight="32" Visible="False" />
+                            -->
                             <Control Name="ServerInfoScreen" HorizontalExpand="True" Margin="0 0 0 3">
                                 <Control Name="ServerInfoContent" HorizontalExpand="True">
                                     <PanelContainer Name="ServerInfoBacking" HorizontalExpand="True"
@@ -392,7 +402,8 @@
         <Control VerticalExpand="True" MouseFilter="Ignore" />
         <PanelContainer Name="ActionRim" SetHeight="92">
             <BoxContainer Orientation="Horizontal" Margin="12 3" SeparationOverride="16">
-                <BoxContainer Orientation="Vertical" VerticalAlignment="Center" SeparationOverride="3" SetWidth="216">
+                <!-- CMU14: hide the counter before it crowds the round actions. -->
+                <BoxContainer Name="CrewInfo" Orientation="Vertical" VerticalAlignment="Center" SeparationOverride="3" SetWidth="216">
                     <Label StyleClasses="CrtDimText" Text="{Loc 'cmu-desk-crew'}" />
                     <Label Name="CrewCount" StyleClasses="CrtHeading" ClipText="True" />
                 </BoxContainer>
@@ -401,14 +412,20 @@
                 </Control>
                 <!-- CMU14: the phase repeater occupies the flexible spacer. -->
                 <lineup:CmuWatchPanel Name="WatchPanel" HorizontalExpand="True" MouseFilter="Ignore" />
-                <Button Name="OsDispatch" Text="{Loc 'cmu-desk-intel'}" StyleClasses="CrtCommandCell"
-                        VerticalAlignment="Center" MinHeight="46" MinWidth="144" />
-                <BoxContainer Name="FooterActions" Orientation="Horizontal" VerticalAlignment="Center" SeparationOverride="12" />
+                <!-- CMU14: configure job preferences before readying. Late join has its own role picker. -->
+                <BoxContainer Name="FooterActions" Orientation="Horizontal" VerticalAlignment="Center" SeparationOverride="12">
+                    <Button Name="ConfigureRoles" Text="{Loc 'cmu-desk-roles'}" ToolTip="{Loc 'cmu-desk-roles-hint'}"
+                            StyleClasses="CrtCommandCell" MinHeight="46" />
+                </BoxContainer>
             </BoxContainer>
         </PanelContainer>
         <BoxContainer Name="Dock" Orientation="Horizontal" Margin="0 7 0 0" SetHeight="30" SeparationOverride="9">
-            <Button Name="OsHome" StyleClasses="CrtCommandCell" Text="{Loc 'cmu-desk-home'}" MinWidth="120" />
-            <Button Name="Launcher" StyleClasses="CrtCommandCell" Text="{Loc 'cmu-desk-programs'}" MinWidth="134" />
+            <!-- CMU14 Begin: pinned shortcuts also serve as their own task buttons. -->
+            <Button Name="Launcher" StyleClasses="CrtCommandCell" Text="{Loc 'cmu-desk-programs'}" MinWidth="114" />
+            <Button Name="OsDispatch" StyleClasses="CrtCommandCell" Text="{Loc 'cmu-desk-intel'}" MinWidth="100" />
+            <Button Name="OsLinks" StyleClasses="CrtCommandCell" Text="{Loc 'cmu-desk-links'}" MinWidth="132" />
+            <Button Name="OsHome" StyleClasses="CrtCommandCell" Text="{Loc 'cmu-desk-home'}" MinWidth="100" Visible="False" />
+            <!-- CMU14 End -->
             <BoxContainer Name="TaskButtons" Orientation="Horizontal" SeparationOverride="6" />
             <Control HorizontalExpand="True" MouseFilter="Ignore" />
             <Label Name="TerminalHint" Text="{Loc 'cmu-desk-hint'}" VAlign="Center" StyleClasses="CrtDimText" />

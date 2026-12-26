@@ -8,7 +8,7 @@ using Npgsql;
 
 namespace Content.Server.Database;
 
-public sealed record CMUPardonRequest(Guid Player, CMUBanEntry Ban, Guid Admin, string AdminNickname, string Reason);
+public sealed record CMUPardonRequest(Guid Player, CMUBanEntry Ban, Guid Admin, string Reason);
 
 public enum CMUPardonResult
 {
@@ -34,7 +34,7 @@ public abstract partial class ServerDbBase
     {
         await using var guard = await GetDb();
         var db = guard.DbContext;
-        var (player, ban, admin, nickname, reason) = request;
+        var (player, ban, admin, reason) = request;
         var now = DateTime.UtcNow;
         if (player == admin || !ban.Active(now))
             return CMUPardonResult.Stale;
@@ -55,7 +55,6 @@ public abstract partial class ServerDbBase
             channels = chat.Type;
             chat.UnbannedAt = now;
             chat.UnbanningAdminId = admin;
-            chat.CMUUnbanAdminNickname = nickname;
             chat.CMUUnbanReason = reason;
         }
         else
@@ -81,7 +80,7 @@ public abstract partial class ServerDbBase
             db.Unban.Add(new Unban
             {
                 BanId = ban.Id, UnbanTime = now, UnbanningAdmin = admin,
-                CMUUnbanAdminNickname = nickname, CMUUnbanReason = reason,
+                CMUUnbanReason = reason,
             });
         }
 
@@ -89,7 +88,7 @@ public abstract partial class ServerDbBase
         // token ensure only the first moderator can record a pardon, even across instances.
         var queued = QueueModerationRecord(db, new(kind, players, admin, reason, now, null, [],
             Scope: ban.Type == BanType.Role ? ban.Scope : null, ChatChannels: channels,
-            AdminNickname: nickname, PardonedBanId: ban.Id));
+            PardonedBanId: ban.Id));
         try
         {
             await db.SaveChangesAsync();

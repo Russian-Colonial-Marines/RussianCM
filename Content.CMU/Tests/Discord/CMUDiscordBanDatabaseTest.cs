@@ -100,12 +100,12 @@ public sealed class CMUDiscordBanDatabaseTest : ContentUnitTest
         await db.AddBanAsync(new BanDef(null, BanType.Server, [player], [], [],
             now.AddDays(-2), now.AddDays(-1), [], TimeSpan.Zero, "expired", NoteSeverity.High, moderator, null));
         await db.AddBanAsync(new BanDef(null, BanType.Role, [player], [], [],
-            now.AddDays(-4), null, [], TimeSpan.Zero, "role", NoteSeverity.High, moderator, null,
+            now.AddDays(-4), null, [], TimeSpan.Zero, "role", NoteSeverity.High, other, null,
             roles: [new("Job", "Marine")]));
-        await db.AddChatBan(null, player, null, null, null, ChatType.Ooc, moderator, "chat");
+        await db.AddChatBan(null, player, null, null, null, ChatType.Ooc, other, "chat");
         Assert.That((await db.FindCMUBanPlayers("Frost_Pilot", false)).Single().AlreadyBanned, Is.False);
         var saved = await db.AddBanAsync(new BanDef(null, BanType.Server, [player], [], [],
-            now.AddDays(-3), null, [], TimeSpan.Zero, "active", NoteSeverity.High, moderator, null)
+            now.AddDays(-3), null, [], TimeSpan.Zero, "active", NoteSeverity.High, other, null)
             { CMUAdminNickname = "МодЛис" });
         Assert.That((await db.GetBanAsync(saved.Id!.Value))!.CMUAdminNickname, Is.EqualTo("МодЛис"));
         var records = (await context.Set<RuMCModerationOutbox>().AsNoTracking().ToArrayAsync())
@@ -114,14 +114,15 @@ public sealed class CMUDiscordBanDatabaseTest : ContentUnitTest
         Assert.That(unsigned.Admin, Is.EqualTo(linked.Id));
         Assert.That(unsigned.AdminNickname, Is.Null);
         var queued = records.Single(r => r.AdminNickname == "МодЛис");
-        Assert.That(queued.Admin, Is.EqualTo(moderator.UserId));
+        Assert.That(queued.Admin, Is.EqualTo(other.UserId));
         Assert.That(queued.Reason, Is.EqualTo("active"));
         Assert.That((await db.FindCMUBanPlayers("Frost_Pilot", false)).Single().AlreadyBanned, Is.True);
 
         var first = (await db.GetCMUBanHistory(player.UserId, 0))!;
         Assert.That(first.More, Is.True);
         Assert.That(first.Entries.Select(e => e.Reason), Is.EqualTo(new[] { "chat", "active", "role", "lifted" }));
-        Assert.That(first.Entries.Select(e => e.Admin), Is.All.EqualTo("Moderator"));
+        Assert.That(first.Entries.Take(3).Select(e => e.Admin), Is.All.EqualTo("OldPilot"));
+        Assert.That(first.Entries[3].Admin, Is.EqualTo("Moderator"));
         Assert.That(first.Entries[1].AdminNickname, Is.EqualTo("МодЛис"));
         Assert.That(first.Entries[3].AdminNickname, Is.Null);
         Assert.That(first.Entries[2].Scope, Is.EqualTo("Marine"));
@@ -132,7 +133,7 @@ public sealed class CMUDiscordBanDatabaseTest : ContentUnitTest
         Assert.That((await db.GetCMUBanHistory(other.UserId, 0))!.Entries, Is.Empty);
 
         CMUPardonRequest Lift(CMUBanEntry entry) =>
-            new(player.UserId, entry, moderator.UserId, "Лиса", "Апелляция одобрена");
+            new(player.UserId, entry, linked.Id, "Апелляция одобрена");
         var chat = Lift(first.Entries[0]);
         var server = Lift(first.Entries[1]);
         var role = Lift(first.Entries[2]);
@@ -172,15 +173,15 @@ public sealed class CMUDiscordBanDatabaseTest : ContentUnitTest
             .Select(r => JsonSerializer.Deserialize<RuMCModerationRecord>(r.Payload)!)
             .Where(r => r.PardonedBanId != null).ToArray();
         Assert.That(pardons, Has.Length.EqualTo(3));
-        Assert.That(pardons.All(r => r.AdminNickname == "Лиса" && r.Reason == server.Reason
-            && r.Admin == moderator.UserId && r.Players.Single() == player.UserId), Is.True);
+        Assert.That(pardons.All(r => r.AdminNickname == null && r.Reason == server.Reason
+            && r.Admin == linked.Id && r.Players.Single() == player.UserId), Is.True);
         Assert.That(pardons.Single(r => r.Kind == RuMCModerationKind.ServerBan).PardonedBanId, Is.EqualTo(server.Ban.Id));
         Assert.That(pardons.Single(r => r.Kind == RuMCModerationKind.RoleBan).Scope, Is.EqualTo("Marine"));
         Assert.That(pardons.Single(r => r.Kind == RuMCModerationKind.ChatBan).ChatChannels, Is.EqualTo(ChatType.Ooc));
         var history = (await db.GetCMUBanHistory(player.UserId, 0))!.Entries
             .Concat((await db.GetCMUBanHistory(player.UserId, 1))!.Entries).ToArray();
         Assert.That(history.Count(e => e.Lifted != null && e.LiftReason == server.Reason
-            && e.LiftNickname == "Лиса" && e.LiftedBy == "Moderator"), Is.EqualTo(3));
+            && e.LiftNickname == null && e.LiftedBy == linked.Ckey && e.Admin == "OldPilot"), Is.EqualTo(3));
         Assert.That(history.Single(e => e.Reason == "active").AdminNickname, Is.EqualTo("МодЛис"));
 
         config.Setup(c => c.GetCVar(RuMCModerationRegistryCVars.Webhook)).Returns("");

@@ -1,6 +1,7 @@
 - type: cmuInsurgencyFaction
   id: CMUInsforNewNeroidCoalition
   ballotId: 6
+  ruMCBallot: false # RuMC edit
   definition:
     metadata:
       title: cmu-insfor-faction-new-neroid-coalition-title

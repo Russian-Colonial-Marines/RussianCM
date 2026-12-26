@@ -418,10 +418,10 @@ namespace Content.Client.Lobby.UI
                 Loc.GetString("cmu-global-loadout-button"));
         }
 
-        // CMU14 method: the ticker supplies a localized title. Unknown presets keep the regular editor.
+        // CMU14 method: while a vote is open there may be no matching mode yet.
         internal void SelectAssignmentTab(string? title)
         {
-            if (Profile == null || !_preferencesManager.ServerDataLoaded || string.IsNullOrWhiteSpace(title))
+            if (Profile == null || !_preferencesManager.ServerDataLoaded)
                 return;
 
             bool Matches(string id, string key) =>
@@ -435,8 +435,11 @@ namespace Content.Client.Lobby.UI
                 : Matches(GamemodeForceOnForce, "cmu-gamemode-forceonforce-name") ? ForceOnForceTabIndex
                 : -1;
 
+            // CMU14: a missing mode should still open the role preferences.
             if (tab >= 0 && tab < TabContainer.ChildCount && TabContainer.GetTabVisible(tab))
-                TabContainer.CurrentTab = tab;
+                SelectPage(tab);
+            else
+                SelectFolder(Folder.Roles);
         }
 
         private void SetDirty()

@@ -188,14 +188,24 @@ public sealed class CMUFieldOperationsTest : GameTest
     }
 
     [Test]
-    public async Task OrdinaryXenoSpeechIsUnchanged()
+    public async Task XenoSpeechReplacesLocalizedTermsAndPreservesOtherWords()
     {
         var map = await Pair.CreateTestMap();
         await Server.WaitAssertion(() =>
         {
             var xeno = SSpawnAtPosition("CMXenoDrone", map.GridCoords);
-            const string message = "BRO, landing zone, LZ, sniper and marines";
-            Assert.That(Server.System<CMChatSystem>().SanitizeMessageReplaceWords(xeno, message), Is.EqualTo(message));
+            var chat = Server.System<CMChatSystem>();
+            const string ordinary = "landing zone";
+            Assert.That(chat.SanitizeMessageReplaceWords(xeno, ordinary), Is.EqualTo(ordinary));
+
+            var message = $"{Loc.GetString("cm-chatsan-word-bro").ToUpperInvariant()}, {ordinary}, " +
+                          $"{Loc.GetString("cm-chatsan-word-lz").ToUpperInvariant()}, " +
+                          $"{Loc.GetString("cm-chatsan-word-sniper")} and {Loc.GetString("cm-chatsan-word-marines")}";
+            var expected = $"{Loc.GetString("cm-chatsan-replacement-bro").ToUpperInvariant()}, {ordinary}, " +
+                           $"{Loc.GetString("cm-chatsan-replacement-lz").ToUpperInvariant()}, " +
+                           $"{Loc.GetString("cm-chatsan-replacement-sniper")} and {Loc.GetString("cm-chatsan-replacement-marines")}";
+
+            Assert.That(chat.SanitizeMessageReplaceWords(xeno, message), Is.EqualTo(expected));
         });
     }
 

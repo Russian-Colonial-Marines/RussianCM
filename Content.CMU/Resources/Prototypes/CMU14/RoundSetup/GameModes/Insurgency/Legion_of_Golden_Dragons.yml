@@ -1,6 +1,7 @@
 - type: cmuInsurgencyFaction
   id: CMUInsforHeavenlyKingdom
   ballotId: 19
+  ruMCBallot: false # RuMC edit
   definition:
     metadata:
       title: cmu-insfor-faction-heavenly-kingdom-title

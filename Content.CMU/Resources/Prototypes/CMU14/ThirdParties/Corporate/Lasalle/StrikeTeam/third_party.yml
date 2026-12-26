@@ -6,7 +6,7 @@
   gruntsToSpawn:
     CMUJobLasalleStrikeTeamMedic: 1
     CMUJobLasalleStrikeTeamEngineer: 1
-    CMUJobLasalleStrikeTeamOperator: 4
+    CMUJobLasalleStrikeTeamOperator: 2 # RuMC edit 4 -> 2
   scalewithpop: false
   spawnTogether: true
 

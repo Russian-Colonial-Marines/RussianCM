@@ -133,9 +133,8 @@ public sealed partial class RMCDiscordManager
                     string Field(string name) => interaction is SocketModal modal
                         ? modal.Data.Components.FirstOrDefault(c => c.CustomId == name)?.Value ?? ""
                         : "";
-                    var liftNickname = CMULiftTarget.TryParse(action, out _) ? Field("admin_nickname") : "";
                     response = await _actions.Execute(interaction.User.Id, action, Field("query"),
-                        Field("duration"), Field("reason"), liftNickname);
+                        Field("duration"), Field("reason"));
                 }
                 catch (Exception e) when (!stop.IsCancellationRequested)
                 {

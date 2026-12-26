@@ -64,7 +64,17 @@ public sealed partial class LobbyCharacterPreviewPanel : Control
 
     // CMU14 method
     public void SetDesktop(bool active)
+        => SetDesktop(active, false);
+
+    // CMU14 method
+    internal void SetDesktop(bool active, bool tight)
     {
+        // CMU14: reserve room for the chat input on short screens.
+        CharacterHeading.Visible = !tight;
+        CharacterBody.Margin = new Robust.Shared.Maths.Thickness(12, tight ? 2 : 10);
+        CharacterBody.SeparationOverride = tight ? 3 : 10;
+        Loaded.Margin = tight ? default : new Robust.Shared.Maths.Thickness(0, 8, 0, 0);
+        ProfilePreviewSpriteView.MaxSize = new System.Numerics.Vector2(tight ? 56 : 84);
         if (_compactDisplay == active)
             return;
         _compactDisplay = active;

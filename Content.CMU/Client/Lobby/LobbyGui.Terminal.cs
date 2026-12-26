@@ -1,5 +1,7 @@
+using System.Linq;
 using Content.Client.Audio;
 using Content.Client.CMU14.Lobby;
+using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Content.Client.CMU14.Interface;
 using Content.Client.GameTicking.Managers;
@@ -26,7 +28,6 @@ public sealed partial class LobbyGui
     private bool _artwork;
     private ContentAudioSystem? _music;
     private bool _restoreSidebar;
-    private float _bootAge;
     private RMCPlaytimeStatsWindow? _records;
     private bool _terminal;
     private ClientGameTicker? _ticker;
@@ -50,15 +51,24 @@ public sealed partial class LobbyGui
         RightSide.OnVisibilityChanged += _ => FitCredits();
         RightSide.OnResized += FitCredits;
         LeftSide.OnResized += UpdatePlot;
+        Orbit.OnResized += FitOrbitLabels;
         EditorComms.OnPressed += _ => ShowEditorChat(!RightSide.Visible);
         LeftSideTop.OnResized += UpdatePlot;
         VoteContainer.OnResized += UpdatePlot;
         LobbyMessageLabel.OnResized += UpdatePlot;
         Lineup.OnVisibilityChanged += _ => UpdatePlot();
-        OsPrev.OnPressed += _ => _music?.StepLobbyTrack(-1);
-        OsNext.OnPressed += _ => _music?.StepLobbyTrack(1);
-        OsAudio.OnPressed += _ => _cfg.SetCVar(CCVars.LobbyMusicEnabled, !_cfg.GetCVar(CCVars.LobbyMusicEnabled));
-        BridgeBrief.OnPressed += _ => OpenTool("intel");
+        EventButtons.OnVisibilityChanged += OnExtraActionChanged;
+        DockedClockButton.OnVisibilityChanged += OnExtraActionChanged;
+        HuntSlot.OnChildAdded += child =>
+        {
+            child.OnVisibilityChanged += OnExtraActionChanged;
+            UpdatePlot();
+        };
+        HuntSlot.OnChildRemoved += child =>
+        {
+            child.OnVisibilityChanged -= OnExtraActionChanged;
+            UpdatePlot();
+        };
         OsInput.OnTextEntered += args => Navigate(args.Text);
         AttachCompletion(OsInput);
         TerminalMode.OnPressed += _ =>
@@ -261,8 +271,6 @@ public sealed partial class LobbyGui
         TerminalMode.Text = Loc.GetString(_terminal ? "cmu-os-legacy" : "cmu-os-enable");
         SignalMode.Visible = _terminal;
 
-
-        OsStatus.Text = Loc.GetString("cmu-os-online");
         TerminalShade.PanelOverride = new StyleBoxFlat { BackgroundColor = CrtTerminalPalette.Surface0 };
         var strength = SignalStrength();
         SignalMode.Text = Loc.GetString("cmu-os-strength", ("percent", (int)MathF.Round(strength * 100)));
@@ -292,6 +300,8 @@ public sealed partial class LobbyGui
         UpdatePlot();
     }
 
+    private void OnExtraActionChanged(Control _) => UpdatePlot();
+
     private void UpdatePlot()
     {
         // The desktop keeps credits inside Audio. A hidden control still has
@@ -306,34 +316,45 @@ public sealed partial class LobbyGui
         else
             message.RemoveStyleClass(StyleNano.StyleClassCrtPanel);
         var footer = _terminal ? (hasMessage ? message.Height + 10 : 10) : MathF.Max(FooterAllowance, Credits.Height + 24);
-        var column = _terminal ? MathF.Max(MenuWidth, LeftSideTop.Width) : CmuPanelMetrics.LobbyActionColumnWidth;
-        Content.Client.Voting.UI.VotePopup.FitInLobby(VoteContainer, _terminal && StyleNano.CrtUiEnabled, column,
-            LeftSide.Height - LeftSideTop.Height - footer - 16);
-        var inset = MathF.Max(column, VoteContainer.Width) + PlotGap;
-        var compact = LeftSide.Width < column + PlotGap + MinimumPlotWidth || LeftSide.Height < 480;
         var available = Lineup.Visible;
-        if (!available)
+        var column = _terminal ? MenuWidth : CmuPanelMetrics.LobbyActionColumnWidth;
+        // A wide vote can inflate LeftSide beyond the visible split and put ResetOrbit under chat.
+        var visibleWidth = MathF.Min(LeftSide.Width, MainContainer.Width - (RightSide.Visible ? RightSide.Width : 0));
+        // Switching to the orbit adds a column for the return button. Reserve its space before offering the switch.
+        var canSwitch = available && visibleWidth >= column + PlotGap + MinimumPlotWidth && LeftSide.Height >= 270;
+        if (!canSwitch)
             _showOrbit = false;
         var orbit = _terminal && (_showOrbit || !available);
-        // A wide vote can inflate LeftSide beyond the visible split and put ResetOrbit under chat.
-        var visibleWidth = MainContainer.Width - (RightSide.Visible ? RightSide.Width : 0);
-        var plotFits = MathF.Min(LeftSide.Width, visibleWidth) - inset >= MinimumPlotWidth;
+        // Inspect local visibility so children of a folded column can reveal it again.
+        LeftSideTop.Visible = !_terminal || DockedClockButton.Visible || EventButtons.Visible ||
+            HuntSlot.Children.Any(button => button.Visible) || (available && orbit);
+        Content.Client.Voting.UI.VotePopup.FitInLobby(VoteContainer, _terminal && StyleNano.CrtUiEnabled, column,
+            LeftSide.Height - (LeftSideTop.Visible ? LeftSideTop.Height : 0) - footer - 16);
+        var inset = LeftSideTop.Visible || VoteContainer.ChildCount > 0
+            ? MathF.Max(column, VoteContainer.Width) + PlotGap : 0;
+        var plotFits = visibleWidth - inset >= MinimumPlotWidth && LeftSide.Height >= 270;
         // Wrapped credits can grow when the title, language or typeface changes.
         var creditHeight = _terminal ? footer : MathF.Max(PlotBottom, Credits.Height - DevInfoBanner.Height + 8);
         OrbitPanel.Margin = new Thickness(inset, 0, 12, creditHeight);
-        LineupHost.Visible = !orbit || compact || !plotFits;
-        var freeHeight = LeftSide.Height - LeftSideTop.Height - VoteContainer.Height;
-        var space = freeHeight - footer;
-        Programs.Visible = orbit && space > 210 && (!available || (!compact && plotFits));
-        Programs.SetHeight = Math.Clamp(space, 210, 628);
-        FitProgramRows(space);
+        LineupHost.Visible = !orbit || !plotFits;
         TerminalShade.Visible = _terminal && !_artwork;
         Background.Visible = !TerminalShade.Visible;
-        OrbitPanel.Visible = orbit && !compact && plotFits && !_artwork;
+        OrbitPanel.Visible = orbit && plotFits && !_artwork;
         TerminalBar.Visible = _terminal && orbit;
-        Lineup.ShowOrbit.Visible = _terminal && available && !orbit && !compact && plotFits;
-        OrbitSwitch.Visible = available && orbit && !compact && plotFits;
+        Lineup.ShowOrbit.Visible = _terminal && canSwitch && !orbit && plotFits;
+        OrbitSwitch.Visible = canSwitch && orbit && plotFits;
         OrbitSwitch.Text = Loc.GetString(orbit ? "cmu-os-formation" : "cmu-os-orbit");
+    }
+
+    private void FitOrbitLabels()
+    {
+        // On narrow plots the mode gets the entire header. Keep the map controls below.
+        var narrow = Orbit.Width < 440;
+        ShipName.Visible = MissionName.Visible = !narrow;
+        OrbitTitle.HorizontalExpand = OrbitTitle.ClipText = narrow;
+        OrbitTitle.Text = narrow && !string.IsNullOrWhiteSpace(MissionName.Text)
+            ? MissionName.Text : Loc.GetString("cmu-os-radar");
+        OrbitTitle.ToolTip = narrow ? ShipName.Text : null;
     }
 
     private void UpdateTelemetry()
@@ -347,22 +368,18 @@ public sealed partial class LobbyGui
         Orbit.MapTitle = MapName.Text ?? string.Empty;
         UpdateSurvey();
         MissionName.Text = _ticker.CurrentGamemodeTitle;
-        BridgeBrief.Text = Caption("intel") + "   /   " + _ticker.CurrentGamemodeTitle + "    >>";
-        BridgeBrief.ToolTip = MapName.Text;
+        FitOrbitLabels();
+        OsDispatch.ToolTip = MapName.Text + "\n" + MissionName.Text;
+        RefreshRoundActions();
         ObserveReport();
         RefreshBriefing();
         RefreshTool("manifest");
         UpdatePlot();
     }
 
-    private void OnTrack(LobbySoundtrackChangedEvent _) => UpdateAudio(_cfg.GetCVar(CCVars.LobbyMusicEnabled));
+    private void OnTrack(LobbySoundtrackChangedEvent _) => RefreshTool("audio");
 
-    private void UpdateAudio(bool enabled)
-    {
-        OsAudio.Text = Loc.GetString(enabled ? "cmu-os-audio-on" : "cmu-os-audio-off");
-        OsPrev.Disabled = OsNext.Disabled = !enabled || _music?.CanStepLobbyTrack != true;
-        RefreshTool("audio");
-    }
+    private void UpdateAudio(bool _) => RefreshTool("audio");
 
     private void BindTerminal()
     {
@@ -371,7 +388,6 @@ public sealed partial class LobbyGui
         TogglePanel(true);
         _showOrbit = false;
         _artwork = false;
-        _bootAge = 0;
         OsInput.Text = string.Empty;
         OsResponse.Text = string.Empty;
         Orbit.ResetView();
@@ -446,18 +462,6 @@ public sealed partial class LobbyGui
             if (EditorTime.Text != status)
                 EditorTime.Text = status;
         }
-
-        if (!_terminal || _bootAge >= 1f || !Programs.VisibleInTree)
-            return;
-
-        var old = _bootAge;
-        _bootAge = _cfg.GetCVar(CCVars.ReducedMotion) || Orbit.Strength <= 0 ? 1 : _bootAge + args.DeltaSeconds;
-        if (_bootAge >= 1)
-            OsStatus.Text = Loc.GetString("cmu-os-online");
-        else if (old == 0)
-            OsStatus.Text = Loc.GetString("cmu-os-boot");
-        else if (old < 0.5f && _bootAge >= 0.5f)
-            OsStatus.Text = Loc.GetString("cmu-os-ready");
     }
 
     private void OnSignalChanged(int _) => ApplyTerminal();

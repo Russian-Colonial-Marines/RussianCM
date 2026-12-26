@@ -72,11 +72,24 @@ public sealed partial class LobbyGui
                 (int) (current == WindowMode.Windowed ? WindowMode.Fullscreen : WindowMode.Windowed));
         });
         IconKey(14, "power", () => OpenTool("power"));
-        RadioTitle.OnPressed += _ => OpenTool("audio");
+        ProgramMap.OnPressed += _ =>
+        {
+            FoldTool("programs", true);
+            OpenSurvey();
+        };
+        ProgramLog.OnPressed += _ =>
+        {
+            FoldTool("programs", true);
+            OpenTool("log");
+        };
+        ProgramAudio.OnPressed += _ => RunProgram("audio");
+        ConfigureRoles.OnPressed += _ => OpenDossier(false);
+        JoinRoundButton.AddStyleClass("CmuRoundAction");
         OsHome.OnPressed += _ => Home();
-        OsDispatch.OnPressed += _ => OpenTool("intel");
+        OsDispatch.OnPressed += _ => ToggleTool("intel");
+        OsLinks.OnPressed += _ => ToggleTool("links");
         OsChatFocus.OnPressed += _ => FocusComms();
-        Launcher.OnPressed += _ => OpenTool("programs");
+        Launcher.OnPressed += _ => ToggleTool("programs");
         OsBrand.FontColorOverride = CrtTerminalPalette.Text;
         OsInput.AddStyleClass("CmuLobbyCode");
         OsResponse.AddStyleClass("CmuLobbyCode");
@@ -192,6 +205,8 @@ public sealed partial class LobbyGui
         DesktopWindows.Hide(app.Window, close);
         if (close)
         {
+            if (id == "programs")
+                Move(Programs, MenuStorage);
             if (id == "log")
                 _channel = "all";
             _programs.Remove(id);
@@ -200,8 +215,17 @@ public sealed partial class LobbyGui
 
     private void CloseTools()
     {
+        Move(Programs, MenuStorage);
         DesktopWindows.EndSession();
         _programs.Clear();
+    }
+
+    private void ToggleTool(string id)
+    {
+        if (DesktopWindows.Active?.Id == id)
+            FoldTool(id, false);
+        else
+            OpenTool(id);
     }
 
     private void OpenTool(string id)
@@ -220,25 +244,34 @@ public sealed partial class LobbyGui
                 "power" => new Vector2(476, 186),
                 "audio" => new Vector2(550, 546),
                 "terminal" => new Vector2(710, 455),
-                "programs" => new Vector2(366, 490),
+                "programs" => new Vector2(410, 626),
+                "links" => new Vector2(430, 228),
                 _ => new Vector2(640, 430),
             };
-            var tab = new Button
+            var launcher = id switch
+            {
+                "programs" => Launcher,
+                "intel" => OsDispatch,
+                "links" => OsLinks,
+                "log" => _inbox,
+                _ => null,
+            };
+            var tab = launcher ?? new Button
             {
                 Text = Caption(id), ToolTip = Caption(id) + "\n" + Loc.GetString("cmu-window-cycle"),
                 ToggleMode = true, SetWidth = 136, MaxWidth = 158, ClipText = true,
                 StyleClasses = { StyleNano.StyleClassCrtCommandCell },
             };
             var window = new CmuDesktopWindow(id, Caption(id), size, tab, () => OpenTool(id),
-                () => FoldTool(id, false), () => FoldTool(id, true), id is SurveyId or "intel" or "archive");
-            tab.OnPressed += _ =>
+                () => FoldTool(id, false), () => FoldTool(id, true), id is SurveyId or "intel" or "archive")
             {
-                if (window.Visible && DesktopWindows.Active == window)
-                    FoldTool(id, false);
-                else
-                    OpenTool(id);
+                Pinned = launcher != null,
             };
-            TaskButtons.AddChild(tab);
+            if (!window.Pinned)
+            {
+                tab.OnPressed += _ => ToggleTool(id);
+                TaskButtons.AddChild(tab);
+            }
             DesktopWindows.Attach(window);
             app = (window, tab);
             _programs.Add(id, app);
@@ -299,20 +332,12 @@ public sealed partial class LobbyGui
                 body.AddChild(new CmuSurveyPanel(_survey, TrackPin, () => PlayOsTone(OsTone.Point)));
                 break;
             case "programs":
-                if (_survey.Chart != null)
-                    Choice(Caption(SurveyId), () =>
-                    {
-                        FoldTool("programs", true);
-                        OpenSurvey();
-                    });
-                Choice(Caption("log"), () =>
-                {
-                    FoldTool("programs", true);
-                    OpenTool("log");
-                });
-                for (var i = 0; i < 12; i++)
-                    body.AddChild(MenuItem(i));
-                Choice(Caption("audio"), () => OpenTool("audio"));
+                Move(Programs, body);
+                break;
+            case "links":
+                var links = new Content.Client.Info.LinkBanner();
+                CrtLobbyTheme.Apply(links);
+                body.AddChild(links);
                 break;
             case "archive":
                 body.AddChild(new CmuServiceArchive(OpenRecords, KeyTone));
@@ -337,9 +362,12 @@ public sealed partial class LobbyGui
             case "audio":
                 Line(_song.Length > 0 ? _song : Loc.GetString("lobby-state-song-no-song-text"), true);
                 Line(_artist);
-                Choice(Loc.GetString("cmu-os-prev"), () => _music?.StepLobbyTrack(-1)).Disabled = OsPrev.Disabled;
-                Choice(OsAudio.Text ?? "", () => _cfg.SetCVar(CCVars.LobbyMusicEnabled, !_cfg.GetCVar(CCVars.LobbyMusicEnabled)));
-                Choice(Loc.GetString("cmu-os-next"), () => _music?.StepLobbyTrack(1)).Disabled = OsNext.Disabled;
+                var music = _cfg.GetCVar(CCVars.LobbyMusicEnabled);
+                var canStep = music && _music?.CanStepLobbyTrack == true;
+                Choice(Loc.GetString("cmu-os-prev"), () => _music?.StepLobbyTrack(-1)).Disabled = !canStep;
+                Choice(Loc.GetString(music ? "cmu-os-audio-on" : "cmu-os-audio-off"),
+                    () => _cfg.SetCVar(CCVars.LobbyMusicEnabled, !music));
+                Choice(Loc.GetString("cmu-os-next"), () => _music?.StepLobbyTrack(1)).Disabled = !canStep;
                 var gain = new Label { StyleClasses = { StyleNano.StyleClassCrtHeadingSmall } };
                 body.AddChild(gain);
                 var volume = new Slider
@@ -417,7 +445,7 @@ public sealed partial class LobbyGui
     {
         var desk = _terminal && DefaultState.Visible;
         _wideDesk = desk && Width >= 1180 && Height >= 730;
-        JoinRoundButton.Text = Loc.GetString(desk && !_wideDesk ? "cmu-join-compact" : "cmu-lobby-join-round");
+        JoinRoundButton.Text = Loc.GetString(desk ? "cmu-join-compact" : "cmu-lobby-join-round");
         var pad = _wideDesk ? 22 : 10;
         DesktopFrame.Visible = DesktopWindows.Visible = desk;
         DesktopFrame.Margin = new Thickness(pad, _wideDesk ? 16 : 7);
@@ -425,25 +453,27 @@ public sealed partial class LobbyGui
         ConnectionLight.Visible = Width >= 1260;
         LocalTime.Visible = Width >= 970;
         TerminalHint.Visible = Width >= 1450 && _programs.Count < 4;
-        OsDispatch.Visible = Width >= 1200;
+        CrewInfo.Visible = Width >= 940;
+        CrewInfo.SetWidth = Width >= 1180 ? 216 : 164;
+        ClockBerth.SetWidth = Width >= 1180 ? 268 : 234;
         var top = _wideDesk ? 99 : 62;
         var bottom = _wideDesk ? 156 : 125;
         ActionRim.SetHeight = _wideDesk ? 92 : 76;
         MainContainer.Margin = desk ? new Thickness(pad, top, pad, bottom) : new Thickness(10);
         DesktopWindows.Margin = new Thickness(pad, top, pad, bottom);
         ServerLine.Visible = !desk;
-        BridgeBrief.Visible = desk;
+        LinkRule.Visible = LinkBanner.Visible = !desk;
         ServerInfoScreen.Visible = !desk;
         var requested = _cfg.GetCVar(CCVars.ServerLobbyRightPanelWidth);
         RightSide.SetWidth = desk && requested == CCVars.ServerLobbyRightPanelWidth.DefaultValue
             ? Math.Clamp(MathF.Round(Width * 0.28f), 470, requested) : requested;
-        CharacterPreview.SetDesktop(desk);
-        FitTrackName();
+        CharacterPreview.SetDesktop(desk, desk && Height < 560);
         ServerInfo.StatsColumn.Visible = !desk;
-        CommsBand.Visible = desk;
+        CommsBand.Visible = desk && Height >= 560;
         if (_isDocked != desk)
         {
             _isDocked = desk;
+            RefreshReadyAppearance();
             if (desk)
             {
                 Move(ObserveSlot, FooterActions);
@@ -461,44 +491,25 @@ public sealed partial class LobbyGui
             }
         }
         ActionRule.Visible = !desk;
-        var keyWidth = Width >= 1200 ? 220 : 165;
-        ReadySlot.SetWidth = ObserveSlot.SetWidth = desk ? keyWidth : float.NaN;
+        var keyWidth = Width >= 1200 ? 220 : 168;
+        ReadySlot.SetWidth = desk ? keyWidth : float.NaN;
+        ConfigureRoles.SetWidth = ObserveSlot.SetWidth = desk ? keyWidth - 24 : float.NaN;
         ObserveButton.MinHeight = desk ? 46 : CmuPanelMetrics.RowCompact;
+        RefreshRoundActions();
         SignalMode.MinHeight = TerminalMode.MinHeight = desk ? 36 : 0;
-        Programs.SetWidth = LeftSideTop.SetWidth = ActionStack.MinWidth = desk ? MenuWidth : CmuPanelMetrics.LobbyActionColumnWidth;
+        LeftSideTop.SetWidth = ActionStack.MinWidth = desk ? MenuWidth : CmuPanelMetrics.LobbyActionColumnWidth;
         PositionBalanceRatingContainer();
         FitBoot();
         UpdatePlot();
     }
 
-    private void FitProgramRows(float space)
+    internal void RefreshReadyAppearance() => CmuReadyToggle.ApplyLobby(ReadyButton, _isDocked);
+
+    private void RefreshRoundActions()
     {
-        InlineCommand.Visible = OsResponse.Visible = space >= 580;
-        const int audioAndChrome = 136;
-        const int rows = 12;
-        const int minRowHeight = 20;
-        RadioTitle.Visible = AudioControls.Visible = space >= audioAndChrome + rows * minRowHeight;
-        OsStatus.Margin = new Thickness(7, space < 330 ? 2 : 5);
-        var compact = space < 580;
-        ProgramList.SeparationOverride = compact ? 0 : 2;
-        var height = compact
-            ? Math.Clamp(MathF.Floor((space - (RadioTitle.Visible ? audioAndChrome : 60)) / rows), minRowHeight, 31)
-            : 31;
-        foreach (var row in ProgramList.Children)
-        {
-            if (row is not ContainerButton button)
-            {
-                row.Margin = new Thickness(3, compact ? 1 : 3);
-                continue;
-            }
-            button.MinHeight = height;
-            button.SetHeight = height;
-            foreach (var child in button.Children)
-            {
-                if (child is CmuOsIcon icon)
-                    icon.MinSize = new Vector2(MathF.Min(height - 5, 24));
-            }
-        }
+        var live = _ticker?.IsGameStarted == true;
+        ConfigureRoles.Visible = _isDocked && !live;
+        ObserveSlot.Visible = !_isDocked || live;
     }
 
     private float MenuWidth => Width >= 1660 ? 324 : 278;
@@ -506,7 +517,7 @@ public sealed partial class LobbyGui
     private void PaintDesktop()
     {
         PaintWatch();
-        OrbitBand.PanelOverride = ProgramBand.PanelOverride = CommsBand.PanelOverride = new StyleBoxFlat
+        OrbitBand.PanelOverride = CommsBand.PanelOverride = new StyleBoxFlat
         {
             BackgroundColor = CrtTerminalPalette.Surface2,
             BorderColor = CrtTerminalPalette.Line, BorderThickness = new Thickness(0, 0, 0, 1),
@@ -518,7 +529,7 @@ public sealed partial class LobbyGui
             ContentMarginLeftOverride = 9, ContentMarginRightOverride = 9,
             ContentMarginTopOverride = 7, ContentMarginBottomOverride = 7,
         } : null;
-        OrbitPanel.PanelOverride = Programs.PanelOverride = panel;
+        OrbitPanel.PanelOverride = panel;
         foreach (var item in _programs.Values)
             item.Window.Recolor();
         UpdateSoundKey();
@@ -553,7 +564,10 @@ public sealed partial class LobbyGui
             DesktopBoot.Skip();
             return;
         }
-        var space = Dock.Width - OsHome.Width - Launcher.Width - 43;
+        OsHome.Visible = DesktopWindows.Active != null || _artwork;
+        var space = Dock.Width - Launcher.Width - OsDispatch.Width - OsLinks.Width - 60;
+        if (OsHome.Visible)
+            space -= OsHome.Width;
         if (TerminalHint.Visible)
             space -= TerminalHint.Width;
         DesktopWindows.Sync(Glass.Motion && Glass.Visible ? Glass.Strength : 0, space);
@@ -580,21 +594,10 @@ public sealed partial class LobbyGui
             ElapsedTime.Text = StationTime.Text;
     }
 
-    private void FitTrackName()
-    {
-        var font = RadioTitle.Label.FontOverride ??= CmuLobbyFonts.Strong(
-            IoCManager.Resolve<Robust.Client.ResourceManagement.IResourceCache>());
-        RadioTitle.Text = _song.Length == 0 ? Caption("audio") :
-            "FM  /  " + LobbyCaption.Fit(_song, font, MenuWidth - 112, UIScale);
-    }
-
     public void SetRadioTrack(string title, string artist)
     {
         _song = title;
         _artist = artist;
-        FitTrackName();
-        RadioTitle.ClipText = true;
-        RadioTitle.ToolTip = title + "   /   " + artist;
         RefreshTool("audio");
     }
 }

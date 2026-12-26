@@ -25,6 +25,8 @@ internal sealed class CmuDesktopWindow : PanelContainer
 
     internal readonly string Id;
     internal readonly Button Tab;
+    // Pinned launchers belong to the lobby and outlive their windows.
+    internal bool Pinned { get; init; }
     internal readonly Action Reopen;
     internal readonly Action Close;
     internal bool Modal => Id == "power";

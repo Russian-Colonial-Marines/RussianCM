@@ -1,6 +1,7 @@
 - type: cmuInsurgencyFaction
   id: CMUInsforBlackCandle
   ballotId: 18
+  ruMCBallot: false # RuMC edit
   definition:
     metadata:
       title: cmu-insfor-faction-black-candle-title

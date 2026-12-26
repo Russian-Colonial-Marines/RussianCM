@@ -155,6 +155,7 @@ public sealed class CmuLobbyRoundTripTest : GameTest
             {
                 Assert.That(hunt.HuntReady, Is.True);
                 Assert.That(lobby.ReadyButton.Pressed, Is.True);
+                Assert.That(lobby.ReadyButton.Text, Is.EqualTo(Loc.GetString("cmu-brief-unready")));
                 Assert.That(lobby.ReadyButton.TryGetStyleProperty<Content.Client.Stylesheets.CrtStyleBox>(
                     ContainerButton.StylePropertyStyleBox, out var fill), Is.True);
                 Assert.That(fill!.BackgroundColor.G, Is.GreaterThan(0.5f),
@@ -445,6 +446,8 @@ public sealed class CmuLobbyRoundTripTest : GameTest
             Assert.That(sweeps, Is.Empty, "The round started but the player is still in the lobby.");
             Assert.That(initial.ReadyButton.Visible, Is.False);
             Assert.That(initial.JoinRoundButton.Visible, Is.True);
+            Assert.That(initial.FindControl<Button>("ConfigureRoles").VisibleInTree, Is.False);
+            Assert.That(initial.ObserveButton.VisibleInTree, Is.True);
             Assert.That(initial.ObserveButton.Disabled, Is.False);
             Assert.That(Subscribers<LobbyGui>(CCVars.CMULobbySignal.Name), Is.EqualTo(1));
         });
@@ -487,6 +490,8 @@ public sealed class CmuLobbyRoundTripTest : GameTest
             Assert.That(fresh.RightSide.Visible, Is.True);
             Assert.That(fresh.FindControl<LineEdit>("OsInput").Text, Is.Empty);
             Assert.That(fresh.JoinRoundButton.Visible, Is.False);
+            Assert.That(fresh.FindControl<Button>("ConfigureRoles").VisibleInTree, Is.True);
+            Assert.That(fresh.ObserveButton.VisibleInTree, Is.False);
             Assert.That(fresh.ObserveButton.Disabled, Is.True);
             Assert.That(cfg.GetCVar(CCVars.CMULobbySignal), Is.EqualTo(60));
             Assert.That(Subscribers<LobbyGui>(CCVars.CMULobbySignal.Name), Is.EqualTo(1));

@@ -1,6 +1,7 @@
 - type: cmuInsurgencyFaction
   id: CMUInsforUPPCLF
   ballotId: 9
+  ruMCBallot: false # RuMC edit
   definition:
     metadata:
       title: cmu-insfor-faction-upp-clf-title
