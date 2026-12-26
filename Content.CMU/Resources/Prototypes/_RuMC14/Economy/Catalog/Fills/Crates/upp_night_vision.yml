@@ -1,0 +1,18 @@
+- type: entity
+  parent: RMCCrateBase
+  id: RuMCCrateUPPNightVisionRed
+  name: Type 9R night vision goggles crate (x3)
+  components:
+  - type: StorageFill
+    contents:
+    - id: RuMCUPPNightVisionRed
+      amount: 3
+
+- type: entity
+  parent: RMCCrateBase
+  id: RuMCCrateUPPNightVisionBlue
+  name: Type 9S specialist night vision goggles crate (x1)
+  components:
+  - type: StorageFill
+    contents:
+    - id: RuMCUPPNightVisionBlue

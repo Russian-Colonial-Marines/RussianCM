@@ -164,6 +164,7 @@
     snap:
     - Wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Transform
     noRot: true
   - type: Injurable

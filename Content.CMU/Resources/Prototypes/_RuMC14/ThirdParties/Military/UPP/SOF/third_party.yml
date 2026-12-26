@@ -12,6 +12,8 @@
 
 - type: thirdParty
   id: Moskva
+  joinSound:
+    path: /Audio/_RuMC14/Music/UPP/moskva.ogg
   announceAsSurvivors: true
   partyspawn: MoskvaSpawn
   whitelistedGamemodes:
@@ -23,5 +25,5 @@
   weight: 20
   minplayers: 0
   maxplayers: 400
-  ghostsNeeded: 0
+  ghostsNeeded: 5
   roundstart: false

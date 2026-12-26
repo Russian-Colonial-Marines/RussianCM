@@ -109,6 +109,8 @@
   name: Kramer autocannon ammunition link (30mm HE)
   description: A set of 15 high-explosive 30mm rounds for the Kramer autocannon. Each round bursts into shrapnel on impact.
   components:
+  - type: CMUBeltReload
+    delay: 0 # Inherits the M2C box, but uses the autocannon loader.
   - type: Tag
     tags:
     - CMUMagazineKramer30mmHE
@@ -186,6 +188,8 @@
   name: 30mm HEAP round
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: Sprite
     sprite: _RMC14/Objects/Weapons/Guns/Ammunition/Projectiles/bullet_projectiles.rsi
     drawdepth: Effects

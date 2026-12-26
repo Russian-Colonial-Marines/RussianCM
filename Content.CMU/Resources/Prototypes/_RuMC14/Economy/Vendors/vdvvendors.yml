@@ -1,0 +1,360 @@
+- type: entity
+  parent: AU14UPPclothingapparelvendor
+  id: RuMCVDVApparelVendor
+  name: VDV apparel vendor
+  description: Field uniforms, armor, helmets and guided parachute backpacks for UPP airborne troops.
+  components:
+  - type: CMAutomatedVendor
+    sections:
+    - name: Fatigues
+      entries:
+      - id: RuMCFatiguesVDV
+        amount: 40
+      - id: RuMCFatiguesVDV_eng
+        amount: 10
+      - id: RuMCFatiguesVDV_medic
+        amount: 10
+    - name: Footwear
+      entries:
+      - id: RMCBootsSPPBlackFilled
+        amount: 20
+      - id: RMCBootsSPPFilled
+        amount: 40
+    - name: Gloves
+      entries:
+      - id: RMCHandsBlack
+        amount: 40
+      - id: CMHandsBrown
+        amount: 20
+    - name: Webbings
+      entries:
+      - id: AU14WebbingMagazine
+        amount: 40
+      - id: AU14WebbingUtility
+        amount: 40
+      - id: AU14WebbingDumpPouch
+        amount: 25
+      - id: AU14WebbingAdminPouchUPP
+        amount: 15
+      - id: AU14WebbingDropPouchUPP
+        amount: 20
+    - name: Headgear
+      entries:
+      - id: AU14UPPConscriptHelmetmask
+        amount: 40
+      - id: ArmorHelmetSPP
+        amount: 2
+      - id: RuMCUPPInfantryHelmetVDV
+        amount: 40
+      - id: RuMCHeadCapVDV
+        amount: 20
+      - id: RuMCHeadBeretVDV
+        amount: 40
+      - id: RuMCHeadBoonieVDV
+        amount: 15
+      - id: RuMCUPPNavalInfantryCapUshanka
+        amount: 40
+      - id: RMCM5CameraGear
+        amount: 30
+    - name: Heads Up Display
+      entries:
+      - id: RMCVisorSquad
+        amount: 40
+      - id: RMCVisorWelding
+        amount: 8
+    - name: Armor
+      entries:
+      - id: RuMCUPPArmorVDV
+        amount: 40
+      - id: RuMCUPPArmorVDV_Light
+        amount: 30
+      - id: RuMCUPPArmorVDV_Heavy
+        amount: 25
+    - name: Armor Components
+      entries:
+      - id: AU14ArmorGarbShinGuardsUPP
+        amount: 40
+      - id: AU14ArmorGarbShoulderPadsUPP
+        amount: 40
+      - id: AU14ArmorGarbCrotchPadUPP
+        amount: 40
+      - id: AU14ArmorGarbMagazineWebbingUPP
+        amount: 8
+      - id: AU14ArmorGarbLargeWebbingUPP
+        amount: 6
+      - id: AU14ArmorGarbSmallWebbingUPP
+        amount: 12
+      - id: AU14ArmorGarbJunglePonchoUPP
+        amount: 40
+      - id: RuMCUPPHelmetGarbOrthodoxCross
+        amount: 6
+      - id: RuMCUPPHelmetGarbArmy
+        amount: 40
+      - id: RuMCUPPHelmetGarbRedStar
+        amount: 40
+    - name: Backpack
+      entries:
+      - id: RuMCVDVParachute
+        amount: 40
+      - id: RuMCUPPNavalInfantrySatchel
+        amount: 80
+      - id: RuMCUPPNavalInfantryBackpack
+        amount: 30
+      - id: RuMCUPPNavalInfantryBackpackMedical
+        amount: 20
+      - id: RuMCUPPNavalInfantryBackpackBig
+        amount: 5
+      - id: RMCScabbardShotgun
+        amount: 3
+      - id: RMCBackpackAmmo
+        amount: 4
+    - name: Belts
+      entries:
+      - id: RuMCUPPNavalInfantryBeltAmmo
+        amount: 40
+      - id: RuMCUPPNavalInfantryBeltGrenade
+        amount: 4
+      - id: CMUBeltCombatSidearmRig
+        amount: 15
+      - id: RuMCUPPNavalInfantryBeltShotgun
+        amount: 6
+      - id: RuMCUPPNavalInfantryBeltPistol
+        amount: 20
+      - id: RuMCUPPNavalInfantryBeltRevolver
+        amount: 10
+      - id: RuMCUPPNavalInfantryBeltKnife
+        amount: 2
+      - id: RuMCUPPNavalInfantryBeltGeneral
+        amount: 30
+    - name: Pouches
+      entries:
+      - id: RuMCUPPPouchBayonet
+        name: Bayonet Sheath
+        amount: 25
+      - id: RuMCUPPPouchFlareFill
+        name: Flare Pouch (Full)
+        amount: 30
+      - id: RuMCUPPPouchDocument
+        amount: 3
+      - id: RuMCUPPPouchMagazine
+        amount: 50
+      #- id: RuMCUPPPouchMagazineLarge
+      #  amount: 8
+      #- id: RuMCUPPPouchShotgun
+      #  amount: 50
+      - id: RuMCUPPPouchShotgunLarge
+        amount: 8
+      - id: RuMCUPPPouchGeneralLarge
+        amount: 4
+      - id: RuMCUPPPouchMagazinePistol
+        amount: 25
+      #- id: RuMCUPPPouchMagazinePistolLarge
+      #  amount: 3
+      - id: RuMCUPPPouchPistolAlt
+        amount: 20
+      - id: RuMCUPPPouchIFAKFill
+        amount: 5
+      - id: RuMCUPPPouchConstruction
+        amount: 5
+      - id: RuMCUPPPouchExplosive
+        amount: 3
+      - id: RuMCUPPPouchFuelTank
+        amount: 2
+      - id: RuMCUPPPouchDrum
+        amount: 4
+      - id: RuMCUPPPouchTools
+        amount: 15
+    - name: Mask
+      entries:
+      - id: CMMaskCoif
+        amount: 20
+      - id: RMCMaskScarfBlack
+        amount: 20
+      - id: RMCMaskScarfGray
+        amount: 20
+      - id: RMCMaskTornScarfGreen
+        amount: 20
+      - id: RMCMaskTornScarfDesert
+        amount: 20
+      - id: RMCMaskTornScarfSnow
+        amount: 20
+      - id: RMCMaskTornScarfBlack
+        amount: 20
+      - id: RMCMaskSmockBlack
+        amount: 20
+      - id: RMCMaskNeckerchiefGray
+        amount: 20
+    - name: Glasses & Goggles
+      entries:
+      - id: RuMCUPPNightVisionRed
+        amount: 6
+      - id: AU14GogglesM1A1ClearBallistic
+        amount: 25
+      - id: AU14GogglesM1A1Ballistic
+        amount: 25
+      - id: AU14GogglesM1A1DarkBallistic
+        amount: 25
+      - id: AU14GogglesM1A1LaserBallistic
+        amount: 25
+      - id: AU14GogglesM1A1OrangeBallistic
+        amount: 25
+      - id: AU14GogglesM1A1PolarizedBallistic
+        amount: 25
+      - id: AU14GlassesBiMex
+        amount: 25
+      - id: AU14GlassesBiMexOrange
+        amount: 25
+      - id: RMCGlassesTriMaxBronze
+        amount: 25
+    - name: Patches
+      entries:
+      - id: AU14PatchUPP
+        amount: 80
+      - id: RuMCPatchVDV
+        amount: 80
+      - id: RuMCPatchVDValt
+        amount: 20
+
+- type: entity
+  parent: AU14UPPShipsideUniformVendor
+  id: RuMCVDVShipsideVendor
+  name: VDV shipside uniform vendor
+  description: Uniforms and personal equipment for airborne troops aboard ship.
+  components:
+  - type: CMAutomatedVendor
+    sections:
+    - name: Softcovers
+      entries:
+      - id: RuMCHeadCapVDV
+        amount: 20
+      - id: RuMCHeadBeretVDV
+        amount: 15
+      - id: RuMCHeadBoonieVDV
+        amount: 15
+      - id: RuMCUPPNavalInfantryCapUshanka
+        amount: 40
+    - name: Fatigues
+      entries:
+      - id: RuMCFatiguesVDV
+        amount: 40
+    - name: Footwear
+      entries:
+      - id: RMCBootsSPPBlackFilled
+        amount: 20
+      - id: RMCBootsSPPFilled
+        amount: 40
+    - name: Mask
+      entries:
+      - id: CMMaskCoif
+        amount: 20
+      - id: RMCMaskScarfBlack
+        amount: 20
+      - id: RMCMaskScarfGray
+        amount: 20
+      - id: RMCMaskTornScarfGreen
+        amount: 20
+      - id: RMCMaskTornScarfDesert
+        amount: 20
+      - id: RMCMaskTornScarfSnow
+        amount: 20
+      - id: RMCMaskTornScarfBlack
+        amount: 20
+      - id: RMCMaskSmockBlack
+        amount: 20
+      - id: RMCMaskNeckerchiefGray
+        amount: 20
+    - name: Glasses
+      entries:
+      - id: AU14GlassesBiMex
+        amount: 25
+      - id: AU14GlassesBiMexOrange
+        amount: 25
+      - id: RMCGlassesTriMaxBronze
+        amount: 25
+    - name: Bag
+      entries:
+      - id: RuMCUPPNavalInfantrySatchel
+        amount: 40
+
+- type: entity
+  parent: AU14UPPcommandvendor
+  id: RuMCVDVCommandVendor
+  name: VDV command vendor
+  description: Officer uniforms, insignia and command equipment for UPP airborne troops.
+  components:
+  - type: CMAutomatedVendor
+    sections:
+    - name: Fatigues
+      entries:
+      - id: RuMCFatiguesVDV_officer
+        amount: 2
+      - id: AU14JumpsuitMPUPP
+        amount: 5
+      - id: AU14ServiceFatiguesUPP
+        amount: 3
+    - name: Coats
+      entries:
+      - id: AU14CoatUPP
+        amount: 3
+      - id: AU14CoatUPPSenior
+        amount: 2
+      - id: AU14CoatUPPMP
+        amount: 5
+    - name: Footwear
+      entries:
+      - id: RMCBootsSPPFilled
+        amount: 5
+      - id: CMBootsBrownFilled
+        amount: 5
+    - name: Headgear
+      entries:
+      - id: RuMCHeadKomisarCap
+        amount: 5
+      - id: RuMCHeadBeretVDV
+        amount: 5
+      - id: RuMCUPPNavalInfantryCapUshankaCommander
+        amount: 5
+      - id: CMHeadCapSPPPeaked
+        amount: 5
+      - id: RMCHeadCapSPPPolKomWhite
+        amount: 2
+    - name: Pouches
+      entries:
+      - id: AU14PouchCommandFill
+        amount: 10
+    - name: Equipment
+      takeAll: CMStandard
+      entries:
+      - id: RMCLaserDesignator
+      - id: RMCWhistle
+      - id: RuMCPackFlareRed
+    - name: Spare Equipment
+      entries:
+      - id: ANPRC117GRadioIssued
+        amount: 2
+      - id: ANPRCFillCardIssued
+        amount: 3
+      - id: ANPRCMastAntenna
+        amount: 1
+      - id: RMCExplosiveBreachingCharge
+        amount: 4
+      - id: RMCBinoculars
+        amount: 5
+      - id: RMCLaserDesignator
+        amount: 2
+      - id: RMCFulton20
+        amount: 4
+      - id: RMCWhistle
+        amount: 10
+      - id: RuMCBoxFlareFilled
+        amount: 1
+      - id: RuMCPackFlareRed
+        amount: 6
+      - id: AU14JoeUPP
+        amount: 5
+    - name: Chevrons
+      entries:
+      - id: AU14ChevronUPPNIPrivate
+        amount: 2
+      - id: AU14PortableVendorUPPNIRanks
+        amount: 1

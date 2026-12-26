@@ -1,0 +1,8 @@
+# Same acid resistance as CMWallReinforced, without its metal surface.
+- type: entity
+  abstract: true
+  parent: CMUBaseReinforcedStructure
+  id: CMUBaseStoneTempleWall
+  components:
+  - type: Corrodible
+    minimumAcidStrength: Strong

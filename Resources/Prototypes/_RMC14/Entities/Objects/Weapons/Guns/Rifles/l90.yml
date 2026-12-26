@@ -852,6 +852,8 @@
   id: BulletRifle7x43mmAP
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: Projectile
     damage:
       types:
@@ -876,6 +878,8 @@
   parent: BulletRifle7x43mm
   id: BulletRifle7x43mmHEAP
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: Projectile
     damage:
       types:

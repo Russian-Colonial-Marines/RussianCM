@@ -107,6 +107,7 @@
   id: WallBrick
   name: brick wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/brick.rsi
   - type: Icon
@@ -141,6 +142,7 @@
   id: WallBrass
   name: brass wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/brass.rsi
   - type: Icon
@@ -226,6 +228,7 @@
   id: WallGold
   name: gold wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/gold.rsi
   - type: Icon
@@ -302,6 +305,7 @@
   name: plastitanium wall
   suffix: indestructible
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/plastitanium.rsi
   - type: Icon
@@ -345,6 +349,7 @@
   name: plastitanium wall
   suffix: diagonal, indestructible
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     drawdepth: Walls
     sprite: Structures/Walls/plastitanium-diagonal.rsi
@@ -382,6 +387,7 @@
   id: WallReinforced
   name: reinforced wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/solid.rsi
   - type: Icon
@@ -457,6 +463,7 @@
   id: WallReinforcedDiagonal
   name: reinforced wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     drawdepth: Walls
     sprite: Structures/Walls/reinforced-diagonal.rsi
@@ -481,6 +488,7 @@
   id: WallMarble
   name: marble wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/marble.rsi
   - type: Icon
@@ -506,6 +514,7 @@
   name: marble wall
   suffix: indestructible
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/marble.rsi
   - type: Icon
@@ -532,6 +541,7 @@
   id: WallSilver
   name: silver wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/silver.rsi
   - type: Icon
@@ -564,6 +574,7 @@
   id: WallShuttleDiagonal
   name: shuttle wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     drawdepth: Walls
     sprite: Structures/Walls/shuttle-diagonal.rsi
@@ -615,6 +626,7 @@
   id: WallShuttle
   name: shuttle wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Damageable
     damageModifierSet: PlasteelMod
   - type: Destructible
@@ -670,6 +682,7 @@
   id: WallSolid
   name: solid wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/solid.rsi
   - type: WallReplacementMarker
@@ -704,6 +717,7 @@
   id: WallSolidDiagonal
   name: solid wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     drawdepth: Walls
     sprite: Structures/Walls/solid-diagonal.rsi
@@ -840,6 +854,7 @@
   id: WallUranium
   name: uranium wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/uranium.rsi
   - type: Icon
@@ -949,6 +964,7 @@
   id: WallMining
   name: mining wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/mining.rsi
   - type: Icon
@@ -971,6 +987,7 @@
   id: WallMiningDiagonal
   name: mining wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     drawdepth: Walls
     sprite: Structures/Walls/mining-diagonal.rsi
@@ -1042,6 +1059,7 @@
   id: WallConcrete
   name: concrete wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/concrete.rsi
   - type: Icon

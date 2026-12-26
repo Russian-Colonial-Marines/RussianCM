@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "'hubaruba' from Discord",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "stock_Light"
+    },
+    {
+      "name": "stock_Light-on"
+    },
+    {
+      "name": "stock_Medium"
+    },
+    {
+      "name": "stock_Medium-on"
+    },
+    {
+      "name": "stock_Mini"
+    },
+    {
+      "name": "stock_Mini-on"
+    },
+    {
+      "name": "stock_AK7074"
+    },
+    {
+      "name": "stock_AK7074-on"
+    },
+    {
+      "name": "stock_PKM"
+    },
+    {
+      "name": "stock_PKM-on"
+    },
+    {
+      "name": "stock_PLM"
+    },
+    {
+      "name": "stock_PLM-on"
+    },
+    {
+      "name": "ak_solid_a"
+    },
+    {
+      "name": "akms_stock"
+    },
+    {
+      "name": "akms_stock-on"
+    },
+    {
+      "name": "aks_stock-on"
+    }
+  ]
+}

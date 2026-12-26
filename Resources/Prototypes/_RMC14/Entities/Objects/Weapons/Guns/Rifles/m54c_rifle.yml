@@ -665,6 +665,10 @@
   id: BulletRifle10x24mmAP
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMURicochetProjectile
+    maxAngle: 30
+    chance: 0.35
+    remaining: 3
   - type: Projectile
     damage:
       types:
@@ -677,6 +681,8 @@
   id: RMCBulletRifle10x24mmWP
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: Projectile
     deleteOnCollide: false
     damage:
@@ -706,6 +712,8 @@
   id: RMCBulletRifle10x24mmHEAP
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: Projectile
     damage:
       types:

@@ -1,0 +1,9 @@
+# Applied only during random appearance generation. Saved player profiles are independent.
+- type: entity
+  id: RuMCUPPRandomSkin
+  abstract: true
+  components:
+  - type: RandomHumanoidAppearanceWhitelisted
+    allowedSkinColorsHex: [ "#FFE4CC", "#F8D8BF", "#F5CFAF", "#EDC4A5", "#E6BB99", "#DEB18F" ]
+    alternateSkinColorsHex: [ "#905B37", "#784629", "#63371B", "#512C15" ]
+    alternateSkinChance: 0.001

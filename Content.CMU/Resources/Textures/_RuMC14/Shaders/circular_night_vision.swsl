@@ -1,0 +1,55 @@
+light_mode unshaded;
+uniform sampler2D SCREEN_TEXTURE;
+uniform sampler2D exposure_map;
+uniform highp float dark_noise;
+uniform highp float bloom_threshold;
+uniform highp float bloom_radius;
+uniform highp float bloom_strength;
+uniform highp vec3 nv_color;
+uniform highp float noise_strength;
+uniform highp float vignette_strength;
+uniform highp float aspect;
+uniform bool preserve_channels;
+
+highp float brightTap(highp vec2 uv) {
+    highp vec3 pixel = zTextureSpec(SCREEN_TEXTURE, clamp(uv, vec2(0.0), vec2(1.0))).rgb;
+    return smoothstep(bloom_threshold, 1.0, dot(pixel, vec3(0.299, 0.587, 0.114)));
+}
+
+void fragment() {
+    highp vec4 scene = zTextureSpec(SCREEN_TEXTURE, UV);
+    highp vec2 point = (UV - vec2(0.5)) * vec2(aspect, 1.0);
+    highp float radius = length(point) / min(aspect, 1.0);
+    highp float aperture = 1.0 - vignette_strength * smoothstep(0.31, 0.64, radius);
+
+    highp vec2 packedGain = zTextureSpec(exposure_map, vec2(0.5)).rg;
+    highp float gain = 2.0 * (packedGain.x + packedGain.y / 255.0);
+    if (gain < 0.01) {
+        gain = 1.0;
+    }
+    highp float lum = dot(scene.rgb, vec3(0.299, 0.587, 0.114));
+    highp float dark = 1.0 - smoothstep(0.01, 0.28, lum);
+    highp float halo = 0.0;
+    if (bloom_strength > 0.0 && bloom_radius > 0.0) {
+        highp vec2 d = SCREEN_PIXEL_SIZE.xy * bloom_radius;
+        highp vec2 a = vec2(d.x * 0.46, 0.0);
+        highp vec2 b = vec2(0.0, d.y * 0.46);
+        highp vec2 c = d * 0.7071;
+        highp vec2 e = vec2(c.x, -c.y);
+        halo = 0.17 * (brightTap(UV + a) + brightTap(UV - a) + brightTap(UV + b) + brightTap(UV - b));
+        halo += 0.08 * (brightTap(UV + c) + brightTap(UV - c) + brightTap(UV + e) + brightTap(UV - e));
+        halo *= bloom_strength * (1.0 - smoothstep(0.45, 1.0, lum));
+    }
+    // Independent phosphor grain at 24 Hz, strongest on dim surfaces.
+    highp float seed = dot(UV, vec2(12.9898, 78.233)) + mod(floor(TIME * 24.0), 127.0);
+    highp float grain = (fract(sin(seed) * 43758.5453) - 0.5) * 2.0;
+    // The specialist's red outlines are already in the scene. A monochrome
+    // conversion would recolor them blue along with the rest of the image.
+    highp vec3 signal = scene.rgb;
+    if (!preserve_channels) {
+        signal = vec3(lum * 1.32);
+    }
+    highp float noise = grain * noise_strength * mix(0.32, dark_noise, dark);
+    signal = clamp((signal + halo) * gain + noise, 0.0, 1.0);
+    COLOR = vec4(nv_color * signal * aperture, scene.a);
+}

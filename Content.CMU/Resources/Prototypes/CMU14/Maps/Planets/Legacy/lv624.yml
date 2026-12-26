@@ -20,6 +20,7 @@
     - HAZOPS
     platoonsOpfor:
     - UPP
+    - VDV
     - BEAR
     - VAIPO
     defaultgovfor: USCM

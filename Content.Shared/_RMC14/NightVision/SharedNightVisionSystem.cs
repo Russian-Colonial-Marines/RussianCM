@@ -323,6 +323,7 @@ public abstract partial class SharedNightVisionSystem : EntitySystem
                     item.Comp.PreviousExperimentalMesonFov = nightVision.ExperimentalMesonFov;
                     item.Comp.PreviousBlockScopes = nightVision.BlockScopes;
                     item.Comp.PreviousTint = nightVision.Tint;
+                    item.Comp.PreviousOptics = nightVision.Optics; // CMU14
                     item.Comp.PreviousNoiseStrength = nightVision.NoiseStrength;
                     item.Comp.PreviousVignetteStrength = nightVision.VignetteStrength;
                 }
@@ -348,6 +349,7 @@ public abstract partial class SharedNightVisionSystem : EntitySystem
                 nightVision.ExperimentalMesonFov = item.Comp.ExperimentalMesonFov;
                 nightVision.BlockScopes = item.Comp.BlockScopes;
                 nightVision.Tint = item.Comp.Tint;
+                nightVision.Optics = item.Comp.Optics; // CMU14
                 nightVision.NoiseStrength = item.Comp.NoiseStrength;
                 nightVision.VignetteStrength = item.Comp.VignetteStrength;
                 Dirty(user, nightVision);
@@ -363,6 +365,7 @@ public abstract partial class SharedNightVisionSystem : EntitySystem
                 nightVision.ExperimentalMesonFov = item.Comp.ExperimentalMesonFov;
                 nightVision.BlockScopes = item.Comp.BlockScopes;
                 nightVision.Tint = item.Comp.Tint;
+                nightVision.Optics = item.Comp.Optics; // CMU14
                 nightVision.NoiseStrength = item.Comp.NoiseStrength;
                 nightVision.VignetteStrength = item.Comp.VignetteStrength;
                 Dirty(user, nightVision);
@@ -443,6 +446,7 @@ public abstract partial class SharedNightVisionSystem : EntitySystem
                 nightVision.ExperimentalMesonFov = item.Comp.PreviousExperimentalMesonFov;
                 nightVision.BlockScopes = item.Comp.PreviousBlockScopes;
                 nightVision.Tint = item.Comp.PreviousTint;
+                nightVision.Optics = item.Comp.PreviousOptics; // CMU14
                 nightVision.NoiseStrength = item.Comp.PreviousNoiseStrength;
                 nightVision.VignetteStrength = item.Comp.PreviousVignetteStrength;
                 Dirty(user.Value, nightVision);
@@ -463,6 +467,7 @@ public abstract partial class SharedNightVisionSystem : EntitySystem
         item.Comp.PreviousExperimentalMesonFov = false;
         item.Comp.PreviousBlockScopes = false;
         item.Comp.PreviousTint = null;
+        item.Comp.PreviousOptics = default; // CMU14
         item.Comp.PreviousNoiseStrength = 0.04f;
         item.Comp.PreviousVignetteStrength = 3.168f;
         Dirty(item);

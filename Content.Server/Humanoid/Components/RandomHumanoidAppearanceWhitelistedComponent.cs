@@ -47,6 +47,18 @@ namespace Content.Server.Humanoid.Components
         [DataField]
         public List<string>? AllowedSkinColorsHex;
 
+        /// <summary>Optional second palette, rolled once per generated character.</summary>
+        [DataField]
+        public List<string>? AlternateSkinColorsHex;
+
+        [DataField]
+        public float AlternateSkinChance;
+
+        public List<string>? SkinPalette(float roll) =>
+            AlternateSkinColorsHex is { Count: > 0 } && roll < AlternateSkinChance
+                ? AlternateSkinColorsHex
+                : AllowedSkinColorsHex;
+
         [DataField]
         public int? Age;
         // CMU14 end

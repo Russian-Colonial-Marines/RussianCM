@@ -4,6 +4,8 @@
   name: 86mm M369 APFSDS cannon shell
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: TankCookOffProjectile # CMU14
     criticalChance: 0.2
     hullFraction: 0.4

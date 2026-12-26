@@ -57,7 +57,7 @@
     base: rwall
 
 - type: entity
-  parent: CMBaseWallInvincible
+  parent: CMUBaseMaterialWallInvincible # CMU14
   id: RMCWallBoneResin
   name: skeletal resin
   description: A wall made of molted old resin. This place is more alive than you are.

@@ -356,6 +356,8 @@
   parent: BulletRifle10x24mm
   id: BulletRifle556x45mmHEAP
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: Projectile
     damage:
       types:

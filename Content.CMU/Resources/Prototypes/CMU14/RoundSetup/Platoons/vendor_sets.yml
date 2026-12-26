@@ -65,6 +65,7 @@
     MessDrink: CMUNutriCoDrinkSPP
     MessFood: CMUNutriCoVendorSPP
     Rifleman: AU14UPPequipmentvendor
+    combattech: AU14ComtechGearVendorUPP
     Clothing: AU14UPPclothingapparelvendor
     ShipsideUniform: AU14UPPShipsideUniformVendor
     Weapons: AU14UPPWeaponsVendor
@@ -88,6 +89,7 @@
     MessDrink: CMUNutriCoDrinkSPP
     MessFood: CMUNutriCoVendorSPP
     Rifleman: RuMCBEARequipmentvendor
+    combattech: RuMCBEARComtechGearVendor
     Clothing: RuMCBEARclothingapparelvendor
     ShipsideUniform: RuMCBEARShipsideUniformVendor
     Weapons: RuMCBEARWeaponsVendor
@@ -97,7 +99,7 @@
     Dcc: RuMCBEARaircrewvendor
     OperationsOfficer: RuMCBEARcommandvendor
     SectionSergeant: RuMCBEARSectionLeaderVendor
-    SquadSergeant: AU14UPPSquadLeaderVendor
+    SquadSergeant: RuMCBEARSquadLeaderVendor
     Pilot: RuMCBEARAirCrewWeaponsVendor
     MilitaryPolice: RuMCBEARMilitaryPolicemanVendor
     ReqVend: RuMCBEARRequisitionVendor

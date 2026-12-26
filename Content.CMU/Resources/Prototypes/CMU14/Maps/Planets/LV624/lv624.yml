@@ -20,6 +20,8 @@
     - ProdigySF
     platoonsOpfor:
     - UPP
+    - VDV
+    - BEAR
     - VAIPO
     defaultgovfor: USCM
     defaultopfor: UPP

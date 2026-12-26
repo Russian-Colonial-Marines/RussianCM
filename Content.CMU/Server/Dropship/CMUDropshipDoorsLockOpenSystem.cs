@@ -45,6 +45,14 @@ public sealed class CMUDropshipDoorsLockOpenSystem : EntitySystem
             return;
 
         ent.Comp.LastUsed = now;
+        OpenDoors(grid, false);
+    }
+
+    internal static bool IsFlyByExit(DockingComponent dock, DoorComponent door) =>
+        dock.BoltOnFTL && door.Location is DoorLocation.Aft or DoorLocation.Port or DoorLocation.Starboard;
+
+    internal void OpenDoors(EntityUid grid, bool exitsOnly)
+    {
 
         TryComp(grid, out MohawkMechanismsComponent? mechanisms);
         _doors.Clear();
@@ -52,9 +60,10 @@ public sealed class CMUDropshipDoorsLockOpenSystem : EntitySystem
         var children = Transform(grid).ChildEnumerator;
         while (children.MoveNext(out var child))
         {
-            if (HasComp<DockingComponent>(child) &&
+            if (TryComp<DockingComponent>(child, out var dock) &&
                 TryComp(child, out DoorBoltComponent? bolt) &&
-                TryComp(child, out DoorComponent? door))
+                TryComp(child, out DoorComponent? door) &&
+                (!exitsOnly || IsFlyByExit(dock, door)))
             {
                 _doors.Add((child, door));
                 _bolts.Add(bolt);

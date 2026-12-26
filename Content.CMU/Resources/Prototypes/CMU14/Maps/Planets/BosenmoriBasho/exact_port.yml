@@ -824,6 +824,7 @@
   name: "floodgate"
   parent: RMCBaseWallInvincibleNoIcon
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: CMU14/Bosenmori/Exact/3bfcbd736a4834cdc50d.rsi
     state: "source"

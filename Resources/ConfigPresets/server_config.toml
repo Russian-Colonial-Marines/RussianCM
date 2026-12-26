@@ -28,7 +28,7 @@ desc = "Just another server, don't mind me!"
 # The maximum number of players that can connect to the server. (Exluding admins)
 soft_max_players = 30
 # Controls the lobby timer in seconds.
-lobbyduration = 150
+lobbyduration = 10
 # Should roles be restricted based on time?
 role_timers = true
 # Check connecting player ip against the IPIntel API (aka stop VPN/Proxy connections). Useful for hosts.
@@ -71,7 +71,7 @@ enabled = true
 # Should the emergency shuttle be allowed to launch early by command staff?
 emergency_early_launch_allowed = false
 # Time in minutes after round start to auto-call the emergency shuttle. Set to zero to disable.
-auto_call_time = 90
+auto_call_time = 5
 
 [console]
 # If this is true, people connecting from this computer will automatically be elevated to full admin privileges.

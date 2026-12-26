@@ -433,6 +433,8 @@
   name: bullet (12.7x55mm AP)
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: Sprite
     sprite: _RMC14/Objects/Weapons/Guns/Ammunition/Projectiles/bullet_projectiles.rsi
     layers:

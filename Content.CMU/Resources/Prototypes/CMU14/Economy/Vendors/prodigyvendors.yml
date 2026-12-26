@@ -108,6 +108,8 @@
       #   amount: 10
     - name: Backpack
       entries:
+      - id: RMCParachute
+        amount: 40
       - id: CMUProdigySatchel
         amount: 40
       - id: CMUProdigyBackpack

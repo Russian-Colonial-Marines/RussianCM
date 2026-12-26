@@ -1,6 +1,7 @@
 using Content.Server.Ghost.Roles.Raffles;
 using Content.Server.Mind.Commands;
 using Content.Shared.Roles;
+using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server.Ghost.Roles.Components;
@@ -9,6 +10,10 @@ namespace Content.Server.Ghost.Roles.Components;
 [Access(typeof(GhostRoleSystem))]
 public sealed partial class GhostRoleComponent : Component
 {
+    /// <summary>Played privately after a successful takeover.</summary>
+    [DataField]
+    public SoundSpecifier? JoinSound;
+
     [DataField("name")] private string _roleName = "Unknown";
 
     [DataField("description")] private string _roleDescription = "Unknown";

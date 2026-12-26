@@ -154,9 +154,15 @@ public sealed class CmuOrbitSelectionTest : GameTest
                 Assert.That(orbit.Opfor.ShipId, Is.EqualTo("USSBushRedux"));
             });
 
-            // BEAR is a real platoon with showInVote=false. The previous visible
-            // platoon, its ship and even the spawn route must disappear together.
             await CheckChange(() => console.ExecuteCommand("setopfor BEAR"), orbit =>
+            {
+                Assert.That(orbit.Opfor.PlatoonId, Is.EqualTo("BEAR"));
+                Assert.That(orbit.Opfor.PlatoonName, Is.Not.Null.And.Not.Empty);
+                Assert.That(Field(opUnit), Is.EqualTo(orbit.Opfor.PlatoonName));
+            });
+
+            // A hidden platoon must clear both the visible unit and the previous ship.
+            await CheckChange(() => console.ExecuteCommand("setopfor ProdigySF"), orbit =>
             {
                 Assert.That(orbit.Opfor, Is.EqualTo(new LobbyOrbitSide()));
                 Assert.That(Field(opShip), Is.EqualTo(none));

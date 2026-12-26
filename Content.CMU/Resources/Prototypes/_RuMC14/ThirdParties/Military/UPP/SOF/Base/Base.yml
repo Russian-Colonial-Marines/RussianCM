@@ -1,5 +1,5 @@
 - type: entity
-  parent: CMMobHuman
+  parent: [ CMMobHuman, RuMCUPPRandomSkin ]
   id: RuMCBaseMobSpeciesOrganicUPPSOF
   suffix: RuMC, SOF
   abstract: true

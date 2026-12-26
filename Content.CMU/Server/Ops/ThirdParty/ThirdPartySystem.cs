@@ -12,6 +12,8 @@ using Content.Server.CMU14.Round;
 using Content.Server.CMU14.Threats;
 using Content.Server.CMU14.VendorMarker;
 using Content.Server.GameTicking;
+using Content.Server.Ghost.Roles;
+using Content.Server.Ghost.Roles.Components;
 using Content.Server.GameTicking.Presets;
 using Content.Server.CMU14.Roles; // CMU14
 using Content.Server.Preferences.Managers;
@@ -780,8 +782,8 @@ public sealed partial class ThirdPartySystem : EntitySystem
                         reusableUnsafeLeaderMarkers, spawnedLeaders, parachuteMode, useDropship, "leader",
                         !roundStart, ref lastUsedMarker))
                     _sawmill.Warning($"[ThirdPartySystem] Failed to spawn leader {protoId}");
-                else if (party.AllowSavedCharacters)
-                    EnsureComp<CMUCallInCharacterComponent>(spawnedLeaders[^1]);
+                else
+                    ConfigurePartyRole(spawnedLeaders[^1], party, roundStart);
 
                 yield return ForceDeploymentStep.Spawned;
             }
@@ -820,8 +822,8 @@ public sealed partial class ThirdPartySystem : EntitySystem
                         reusableUnsafeGruntMarkers, spawnedGrunts, parachuteMode, useDropship, "grunt",
                         !roundStart, ref lastUsedMarker))
                     _sawmill.Warning($"[ThirdPartySystem] Failed to spawn grunt {protoId}");
-                else if (party.AllowSavedCharacters)
-                    EnsureComp<CMUCallInCharacterComponent>(spawnedGrunts[^1]);
+                else
+                    ConfigurePartyRole(spawnedGrunts[^1], party, roundStart);
 
                 yield return ForceDeploymentStep.Spawned;
             }
@@ -1273,6 +1275,16 @@ public sealed partial class ThirdPartySystem : EntitySystem
             return null;
 
         return govfor ? "govfor" : "opfor";
+    }
+
+    // Set the party's sound before yielding, since a role can be claimed during deployment.
+    internal void ConfigurePartyRole(EntityUid member, ThirdPartyPrototype party, bool roundStart)
+    {
+        if (!roundStart && party.AllowSavedCharacters)
+            EnsureComp<CMUCallInCharacterComponent>(member);
+
+        if (party.JoinSound is { } sound && TryComp<GhostRoleComponent>(member, out var role))
+            GhostRoleSystem.SetJoinSound(role, sound);
     }
 
     private bool TrySpawnAtMarker(string protoId,

@@ -65,6 +65,8 @@
   id: AU14BulletRifleMAR40AP
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: Projectile
     damage:
       types:

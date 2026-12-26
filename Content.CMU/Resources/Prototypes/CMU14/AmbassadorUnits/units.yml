@@ -88,7 +88,7 @@
     - FactionUPPSOF
 
 - type: entity
-  parent: CMUBaseMobSpeciesFreelancers
+  parent: [ CMUBaseMobSpeciesFreelancers, RuMCUPPRandomSkin ]
   id: RUMCJobUPPMercLeader
   name: Nameless mercenary
   suffix: RUMC, UPP
@@ -172,7 +172,7 @@
     - FactionUPPSOF
 
 - type: entity
-  parent: CMUBaseMobSpeciesFreelancers
+  parent: [ CMUBaseMobSpeciesFreelancers, RuMCUPPRandomSkin ]
   id: RUMCJobUPPMerc
   name: Nameless mercenary
   suffix: RUMC, UPP
@@ -756,7 +756,7 @@
     - FactionUPPSOF
 
 - type: entity
-  parent: CMUBaseMobSpeciesFreelancers
+  parent: [ CMUBaseMobSpeciesFreelancers, RuMCUPPRandomSkin ]
   id: RUMCJobUPPMedic
   name: Medic
   suffix: RUMC, UPP
@@ -854,7 +854,7 @@
     - FactionUPPSOF
 
 - type: entity
-  parent: CMUBaseMobSpeciesFreelancers
+  parent: [ CMUBaseMobSpeciesFreelancers, RuMCUPPRandomSkin ]
   id: RUMCJobUPPEngineer
   name: Engineer
   suffix: RUMC, UPP

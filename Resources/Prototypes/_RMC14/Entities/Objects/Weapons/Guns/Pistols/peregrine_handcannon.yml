@@ -318,6 +318,8 @@
   id: RMCBulletPistolHandcannonHIAP
   name: bullet (High Impact Armor Piercing .50)
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: CMArmorPiercing
     amount: 50
 

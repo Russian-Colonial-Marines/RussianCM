@@ -1,0 +1,34 @@
+light_mode unshaded;
+uniform sampler2D SCREEN_TEXTURE;
+uniform sampler2D previous_gain;
+uniform highp vec2 limits;
+uniform highp vec2 response;
+
+void fragment() {
+    // One output pixel. Weight the centre and ignore the dark corners of the lens.
+    highp float total = 0.0;
+    highp float weights = 0.0;
+    highp float highlights = 0.0;
+    for (int j = 0; j < 13; j++) {
+        for (int i = 0; i < 17; i++) {
+            highp vec2 p = (vec2(float(i), float(j)) - vec2(8.0, 6.0)) / vec2(20.0, 15.0);
+            highp float w = max(0.0, 1.0 - 4.0 * dot(p, p));
+            highp vec3 rgb = zTextureSpec(SCREEN_TEXTURE, vec2(0.5) + p).rgb;
+            highp float lum = dot(rgb, vec3(0.299, 0.587, 0.114));
+            total += lum * w;
+            highlights += smoothstep(0.48, 0.95, lum) * w;
+            weights += w;
+        }
+    }
+    highp float light = (total + 1.6 * highlights) / weights;
+    highp float target = mix(limits.y, limits.x, smoothstep(0.04, 0.36, light));
+    // Pack the gain into two channels to avoid quantisation stalls on slow recovery.
+    highp vec2 old = zTextureSpec(previous_gain, vec2(0.5)).rg;
+    highp float prev = 2.0 * (old.x + old.y / 255.0);
+    if (prev < 0.01) {
+        prev = 1.0;
+    }
+    highp float rate = prev > target ? response.x : response.y;
+    highp float value = mix(prev, target, rate) * 127.5;
+    COLOR = vec4(floor(value) / 255.0, fract(value), 0.0, 1.0);
+}

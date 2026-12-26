@@ -105,6 +105,10 @@ public sealed partial class ItemSlotsSystem
         if (!CanInsert(uid, slot, item, user))
             return false;
 
+        // CMU14: verb insertion must also wait for belt loading.
+        if (user is { } loader && CMUBeginBeltReload(uid, slot, item, loader))
+            return false;
+
         return Insert(uid, slot, item, user, excludeUserAudio: excludeUserAudio);
     }
 
@@ -127,6 +131,9 @@ public sealed partial class ItemSlotsSystem
             return false;
 
         if (!CanInsert(uid, slot, held.Value, user))
+            return false;
+
+        if (CMUBeginBeltReload(uid, slot, held.Value, user.Owner)) // CMU14
             return false;
 
         if (!_handsSystem.TryDrop(user, user.Comp.ActiveHandId!))

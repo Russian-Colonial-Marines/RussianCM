@@ -1,5 +1,6 @@
 using Content.Shared.CMU14.Allegiance;
 using Content.Shared._RMC14.EntityPreset;
+using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.Array;
 using Robust.Shared.Utility;
@@ -25,6 +26,10 @@ public sealed partial class ThirdPartyPrototype : IPrototype, IInheritingPrototy
     public string? DisplayName => _displayName != null && Loc.TryGetString(_displayName, out var localized)
         ? localized
         : _displayName;
+
+    /// <summary>Private intro for a successful ghost takeover, including roles shared by several parties.</summary>
+    [DataField]
+    public SoundSpecifier? JoinSound { get; private set; }
 
     [DataField("blacklistedThreats")]
     public List<string> BlacklistedThreats { get; private set; } = new();

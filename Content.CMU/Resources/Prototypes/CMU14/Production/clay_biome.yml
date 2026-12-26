@@ -1,5 +1,5 @@
 - type: entity
-  parent: mineablesolarisrocksteel
+  parent: CMUBaseMineableWall
   id: RUMCClayWall
   name: clay wall
   description: A wall of rough rock veined with soft, workable clay.
@@ -10,6 +10,7 @@
     sprite: Structures/Walls/stone-dirt.rsi
     state: full
   - type: OreVein
+    oreChance: 1.0
     currentOre: RUMCOreClay
   - type: PreferredTool
     whitelist:

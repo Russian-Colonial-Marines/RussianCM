@@ -100,6 +100,8 @@
         amount: 40
     - name: Backpack
       entries:
+      - id: RMCParachute
+        amount: 40
       - id: RuMCUPPNavalInfantrySatchel
         amount: 80
       - id: RuMCUPPNavalInfantryBackpack
@@ -190,6 +192,8 @@
         amount: 20
     - name: Glasses & Goggles
       entries:
+      - id: RuMCUPPNightVisionRed
+        amount: 6
       - id: AU14GogglesM1A1ClearBallistic
         amount: 25
       - id: AU14GogglesM1A1Ballistic
@@ -1137,6 +1141,11 @@
         givePrefix: au14-job-prefix-specialist-pyro
         isAppendSquadRoleName: false
         isAppendPrefix: true
+
+    - name: rumc-upp-specialist-optics
+      entries:
+      - id: RuMCUPPNightVisionBlue
+        amount: 2
 
 # AirCrew Weapons
 - type: entity

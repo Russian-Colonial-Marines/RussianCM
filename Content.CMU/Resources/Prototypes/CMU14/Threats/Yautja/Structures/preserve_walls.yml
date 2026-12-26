@@ -21,7 +21,7 @@
     base: stone
 
 - type: entity
-  parent: CMBaseWallInvincible
+  parent: CMUBaseMaterialWallInvincible # CMU14
   id: CMUYautjaPreserveSandstoneTemple
   name: sandstone temple wall
   description: A heavy wall of sandstone.

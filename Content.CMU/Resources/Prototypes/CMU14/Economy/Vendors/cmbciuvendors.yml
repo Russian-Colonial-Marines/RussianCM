@@ -66,6 +66,8 @@
         amount: 30
     - name: Backpack
       entries:
+      - id: RMCParachute
+        amount: 40
       - id: RMCSatchelTSEPA
         amount: 40
       - id: AU14BackpackMarineBlack

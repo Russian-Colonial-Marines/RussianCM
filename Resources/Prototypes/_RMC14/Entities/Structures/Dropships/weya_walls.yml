@@ -1,7 +1,7 @@
 - type: entity
   abstract: true
-  parent: CMBaseWallInvincible
-  id: RMCBaseWeyaWall
+  parent: CMUBaseMaterialWallInvincible # CMU14
+  id: CMUBaseWeyaExterior # CMU14: shared construction, independent of surface material
   name: We-Yu-LWI Runner HR-150
   components:
   - type: Corrodible
@@ -10,6 +10,14 @@
     sprite: _RMC14/Structures/Dropships/weya.rsi
   - type: Icon
     sprite: _RMC14/Structures/Dropships/weya.rsi
+
+# CMU14
+- type: entity
+  abstract: true
+  parent: CMUBaseWeyaExterior
+  id: RMCBaseWeyaWall
+  components:
+  - type: CMURicochetSurface # CMU14
 
 # Tail
 
@@ -522,7 +530,7 @@
 # Window
 
 - type: entity
-  parent: RMCBaseWeyaWall
+  parent: CMUBaseWeyaExterior # CMU14
   id: RMCWeyaWindow96
   name: window
   components:
@@ -534,7 +542,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseWeyaWall
+  parent: CMUBaseWeyaExterior # CMU14
   id: RMCWeyaWindow97
   name: window
   components:
@@ -546,7 +554,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseWeyaWall
+  parent: CMUBaseWeyaExterior # CMU14
   id: RMCWeyaWindow98
   name: window
   components:
@@ -558,7 +566,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseWeyaWall
+  parent: CMUBaseWeyaExterior # CMU14
   id: RMCWeyaWindow103
   name: window
   components:
@@ -570,7 +578,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseWeyaWall
+  parent: CMUBaseWeyaExterior # CMU14
   id: RMCWeyaWindow106
   name: window
   components:
@@ -582,7 +590,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseWeyaWall
+  parent: CMUBaseWeyaExterior # CMU14
   id: RMCWeyaWindow107
   name: window
   components:
@@ -594,7 +602,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseWeyaWall
+  parent: CMUBaseWeyaExterior # CMU14
   id: RMCWeyaWindow108
   name: window
   components:
@@ -606,7 +614,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseWeyaWall
+  parent: CMUBaseWeyaExterior # CMU14
   id: RMCWeyaWindow109
   name: window
   components:
@@ -618,7 +626,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseWeyaWall
+  parent: CMUBaseWeyaExterior # CMU14
   id: RMCWeyaWindow110
   name: window
   components:
@@ -630,7 +638,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseWeyaWall
+  parent: CMUBaseWeyaExterior # CMU14
   id: RMCWeyaWindow111
   name: window
   components:
@@ -642,7 +650,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseWeyaWall
+  parent: CMUBaseWeyaExterior # CMU14
   id: RMCWeyaWindow112
   name: window
   components:
@@ -654,7 +662,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseWeyaWall
+  parent: CMUBaseWeyaExterior # CMU14
   id: RMCWeyaWindow113
   name: window
   components:

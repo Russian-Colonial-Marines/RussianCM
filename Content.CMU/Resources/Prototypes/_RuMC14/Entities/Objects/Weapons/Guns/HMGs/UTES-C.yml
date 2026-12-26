@@ -115,6 +115,8 @@
   name: Box of UTES-C ammunition (12.7x108 mm steel-core cartridges)
   description: Box of 110 12.7x108 mm armor-piercing cartridges for the UTES-C heavy machine gun.
   components:
+  - type: CMUBeltReload # CMU14
+    delay: 3
   - type: Tag
     tags:
     - RuMCMagazineUTES-C
@@ -190,6 +192,8 @@
   name: bullet (12.7x108mm)
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: Sprite
     sprite: _RMC14/Objects/Weapons/Guns/Ammunition/Projectiles/bullet_projectiles.rsi
     layers:

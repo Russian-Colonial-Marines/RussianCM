@@ -17,6 +17,7 @@ public sealed partial class NightVisionFilterOverlay : Overlay
     [Dependency] private IConfigurationManager _config = default!;
 
     private static readonly ProtoId<ShaderPrototype> ShaderId = "RMCNightVision";
+    private static readonly ProtoId<ShaderPrototype> CircularShaderId = "RuMCCircularNightVision"; // CMU14
 
     private readonly ShaderInstance _shader;
 
@@ -40,17 +41,29 @@ public sealed partial class NightVisionFilterOverlay : Overlay
         var handle = args.WorldHandle;
         if (nightVision.Green && ScreenTexture != null)
         {
-            _shader.SetParameter("SCREEN_TEXTURE", ScreenTexture);
+            // CMU14: use the actual viewport aspect for circular optics.
+            var shader = _shader;
+            if (nightVision.Optics is CMUNightVisionOptics.Circular or CMUNightVisionOptics.LifeOutline)
+            {
+                shader = _circular ??= _prototypes.Index(CircularShaderId).InstanceUnique();
+                ApplyOptics(handle, shader, ScreenTexture);
+                shader.SetParameter("preserve_channels", nightVision.Optics == CMUNightVisionOptics.LifeOutline);
+                var size = args.Viewport.Size;
+                shader.SetParameter("aspect", (float) size.X / Math.Max(1, size.Y));
+            }
+            shader.SetParameter("SCREEN_TEXTURE", ScreenTexture);
 
             var colorVal = _config.GetCVar(RMCCVars.RMCNightVisionColor);
             var color = nightVision.Tint ?? ((NightVisionColor) colorVal).ToColor();
-            _shader.SetParameter("nv_color", new Vector3(color.R, color.G, color.B));
-            _shader.SetParameter("noise_strength", nightVision.NoiseStrength);
-            _shader.SetParameter("vignette_strength", nightVision.VignetteStrength);
+            shader.SetParameter("nv_color", new Vector3(color.R, color.G, color.B));
+            shader.SetParameter("noise_strength", nightVision.NoiseStrength);
+            shader.SetParameter("vignette_strength", nightVision.VignetteStrength);
 
-            handle.UseShader(_shader);
+            handle.UseShader(shader);
             handle.DrawRect(args.WorldBounds, Color.White);
             handle.UseShader(null);
         }
     }
+
+    private ShaderInstance? _circular; // CMU14
 }

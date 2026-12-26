@@ -17,6 +17,8 @@
   name: bullet (10x20 AP)
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: Projectile
     damage:
       types:

@@ -1,0 +1,17 @@
+- type: entity
+  parent: RuMCUPPNavalInfantryBackpackBig
+  id: RuMCVDVParachute
+  name: VDV guided parachute backpack
+  description: Wear it on your back. Use the context menu to save planetary coordinates, then exit through an open door during a flyby.
+  components:
+  - type: Sprite
+    sprite: _RuMC14/Clothing/VDV/backpack/parachute.rsi
+  - type: Clothing
+    sprite: _RuMC14/Clothing/VDV/backpack/parachute.rsi
+  - type: GrantParaDroppable
+  - type: RuMCVDVParachute
+    scatter: 10
+  - type: UserInterface
+    interfaces:
+      enum.RuMCVDVParachuteUi.Key:
+        type: RuMCVDVParachuteBui

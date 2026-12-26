@@ -306,6 +306,8 @@
   id: RMCBulletRifle545x39mmAP
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: Projectile
     damage:
       types:
@@ -318,6 +320,8 @@
   id: RMCBulletRifle545x39mmHEAP
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: Projectile
     damage:
       types:

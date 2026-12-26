@@ -2,15 +2,19 @@
 - type: partySpawn
   id: HephaestusSpawn
   leadersToSpawn:
-    RuMCJobUPPLiquidatorComander: 1
+    RuMCJobUPPNorcommChief: 1
   gruntsToSpawn:
-    RuMCJobUPPLiquidatorBurner: 3
-    RuMCJobUPPLiquidatorMedic: 1
+    RuMCJobUPPNorcommSpec: 1
+    RuMCJobUPPNorcommTech: 3
+    RuMCJobUPPNorcommMedic: 2
+    RuMCJobUPPNorcommParamedic: 1
   scalewithpop: false
   spawnTogether: true
 
 - type: thirdParty
   id: Hephaestus
+  joinSound:
+    path: /Audio/_RuMC14/Music/UPP/hephaestus.ogg
   announceAsSurvivors: true
   partyspawn: HephaestusSpawn
   whitelistedGamemodes:
@@ -19,25 +23,27 @@
     - colonyfall
   entrymethod: shuttle
   dropshippath: /Maps/CMU14/Dropships/rmc_ert_spp_shuttle.yml
-  weight: 20
+  weight: 0
   minplayers: 0
   maxplayers: 400
-  ghostsNeeded: 0
+  ghostsNeeded: 8
   roundstart: false
 
 #Norcomm Medical Team "Hippocrates"
 - type: partySpawn
   id: HippocratesSpawn
   leadersToSpawn:
-    RuMCJobUPPLiquidatorComander: 1
+    RuMCJobUPPNorcommDoctor: 1
   gruntsToSpawn:
-    RuMCJobUPPLiquidatorBurner: 3
-    RuMCJobUPPLiquidatorMedic: 1
+    RuMCJobUPPNorcommMedic: 3
+    RuMCJobUPPNorcommParamedic: 1
   scalewithpop: false
   spawnTogether: true
 
 - type: thirdParty
   id: Hippocrates
+  joinSound:
+    path: /Audio/_RuMC14/Music/UPP/hippocrates.ogg
   announceAsSurvivors: true
   partyspawn: HippocratesSpawn
   whitelistedGamemodes:
@@ -46,25 +52,27 @@
     - colonyfall
   entrymethod: shuttle
   dropshippath: /Maps/CMU14/Dropships/rmc_ert_spp_shuttle.yml
-  weight: 20
+  weight: 0
   minplayers: 0
   maxplayers: 400
-  ghostsNeeded: 0
+  ghostsNeeded: 5
   roundstart: false
 
 #Norcomm Security Brigade "Hoplite"
 - type: partySpawn
   id: HopliteSpawn
   leadersToSpawn:
-    RuMCJobUPPLiquidatorComander: 1
+    RuMCJobUPPNorcommChief: 1
   gruntsToSpawn:
-    RuMCJobUPPLiquidatorBurner: 3
-    RuMCJobUPPLiquidatorMedic: 1
+    RuMCJobUPPNorcommSpec: 1
+    RuMCJobUPPNorcommTech: 3
   scalewithpop: false
   spawnTogether: true
 
 - type: thirdParty
   id: Hoplite
+  joinSound:
+    path: /Audio/_RuMC14/Music/UPP/hoplite.ogg
   announceAsSurvivors: true
   partyspawn: HopliteSpawn
   whitelistedGamemodes:
@@ -73,8 +81,8 @@
     - colonyfall
   entrymethod: shuttle
   dropshippath: /Maps/CMU14/Dropships/rmc_ert_spp_shuttle.yml
-  weight: 20
+  weight: 0
   minplayers: 0
   maxplayers: 400
-  ghostsNeeded: 0
+  ghostsNeeded: 5
   roundstart: false

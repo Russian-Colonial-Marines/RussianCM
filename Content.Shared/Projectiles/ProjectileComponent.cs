@@ -28,6 +28,9 @@ public sealed partial class ProjectileComponent : Component
     [DataField]
     public EntityUid? Shooter;
 
+    // RuMC14: switching movement modes after firing must not change shield clearance.
+    public bool RuMCFiredWalking;
+
     /// <summary>
     ///     Weapon used to shoot.
     /// </summary>

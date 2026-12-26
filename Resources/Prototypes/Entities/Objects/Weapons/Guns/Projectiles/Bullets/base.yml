@@ -100,6 +100,8 @@
   categories: [ HideSpawnMenu ]
   name: base bullet AP
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
     layers:

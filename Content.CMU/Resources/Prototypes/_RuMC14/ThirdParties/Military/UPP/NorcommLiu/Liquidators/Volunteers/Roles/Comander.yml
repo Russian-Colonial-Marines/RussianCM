@@ -2,7 +2,7 @@
   parent: CMJobBase
   id: RuMCUPPLiquidatorComander
   roundSide: ThirdParty
-  roundForce: UPP
+  roundForce: UPP_spetsnaz
   roundRole: RuMCUPPLiquidatorComander
   roundComponents:
   - type: TacticalMapIcon
@@ -97,7 +97,7 @@
   hidden: false
 
 - type: entity
-  parent: RuMCBaseMobSpeciesOrganicUPPBEAR
+  parent: RuMCBaseMobSpeciesOrganicUPPNorcommLiu
   id: RuMCJobUPPLiquidatorComander
   name: Liquidator Comander
   components:

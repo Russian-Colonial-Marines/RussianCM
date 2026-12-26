@@ -19,6 +19,8 @@
     - ProdigySF
     platoonsOpfor:
     - UPP
+    - VDV
+    - BEAR
     - VAIPO
     defaultgovfor: LACN
     defaultopfor: UPP

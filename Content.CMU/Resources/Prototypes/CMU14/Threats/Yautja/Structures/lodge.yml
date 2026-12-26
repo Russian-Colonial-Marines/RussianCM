@@ -145,7 +145,7 @@
 
 - type: entity
   abstract: true
-  parent: CMWallReinforced
+  parent: CMUBaseStoneTempleWall # CMU14
   id: CMUYautjaTempleWallBase
   name: sandstone temple wall
   description: A heavy wall of sandstone.

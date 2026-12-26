@@ -1,6 +1,6 @@
 ﻿
 - type: entity
-  parent: CMBaseWallInvincible
+  parent: CMUBaseMaterialWallInvincible # CMU14
   id: RCMWallShivaIce
   name: black ice slabs
   description: Slabs on slabs of dirty black ice crusted over ancient rock formations. The permafrost fluctuates between 20in and 12in during the summer months.
@@ -43,7 +43,7 @@
     base: shiva_fab_r
 
 - type: entity
-  parent: CMWallMetal
+  parent: CMUBaseConstructedWall # CMU14
   id: RCMWallShivaFab
   name: prefabricated structure wall
   description: This structure is made of metal support rods and robust poly-kevlon plastics. A derivative of the stuff used in UN ballistics vests, USCMC and UPP uniforms. These walls are pulled taut and have been reinforced into a more permanent structure.

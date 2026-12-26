@@ -163,7 +163,7 @@
     sprite: _RMC14/Structures/prefab_tileset.rsi
 
 - type: entity
-  parent: CMBaseWallInvincible
+  parent: CMUBaseMaterialWallInvincible # CMU14
   id: RMCWallPrefabOrange
   name: prefabricated structure
   description: This structure is made of metal support rods and robust poly-kevlon plastics. A derivative of the stuff used in UN ballistics vests, USCMC and UPP uniforms. The loose walls roll with each gust of wind.

@@ -21,6 +21,7 @@
     - CMBCIU
     platoonsOpfor:
     - UPP
+    - VDV
     - BEAR
     - VAIPO
     defaultgovfor: USCM

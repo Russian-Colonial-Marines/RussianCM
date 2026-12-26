@@ -1,5 +1,5 @@
 - type: entity
-  parent: CMWallReinforced
+  parent: CMUBaseStoneTempleWall # CMU14
   id: RMCWallSandstone
   name: sandstone wall
   description: A wall with sandstone plating.
@@ -81,6 +81,7 @@
   name: uranium wall
   description: A wall with uranium plating. This is probably a bad idea.
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     color: '#1b4506'
 
@@ -90,6 +91,7 @@
   name: broken uranium wall
   description: A uranium plated wall that's leaking something. Just looking at it makes you dizzy.
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     color: '#660202'
 
@@ -99,6 +101,7 @@
   name: gold wall
   description:  A wall with gold plating. Swag!
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: _RMC14/Structures/Walls/gold.rsi
     state: gold0

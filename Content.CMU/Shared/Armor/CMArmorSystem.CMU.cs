@@ -6,6 +6,12 @@ namespace Content.Shared._RMC14.Armor;
 
 public sealed partial class CMArmorSystem
 {
+    public void HalveRicochetPiercing(EntityUid projectile)
+    {
+        if (TryComp<CMArmorPiercingComponent>(projectile, out var piercing))
+            SetArmorPiercing((projectile, piercing), piercing.Amount / 2);
+    }
+
     // same zone check the armor gathering uses, so CMU can tell which worn pieces counted for a hit
     public bool AppliesTo(CMArmorComponent armor, BodyPartType? targetPart, TargetBodyZone? targetZone)
     {

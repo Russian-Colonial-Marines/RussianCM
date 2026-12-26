@@ -171,31 +171,16 @@ public sealed partial class CMArmorSystem : EntitySystem
         }
         else
         {
-            args.Melee += armored.Comp.Melee;
-            args.Bullet += armored.Comp.Bullet;
+            var physical = PhysicalArmor(armored, args.TargetPart, args.TargetZone);
+            args.Melee += physical.Melee;
+            args.Bullet += physical.Bullet;
             args.Bio += armored.Comp.Bio;
         }
     }
 
     private void OnGetArmorRelayed(Entity<CMArmorComponent> armored, ref InventoryRelayedEvent<CMGetArmorEvent> args)
     {
-        if (!ShouldApplyArmor(armored.Comp, args.Args.TargetPart, args.Args.TargetZone))
-            return;
-
-        args.Args.ExplosionArmor += armored.Comp.ExplosionArmor;
-        args.Args.FrontalArmor += armored.Comp.FrontalArmor;
-        args.Args.SideArmor += armored.Comp.SideArmor;
-
-        if (HasComp<XenoComponent>(armored))
-        {
-            args.Args.XenoArmor += armored.Comp.XenoArmor;
-        }
-        else
-        {
-            args.Args.Melee += armored.Comp.Melee;
-            args.Args.Bullet += armored.Comp.Bullet;
-            args.Args.Bio += armored.Comp.Bio;
-        }
+        OnGetArmor(armored, ref args.Args);
     }
 
     private void OnGetExplosionResistanceRelayed(Entity<CMArmorComponent> ent, ref InventoryRelayedEvent<GetExplosionResistanceEvent> args)
@@ -623,10 +608,11 @@ public sealed partial class CMArmorSystem : EntitySystem
         var msg = new FormattedMessage();
         msg.AddMarkupOrThrow(Loc.GetString("armor-examine"));
 
+        var physical = PhysicalArmor(armored);
         var armorRatings = new[]
         {
-            (Loc.GetString("rmc-armor-melee"), armorComponent.Melee),
-            (Loc.GetString("rmc-armor-bullet"), armorComponent.Bullet),
+            (Loc.GetString("rmc-armor-melee"), physical.Melee),
+            (Loc.GetString("rmc-armor-bullet"), physical.Bullet),
             (Loc.GetString("rmc-armor-bio"), armorComponent.Bio),
             (Loc.GetString("rmc-armor-explosion-armor"), armorComponent.ExplosionArmor),
         };

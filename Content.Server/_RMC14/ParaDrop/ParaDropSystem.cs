@@ -12,6 +12,7 @@ public sealed partial class ParaDropSystem: SharedParaDropSystem
     public override void Initialize()
     {
         base.Initialize();
+        InitializeVDV();
         SubscribeLocalEvent<ActiveParaDropComponent, ComponentShutdown>(OnActiveParaDropShutdown);
     }
 

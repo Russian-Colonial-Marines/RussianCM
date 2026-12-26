@@ -1,5 +1,6 @@
 using Content.Shared.CMU14.Allegiance;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.Array;
 using Content.Shared.NPC.Prototypes;
 using Robust.Shared.Utility;
 using Content.Shared._RMC14.Language.Prototypes;
@@ -10,8 +11,15 @@ using Content.Shared.Roles;
 namespace Content.Shared.CMU14.util;
 
 [Prototype]
-public sealed partial class PlatoonPrototype : IPrototype
+public sealed partial class PlatoonPrototype : IPrototype, IInheritingPrototype
 {
+    [ParentDataField(typeof(AbstractPrototypeIdArraySerializer<PlatoonPrototype>))]
+    public string[]? Parents { get; private set; }
+
+    [NeverPushInheritance]
+    [AbstractDataField]
+    public bool Abstract { get; private set; }
+
     [IdDataField]
     public string ID { get; private set; } = default!;
 

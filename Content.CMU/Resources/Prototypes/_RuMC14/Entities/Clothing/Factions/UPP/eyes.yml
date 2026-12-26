@@ -1,0 +1,82 @@
+- type: entity
+  parent: RMCGlassesSPPCommandoNightVision
+  id: RuMCUPPNightVisionRed
+  name: Type 9R night vision goggles
+  description: Low-cost UPP goggles with a red image tube. The picture is grainy and darkens at the edges.
+  components:
+  - type: Battery
+    maxCharge: 20000 # Same capacity as the RMC visor's super cell.
+    startingCharge: 20000
+  - type: PowerCellDraw
+    enabled: false
+    drawRate: 66.66667 # Five minutes of use.
+  - type: Sprite
+    sprite: _RuMC14/Clothing/UPP/eyes/type9r.rsi
+  - type: Clothing
+    sprite: _RuMC14/Clothing/UPP/eyes/type9r.rsi
+  # Client only. Radius in pixels, response times in seconds to 95% of the new gain.
+  # Set both gains to 1 to disable adaptation, bloomStrength to 0 to skip bloom.
+  - type: RuMCNightVisionEffects
+    darkNoiseMultiplier: 2.6
+    bloomThreshold: 0.48
+    bloomStrength: 0.38
+    bloomRadius: 4.5
+    minGain: 0.58
+    maxGain: 1.45
+    attackSeconds: 0.15
+    recoverySeconds: 1.5
+  - type: NightVisionItem
+    optics: Circular
+    tint: "#FF3020"
+    noiseStrength: 0.022
+    vignetteStrength: 0.94
+    restorePreviousState: true
+
+- type: entity
+  parent: [ ClothingEyesBase, ShowMedicalIcons, RuMCBatteryDrainSight ]
+  id: RuMCUPPNightVisionBlue
+  name: Type 9S specialist night vision goggles
+  description: UPP specialist optics with a blue image and red outlines around visible living creatures, including allies. Runs for five minutes on a full charge.
+  components:
+  - type: Battery
+    maxCharge: 20000
+    startingCharge: 20000
+  - type: PowerCellDraw
+    enabled: false
+    drawRate: 66.66667
+  - type: Item
+    storedRotation: 0
+  - type: Sprite
+    sprite: _RuMC14/Clothing/UPP/eyes/type9s.rsi
+    layers:
+    - state: icon
+      map: [ "icon" ]
+  - type: Clothing
+    sprite: _RuMC14/Clothing/UPP/eyes/type9s.rsi
+  - type: RuMCNightVisionEffects
+    darkNoiseMultiplier: 1.55
+    bloomThreshold: 0.60
+    bloomStrength: 0.23
+    bloomRadius: 3
+    minGain: 0.72
+    maxGain: 1.55
+    attackSeconds: 0.08
+    recoverySeconds: 0.4
+  - type: NightVisionItem
+    actionId: RMCActionToggleSmartGunSight
+    enableOnEquip: false
+    green: true
+    defaultState: Full
+    blockScopes: true
+    optics: LifeOutline
+    tint: "#568EFF"
+    noiseStrength: 0.022
+    vignetteStrength: 0.94
+    restorePreviousState: true
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.NightVisionItemVisuals.Active:
+        icon:
+          True: { state: icon_on }
+          False: { state: icon }

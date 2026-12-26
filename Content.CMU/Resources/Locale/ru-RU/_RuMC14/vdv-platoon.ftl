@@ -1,0 +1,15 @@
+rumc-platoon-vdv-name = Воздушно-десантные войска СПН (ВДВ)
+ent-RuMCVDVApparelVendor = автомат экипировки ВДВ
+    .desc = Полевая форма, броня, шлемы и десантные рюкзаки-парашюты ВДВ.
+ent-RuMCVDVShipsideVendor = автомат корабельной формы ВДВ
+    .desc = Форма, обувь и личное снаряжение десантников для службы на борту.
+ent-RuMCVDVCommandVendor = автомат командного состава ВДВ
+    .desc = Офицерская форма, знаки различия и снаряжение командиров ВДВ.
+ent-RuMCUPPArmorVDV = бронежилет ВДВ
+ent-RuMCUPPArmorVDV_Light = лёгкий бронежилет ВДВ
+ent-RuMCUPPArmorVDV_Heavy = тяжёлый бронежилет ВДВ
+ent-RuMCUPPInfantryHelmetVDV = десантный шлем ВДВ
+ent-RuMCHeadCapVDV = полевая кепка ВДВ
+ent-RuMCHeadBoonieVDV = панама ВДВ
+ent-RuMCPatchVDV = нашивка ВДВ
+ent-RuMCPatchVDValt = альтернативная нашивка ВДВ

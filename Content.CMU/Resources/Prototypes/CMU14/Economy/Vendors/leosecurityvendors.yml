@@ -43,6 +43,8 @@
     - name: Bag
       choices: { CMUCMBDutyStorageBag: 1 }
       entries:
+      - id: RMCParachute
+        amount: 10
       - id: CMSatchelSecurity
       - id: AU14SlingSatchelBlack
       - id: RMCSatchelTSEPA
@@ -188,6 +190,8 @@
     - name: Bag
       choices: { CMUCMBDutyStorageBag: 1 }
       entries:
+      - id: RMCParachute
+        amount: 10
       - id: CMSatchelSecurity
       - id: AU14SlingSatchelBlack
       - id: RMCSatchelTSEPA
@@ -312,6 +316,8 @@
     - name: Bag
       choices: { CMUCMBDutyStorageBag: 1 }
       entries:
+      - id: RMCParachute
+        amount: 10
       - id: CMSatchelSecurity
       - id: AU14SlingSatchelBlack
       - id: RMCSatchelTSEPA
@@ -420,6 +426,8 @@
     - name: Bag
       choices: { CMUCMBDutyStorageBag: 1 }
       entries:
+      - id: RMCParachute
+        amount: 10
       - id: CMSatchelSecurity
       - id: AU14SlingSatchelBlack
       - id: RMCSatchelTSEPA

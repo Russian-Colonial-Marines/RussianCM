@@ -7,6 +7,7 @@ namespace Content.Server.Entry
             "ConstructionGhost",
             "IconSmooth",
             "CMUFalseWall", // CMU14: client-only wall smoothing.
+            "RuMCNightVisionEffects", // RuMC14: client-only post-processing settings.
             "InteractionOutline",
             "Marker",
             "GuidebookControlsTest",

@@ -23,6 +23,7 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
+using Content.Shared.Movement.Components;
 using Content.Shared.Throwing;
 using Content.Shared.Weapons.Ranged.Systems;
 using Content.Shared.Whitelist;
@@ -105,14 +106,15 @@ public abstract partial class SharedProjectileSystem : EntitySystem
             || component.ProjectileSpent || component is { Weapon: null, OnlyCollideWhenShot: true })
             return;
 
-        ProjectileCollide((uid, component, args.OurBody), args.OtherEntity);
+        ProjectileCollide((uid, component, args.OurBody), args.OtherEntity, surface: args.OtherFixture); // CMU14
     }
 
     public void ProjectileCollide(
         Entity<ProjectileComponent, PhysicsComponent> projectile,
         EntityUid target,
         bool predicted = false,
-        DamageImpactContext context = DamageImpactContext.None)
+        DamageImpactContext context = DamageImpactContext.None,
+        Robust.Shared.Physics.Dynamics.Fixture? surface = null) // CMU14
     {
         var (uid, component, ourBody) = projectile;
         // CMU14: direct hit paths can bypass physics, but explicit point-blank shots have their own self-targeting rules.
@@ -127,6 +129,10 @@ public abstract partial class SharedProjectileSystem : EntitySystem
             return;
         }
 
+        // RuMC14: intercept before any projectile effects reach the holder.
+        if (RuMCClearsShield(uid, component, target, ourBody) || TryRuMCShield(projectile, target))
+            return;
+
         // it's here so this check is only done once before possible hit
         var attemptEv = new ProjectileReflectAttemptEvent(uid, component, false);
         var incoming = ourBody.LinearVelocity; // CMU14
@@ -135,17 +141,16 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         {
             // CMU14 Begin: cancellation alone can also mean a shield absorbed the hit.
             var outgoing = ourBody.LinearVelocity;
-            if (_net.IsServer && component.ImpactEffect?.Id == "BulletImpactEffect" &&
-                outgoing.LengthSquared() > 0.01f && outgoing != incoming)
-            {
-                EntityManager.System<Content.Shared.CMU14.Particles.CMUParticleEffectSystem>().PlayImpact(
-                    new Content.Shared.CMU14.Particles.CMUImpactParticles(_transform.GetMapCoordinates(uid),
-                        outgoing.ToAngle(), null, null, 1f, Surface: CMUImpactSurface.Ricochet));
-            }
+            if (outgoing != incoming)
+                PlayCMURicochetImpact(uid, component, outgoing);
             // CMU14 End
             SetShooter(uid, component, target);
             return;
         }
+
+        // CMU14: a surface bounce keeps the original shooter and skips hit processing.
+        if (TryCMURicochet(projectile, target, surface))
+            return;
 
         var beforeHit = new BeforeProjectileHitEvent(component.Damage, target, component.Shooter);
         RaiseLocalEvent(uid, ref beforeHit);
@@ -173,7 +178,7 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         var coordinates = Transform(projectile).Coordinates;
         var otherName = ToPrettyString(target);
         // CMU14 Begin - a destructive hit can remove the target before its effect is sent.
-        var surface = component.ImpactEffect?.Id == "BulletImpactEffect" && (_net.IsServer || IsClientSide(uid))
+        var impactSurface = component.ImpactEffect?.Id == "BulletImpactEffect" && (_net.IsServer || IsClientSide(uid))
             ? CMUHitSurface(target)
             : CMUImpactSurface.None;
         // CMU14 End
@@ -277,7 +282,7 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         var additionalHits = new AfterProjectileHitEvent(projectile, target);
         // CMU14 Begin - batch the bullet sound and particles together, including predicted hits.
         if (component.ImpactEffect?.Id == "BulletImpactEffect")
-            additionalHits.BulletSurface = CMULivingImpact(surface, modifiedDamage);
+            additionalHits.BulletSurface = CMULivingImpact(impactSurface, modifiedDamage);
         // CMU14 End
         RaiseLocalEvent(uid, ref additionalHits);
 
@@ -405,7 +410,7 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         // CMU14 Begin
         // if (_timing.CurTime < component.WhenToStopIgnoringShooter
         //     && (args.OtherEntity == component.Shooter || args.OtherEntity == component.Weapon))
-        if (IsIgnoringSource(component, args.OtherEntity))
+        if (IsIgnoringSource(component, args.OtherEntity) || RuMCClearsShield(uid, component, args.OtherEntity))
         // CMU14 End
         {
             args.Cancelled = true;
@@ -567,6 +572,9 @@ public abstract partial class SharedProjectileSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnBeingShot(Entity<ProjectileComponent> entity, ref ProjectileShotEvent args)
     {
+        entity.Comp.RuMCFiredWalking = entity.Comp.Shooter is { } shooter &&
+            HasComp<RMCBulletComponent>(entity) &&
+            TryComp<InputMoverComponent>(shooter, out var mover) && !mover.Sprinting;
         entity.Comp.WhenToStopIgnoringShooter = _timing.CurTime + entity.Comp.DelayToAcknowledgeShooter;
         Dirty(entity);
     }

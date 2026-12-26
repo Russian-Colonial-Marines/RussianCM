@@ -21,7 +21,9 @@
     - ProdigySF
     platoonsOpfor:
     - LACN
+    - BEAR
     - UPP
+    - VDV
     defaultgovfor: USCM
     defaultopfor: UPP
     govforinship: true

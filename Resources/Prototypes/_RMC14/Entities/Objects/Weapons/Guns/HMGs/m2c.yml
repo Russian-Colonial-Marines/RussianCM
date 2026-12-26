@@ -114,6 +114,8 @@
   name: M2C Ammunition Box (10x28mm tungsten rounds)
   description: A box of 125, 10x28mm caseless tungsten rounds for the M2C heavy machine gun system.
   components:
+  - type: CMUBeltReload # CMU14
+    delay: 3
   - type: Tag
     tags:
     - RMCMagazineM2C

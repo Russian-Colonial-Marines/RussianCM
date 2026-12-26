@@ -468,6 +468,8 @@
   id: BulletRifleM5SPRHVP
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: DamageImpactProfile
     projectile:
       contact: Generic

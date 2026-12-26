@@ -2,7 +2,7 @@
   parent: Clothing
   id: RMCParachute
   name: parachute
-  description: A surprisingly small yet bulky pack with just enough safety straps to make RnD pass health and safety. The label says the pack comes with two parachutes - main and reserve, but you doubt the pack can fit even one.
+  description: Wear it on your back and save landing coordinates via the Paradrop menu. Exit through an open dropship door during flyby. No cargo space.
   components:
   - type: Sprite
     sprite: _RMC14/Objects/Clothing/Back/Backpacks/Marines/Parachute/parachute.rsi
@@ -15,6 +15,13 @@
     - back
   - type: ClothingIgnoreBlockBackpack
   - type: GrantParaDroppable
+  # CMU14: shared guidance only. Storage belongs to the VDV backpack.
+  - type: RuMCVDVParachute
+    scatter: 10
+  - type: UserInterface
+    interfaces:
+      enum.RuMCVDVParachuteUi.Key:
+        type: RuMCVDVParachuteBui
 
 - type: entity
   id: RMCParachuteDeployed

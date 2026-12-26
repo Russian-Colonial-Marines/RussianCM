@@ -3,6 +3,7 @@
   id: RMCWallEscapePod0
   name: wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: _RMC14/Structures/Walls/escape_pod.rsi
     state: wall0

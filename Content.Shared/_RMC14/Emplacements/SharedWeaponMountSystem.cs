@@ -148,9 +148,18 @@ public abstract partial class SharedWeaponMountSystem : EntitySystem
             _slots.TryGetSlot(ent.Comp.MountedEntity.Value, MagazineKey, out var itemSlot) &&
             TryComp(args.Used, out BallisticAmmoProviderComponent? ballistic))
         {
-            if (!TryComp(args.User, out HandsComponent? hands) ||
-                !_slots.CanInsert(ent.Comp.MountedEntity.Value, itemSlot, args.Used, args.User, true) ||
-                !_hands.TryDrop(args.User, args.Used))
+            if (args.Handled || !TryComp(args.User, out HandsComponent? hands) ||
+                !_slots.CanInsert(ent.Comp.MountedEntity.Value, itemSlot, args.Used, args.User, true))
+                return;
+
+            // CMU14: keep both belts in place until the loader finishes.
+            if (_slots.CMUBeginBeltReload(ent.Comp.MountedEntity.Value, itemSlot, args.Used, args.User, ent.Owner))
+            {
+                args.Handled = true;
+                return;
+            }
+
+            if (!_hands.TryDrop(args.User, args.Used))
                 return;
 
             if (itemSlot.Item != null)

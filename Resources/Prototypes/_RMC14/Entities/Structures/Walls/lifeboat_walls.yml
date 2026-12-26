@@ -1,12 +1,20 @@
 ﻿- type: entity
   parent: RMCBaseWallInvincibleNoIcon
-  id: RMCWallLifeboat00
+  id: CMUBaseLifeboat # CMU14: shared construction, independent of surface material
+  abstract: true
   name: wall
   description: Separates you from certain death.
   components:
   - type: Sprite
     sprite: _RMC14/Structures/Lifeboat/lifeboat_walls.rsi
     state: 0,0
+
+# CMU14
+- type: entity
+  parent: CMUBaseLifeboat
+  id: RMCWallLifeboat00
+  components:
+  - type: CMURicochetSurface # CMU14
 
 - type: entity
   parent: RMCWallLifeboat00
@@ -580,7 +588,7 @@
     state: 26,5
 
 - type: entity
-  parent: RMCWallLifeboat00
+  parent: CMUBaseLifeboat # CMU14
   id: RMCWallLifeboatWindow1
   components:
   - type: Sprite
@@ -589,7 +597,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCWallLifeboat00
+  parent: CMUBaseLifeboat # CMU14
   id: RMCWallLifeboatWindow2
   components:
   - type: Sprite

@@ -71,6 +71,31 @@ public sealed partial class CMUFlagAuraSystem : EntitySystem
         InitializeReinforcements();
     }
 
+    public bool IsHostilePlantedFlag(EntityUid flag, EntityUid user,
+        HashSet<EntProtoId<IFFFactionComponent>> userFactions)
+    {
+        if (!Transform(flag).Anchored)
+            return false;
+
+        if (TryComp<CMUFlagAuraComponent>(flag, out var aura))
+        {
+            if (aura.Planted == null)
+                return false;
+            GetRalliedFactions(flag, aura.Factions, _rallied);
+        }
+        else if (HasComp<CMUPlantedFlagComponent>(flag))
+        {
+            GetFactions(flag, _flagFactions);
+            GetRalliedFactions(flag, _flagFactions, _rallied);
+        }
+        else
+            return false;
+
+        var reinforcements = GetReinforcements(flag);
+        return (_rallied.Count > 0 || reinforcements != null) &&
+               !ShouldRally(user, userFactions, _rallied, reinforcements);
+    }
+
     private void OnGotEquippedHand(Entity<CMUFlagAuraComponent> ent, ref GotEquippedHandEvent args)
     {
         if (_net.IsClient)

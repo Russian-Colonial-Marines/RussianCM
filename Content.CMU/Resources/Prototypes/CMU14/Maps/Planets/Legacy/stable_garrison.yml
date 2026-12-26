@@ -21,6 +21,7 @@
     - VAIPO
     platoonsOpfor:
     - UPP
+    - VDV
     - BEAR
     - WEYU
     defaultgovfor: USCM

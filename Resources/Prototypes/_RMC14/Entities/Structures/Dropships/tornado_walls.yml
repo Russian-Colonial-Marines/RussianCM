@@ -1,7 +1,7 @@
 - type: entity
   abstract: true
-  parent: CMBaseWallInvincible
-  id: RMCBaseTornadoWall
+  parent: CMUBaseMaterialWallInvincible # CMU14
+  id: CMUBaseTornadoExterior # CMU14: shared construction, independent of surface material
   name: tornado wall
   components:
   - type: Corrodible
@@ -10,6 +10,14 @@
     sprite: _RMC14/Structures/Dropships/tornado.rsi
   - type: Icon
     sprite: _RMC14/Structures/Dropships/tornado.rsi
+
+# CMU14
+- type: entity
+  abstract: true
+  parent: CMUBaseTornadoExterior
+  id: RMCBaseTornadoWall
+  components:
+  - type: CMURicochetSurface # CMU14
 
 # Tail -----
 - type: entity
@@ -605,7 +613,7 @@
 # Windows ----
 
 - type: entity
-  parent: RMCBaseTornadoWall
+  parent: CMUBaseTornadoExterior # CMU14
   id: RMCTornadoWindow86
   name: window
   suffix: 86
@@ -618,7 +626,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseTornadoWall
+  parent: CMUBaseTornadoExterior # CMU14
   id: RMCTornadoWindow89
   name: window
   suffix: 89
@@ -631,7 +639,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseTornadoWall
+  parent: CMUBaseTornadoExterior # CMU14
   id: RMCTornadoWindow97
   name: window
   suffix: 97
@@ -644,7 +652,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseTornadoWall
+  parent: CMUBaseTornadoExterior # CMU14
   id: RMCTornadoWindow100
   name: window
   suffix: 100
@@ -657,7 +665,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseTornadoWall
+  parent: CMUBaseTornadoExterior # CMU14
   id: RMCTornadoWindow101
   name: window
   suffix: 101
@@ -670,7 +678,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseTornadoWall
+  parent: CMUBaseTornadoExterior # CMU14
   id: RMCTornadoWindow102
   name: window
   suffix: 102

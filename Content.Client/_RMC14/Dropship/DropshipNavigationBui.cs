@@ -24,6 +24,7 @@ public sealed partial class DropshipNavigationBui : BoundUserInterface
 
     private readonly Dictionary<DropshipButton, string> _destinations = new();
     private NetEntity? _selected;
+    private bool? _flyByExitsOpen;
     private bool _tacticalLandActive;
     private bool _tacticalHoverActive;
 
@@ -41,6 +42,19 @@ public sealed partial class DropshipNavigationBui : BoundUserInterface
     protected override void UpdateState(BoundUserInterfaceState state)
     {
         OpenWindow();
+
+        _flyByExitsOpen = (state as DropshipNavigationTravellingBuiState)?.FlyByExitsOpen;
+        if (_window != null)
+        {
+            var button = _window.CMULockDoorsOpenButton;
+            button.Visible = _flyByExitsOpen.HasValue || _entities.HasComponent<CMUDropshipDoorsLockOpenComponent>(Owner);
+            button.Text = _flyByExitsOpen switch
+            {
+                true => Loc.GetString("rumc-flyby-close"),
+                false => Loc.GetString("rumc-flyby-open"),
+                null => "Lock All Doors Open",
+            };
+        }
 
         switch (state)
         {
@@ -109,8 +123,13 @@ public sealed partial class DropshipNavigationBui : BoundUserInterface
 
         _window.LockdownButton.Button.OnPressed += _ => SendPredictedMessage(new DropshipLockdownMsg(DoorLocation.None));
         // cmu edit start
-        _window.CMULockDoorsOpenButton.Visible = _entities.HasComponent<CMUDropshipDoorsLockOpenComponent>(Owner);
-        _window.CMULockDoorsOpenButton.Button.OnPressed += _ => SendPredictedMessage(new CMUDropshipLockDoorsOpenMsg());
+        _window.CMULockDoorsOpenButton.Button.OnPressed += _ =>
+        {
+            if (_flyByExitsOpen is { } open)
+                SendPredictedMessage(new DropshipFlyByExitsMsg(!open));
+            else
+                SendPredictedMessage(new CMUDropshipLockDoorsOpenMsg());
+        };
         // cmu edit end
         _window.LockdownButtonAft.Button.OnPressed += _ => SendPredictedMessage(new DropshipLockdownMsg(DoorLocation.Aft));
         _window.LockdownButtonPort.Button.OnPressed += _ => SendPredictedMessage(new DropshipLockdownMsg(DoorLocation.Port));

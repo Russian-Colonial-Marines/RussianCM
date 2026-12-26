@@ -108,7 +108,8 @@ public abstract partial class SharedParaDropSystem : EntitySystem
         if (paraDrop?.DropTarget != null)
             target = paraDrop.DropTarget.Value.ToCoordinates();
 
-        AttemptParaDrop(args.Crashing, target);
+        if (!TryGuidedDrop(args.Crashing, dropShip))
+            AttemptParaDrop(args.Crashing, target, dropShip);
     }
 
     private void OnAttemptCrashLand(Entity<MapGridComponent> ent, ref AttemptCrashLandEvent args)
@@ -126,8 +127,15 @@ public abstract partial class SharedParaDropSystem : EntitySystem
 
         args.Cancelled = true;
 
-        AttemptParaDrop(args.Crashing, target);
+        if (!TryGuidedDrop(args.Crashing, dropShip))
+            AttemptParaDrop(args.Crashing, target, dropShip);
     }
+
+    // RuMC14: a personal guidance system can override the ship's flare on exit.
+    protected virtual bool TryGuidedDrop(EntityUid user, EntityUid ship) => false;
+
+    protected virtual bool CanDropFromShip(EntityUid user, EntityUid ship, EntityCoordinates requested,
+        EntityCoordinates landing) => true;
 
     private void OnAttemptCrashLand(Entity<CrashLandableComponent> ent, ref AttemptCrashLandEvent args)
     {
@@ -230,7 +238,7 @@ public abstract partial class SharedParaDropSystem : EntitySystem
     /// </summary>
     /// <param name="dropping">The entity that is trying to paradrop</param>
     /// <param name="dropTarget">The target entity coordinates</param>
-    private void AttemptParaDrop(EntityUid dropping, EntityCoordinates? dropTarget = null)
+    private void AttemptParaDrop(EntityUid dropping, EntityCoordinates? dropTarget = null, EntityUid? ship = null)
     {
         if (_net.IsClient)
             return;
@@ -252,12 +260,12 @@ public abstract partial class SharedParaDropSystem : EntitySystem
                 return;
             }
 
-            TryDrop(dropping, randomCoordinates.Value);
+            TryDrop(dropping, randomCoordinates.Value, ship: ship);
 
             return;
         }
 
-        TryDrop(dropping, _transform.GetMoverCoordinates(dropTarget.Value));
+        TryDrop(dropping, _transform.GetMoverCoordinates(dropTarget.Value), ship: ship);
     }
 
     /// <summary>
@@ -265,9 +273,9 @@ public abstract partial class SharedParaDropSystem : EntitySystem
     /// </summary>
     /// <param name="dropping">The paradropping entity</param>
     /// <param name="dropCoordinates">The coordinates the entity is being dropped at</param>
-    /// <param name="skyFallDuration">How long it takes before you get teleported to the drop location's map</param>
+    /// <param name="scatter">False for a landing tile already selected and checked by personal guidance.</param>
     /// <returns>True if the paradrop succeeded</returns>
-    private bool TryDrop(EntityUid dropping, EntityCoordinates dropCoordinates)
+    protected bool TryDrop(EntityUid dropping, EntityCoordinates dropCoordinates, bool scatter = true, EntityUid? ship = null)
     {
         // Try crashing near the target location
         if (!TryComp(dropping, out ParaDroppableComponent? paraDroppable))
@@ -279,16 +287,20 @@ public abstract partial class SharedParaDropSystem : EntitySystem
             return false;
         }
 
+        // Validate both the beacon and the actual landing before changing the jumper's state.
+        var requested = dropCoordinates;
+        if (scatter && TryGetParaDropLocation(dropCoordinates, paraDroppable.DropScatter, out var adjustedCoordinates))
+            dropCoordinates = adjustedCoordinates;
+
+        if (ship is { } source && !CanDropFromShip(dropping, source, requested, dropCoordinates))
+            return false;
+
         paraDroppable.LastParaDrop = _timing.CurTime;
         Dirty(dropping, paraDroppable);
 
         _rmcPulling.TryStopAllPullsFromAndOn(dropping);
         if (TryComp(dropping, out PhysicsComponent? physics))
             _physics.SetLinearVelocity(dropping, Vector2.Zero, body: physics);
-
-        // Paradrop near the target location.
-        if (TryGetParaDropLocation(dropCoordinates, paraDroppable.DropScatter, out var adjustedCoordinates))
-            dropCoordinates = adjustedCoordinates;
 
         var skyFalling = EnsureComp<SkyFallingComponent>(dropping);
         skyFalling.RemainingTime = paraDroppable.SkyFallDuration;

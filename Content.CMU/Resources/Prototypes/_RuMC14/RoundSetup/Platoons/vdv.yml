@@ -1,0 +1,45 @@
+# Keep UPP ranks, radios, requisitions, ship choices and technology in sync.
+- type: platoon
+  parent: UPP
+  id: VDV
+  name: rumc-platoon-vdv-name
+  Allegiance: UPP
+  showInVote: true
+  vendorSet: VDV
+  platoonPatch: /Textures/_RuMC14/Clothing/Patches/VDV.rsi/icon.png
+  startingGearOverrides:
+    CMSatchelMarine: RuMCVDVParachute
+    AU14FatiguesUPP: RuMCFatiguesVDV
+    AU14JumpsuitMedicUPP: RuMCFatiguesVDV_medic
+    AU14JumpsuitEngiUPP: RuMCFatiguesVDV_eng
+    AU14JumpsuitOfficerUPP: RuMCFatiguesVDV_officer
+    AU14UPPNavalInfantryHelmet: RuMCUPPInfantryHelmetVDV
+    AU14UPPArmor: RuMCUPPArmorVDV
+    AU14UPPArmorMinimalistic: RuMCUPPArmorVDV_Light
+    AU14UPPArmorBulky: RuMCUPPArmorVDV_Heavy
+
+- type: platoonVendorSet
+  parent: UPP
+  id: VDV
+  vendors:
+    Clothing: RuMCVDVApparelVendor
+    ShipsideUniform: RuMCVDVShipsideVendor
+    OperationsOfficer: RuMCVDVCommandVendor
+
+- type: forceOnForceUniform
+  id: VDV
+  uniforms:
+  - RuMCFatiguesVDV
+  - RuMCFatiguesVDV_eng
+  - RuMCFatiguesVDV_medic
+  - RuMCFatiguesVDV_officer
+  - AU14FatiguesUPP
+  - AU14JumpsuitEngiUPP
+  - AU14JumpsuitMPUPP
+  - AU14JumpsuitMedicUPP
+  - AU14JumpsuitOfficerUPP
+  - AU14ServiceFatiguesUPP
+  - AU14BoilerFatiguesUPP
+  - AU14JumpsuitArmyUPP
+  - AU14SuitCBRNUPP
+  - AU14JoeUPP

@@ -98,10 +98,17 @@ public sealed partial class ItemSlotsSystem
             return;
         }
 
+        slots.Sort(SortEmpty);
+
+        // CMU14: a detached heavy weapon uses the same belt delay as its mount.
+        if (CMUBeginBeltReload(ent.Owner, slots[0], args.Used, args.User))
+        {
+            args.Handled = true;
+            return;
+        }
+
         if (!_handsSystem.TryDrop(args.User, args.Used))
             return;
-
-        slots.Sort(SortEmpty);
 
         foreach (var slot in slots)
         {

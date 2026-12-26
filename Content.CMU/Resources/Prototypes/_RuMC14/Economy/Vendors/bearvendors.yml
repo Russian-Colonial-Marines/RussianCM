@@ -102,6 +102,8 @@
       #  amount: 40
     - name: au14-vendor-section-backpack
       entries:
+      - id: RMCParachute
+        amount: 40
       - id: RuMCUPPNavalInfantrySatchel
         amount: 80
       - id: RuMCUPPNavalInfantryBackpack
@@ -390,32 +392,34 @@
   components:
   - type: Sprite
     sprite: _RMC14/Structures/Machines/VendingMachines/ColMarTech/medical_gear.rsi
-  #- type: CMAutomatedVendor
-  #  jobs:
-  #  - AU14JobGOVFORPlatoonCorpsman
-  #  - AU14JobGOVFOROfficerMedical
-  #  - AU14JobGOVFORAuxSupportSynth
-  #  - AU14JobOPFORPlatoonCorpsman
-  #  - AU14JobOPFOROfficerMedical
-  #  - AU14JobOPFORAuxSupportSynth
-  #  sections:
-  #  - name: au14-vendor-section-essential-equipment
-  #    takeAll: CMUEssentialEquipment
-  #    entries:
-  #    - id: AU14VendorBundleCorpsmanEssentials
-  #  - name: au14-vendor-section-medical-pouches
-  #    choices: { CMUPlatoonMedicalPouch: 2 }
-  #    entries:
-  #    - id: RMCPouchAutoinjector
-  #    - id: RMCPouchFirstResponder
-  #    - id: RMCPouchMedical
-  #    - id: RMCPouchSyringeFill
-  #    - id: RMCPouchFirstAidSplintsGauzeOintment
-  #    - id: RMCPouchFirstAidPills
-  #  - name: au14-vendor-section-medical-storage
-  #    choices: { CMUPlatoonMedicalStorage: 1 }
-  #    entries:
-  #    - id: AU14BeltMedicBagUPP
+  - type: CMAutomatedVendor
+    jobs:
+    - AU14JobGOVFORPlatoonCorpsman
+    - AU14JobGOVFOROfficerMedical
+    - AU14JobGOVFORAuxSupportSynth
+    - AU14JobOPFORPlatoonCorpsman
+    - AU14JobOPFOROfficerMedical
+    - AU14JobOPFORAuxSupportSynth
+    sections:
+    - name: au14-vendor-section-essential-equipment
+      takeAll: CMUEssentialEquipment
+      entries:
+      - id: AU14VendorBundleCorpsmanEssentials
+    - name: au14-vendor-section-medical-pouches
+      choices: { CMUPlatoonMedicalPouch: 2 }
+      entries:
+      - id: RMCPouchAutoinjector
+      - id: RMCPouchFirstResponder
+      - id: RuMCUPPPouchIFAK
+      - id: RMCPouchSyringeFill
+      - id: RMCPouchFirstAidSplintsGauzeOintment
+      - id: RMCPouchFirstAidPills
+    - name: au14-vendor-section-medical-storage
+      choices: { CMUPlatoonMedicalStorage: 1 }
+      entries:
+      - id: RuMCUPPNavalInfantryBeltMedic
+        recommended: true
+      - id: AU14BeltMedicBagUPP
   #  - name: au14-vendor-section-general-medical-supplies
   #    entries:
   #    - id: AU14HemostaticGauzePacket
@@ -1026,6 +1030,105 @@
         amount: 12
       - id: RMCMagazinePistolNP92
         amount: 12
+
+- type: entity
+  parent: AU14UPPSquadLeaderVendor
+  id: RuMCBEARSquadLeaderVendor
+  name: BEAR squad leader vendor
+  description: Field gear, optics and command equipment for BEAR squad leaders.
+  components:
+  - type: CMAutomatedVendor
+    sections:
+    - name: cmu-vendor-section-sl-scopes
+      choices: { CMUSquadLeaderScope: 1 }
+      entries:
+      - id: RMCAttachmentS42xTelescopicMiniscope
+      - id: CMUAttachmentNightVisionScope
+    - name: Apparel
+      choices: { CMHat: 1 }
+      entries:
+      - id: RuMCBEARCapBlack
+      - id: RuMCBEARCapBrown
+      - id: RuMCBEARBoonieBlack
+      - id: RuMCBEARBoonieBrown
+    - name: Squad Leader Essentials
+      takeAll: CMStandard
+      entries:
+      - id: RMCVendorBundleCrewLeader
+    - name: Backpack
+      choices: { CMBackpack: 1 }
+      entries:
+      - id: RuMCUPPNavalInfantryBackpack
+      - id: RMCScabbardMacheteFilled
+      - id: RuMCUPPNavalInfantrySatchel
+        recommended: true
+    - name: Footwear
+      entries:
+      - id: CMUSpikeBootsFilled
+        points: 8
+        recommended: true
+    - name: Utilities
+      entries:
+      - id: RMCWhistle
+        points: 3
+      - id: CMFireExtinguisherPortable
+        points: 3
+      - id: RMCMotionDetector
+        points: 5
+      - id: RMCFulton20
+        points: 5
+    - name: Binoculars
+      entries:
+      - id: RMCRangefinder
+        points: 3
+      - id: RMCLaserDesignator
+        points: 5
+    - name: Engineering Supplies
+      entries:
+      - id: CMSheetMetal10
+        name: metal x10
+        points: 5
+        recommended: true
+      - id: CMSheetPlasteel10
+        name: plasteel x10
+        points: 7
+        recommended: true
+      - id: RMCExplosivePlastic
+        points: 5
+        recommended: true
+      - id: RMCExplosiveBreachingCharge
+        points: 7
+        recommended: true
+      - id: CMSandbagEmpty25
+        name: sandbags x25
+        points: 10
+        recommended: true
+      - id: RuMCPackFlareRed
+        points: 7
+      - id: RMCWeldingGoggles
+        points: 5
+    - name: Medical Supplies
+      entries:
+      - id: CMBurnKit10
+        points: 2
+      - id: CMTraumaKit10
+        points: 2
+      - id: CMAdvFirstAidKitFilled
+        points: 12
+      - id: CMBicaridineAutoInjector
+        points: 1
+      - id: CMDexalinPlusAutoInjector
+        points: 1
+      - id: CMInaprovalineAutoInjector
+        points: 1
+      - id: CMKelotaneAutoInjector
+        points: 1
+      - id: CMTricordrazineAutoInjector
+        points: 1
+      - id: CMHealthAnalyzer
+        points: 4
+      - id: CMRollerBedSpawnFolded
+        points: 2
 
 # Combat Technicians
 - type: entity

@@ -152,6 +152,10 @@
         crate: RMCCrateAttachmentSmartScope
       - cost: 2500
         crate: CMUCrateAttachmentNightVisionScope
+      - cost: 900
+        crate: RuMCCrateUPPNightVisionRed
+      - cost: 1800
+        crate: RuMCCrateUPPNightVisionBlue
     - name: Pouches
       entries:
       - cost: 150

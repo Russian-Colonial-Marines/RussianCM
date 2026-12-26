@@ -1,7 +1,7 @@
 ﻿- type: entity
   abstract: true
-  parent: CMBaseWallInvincible
-  id: RMCBaseCLFDropshipWall
+  parent: CMUBaseMaterialWallInvincible # CMU14
+  id: CMUBaseCLFExterior # CMU14: shared construction, independent of surface material
   name: UD-9M 'Dogbite' wall
   components:
   - type: Corrodible
@@ -11,6 +11,14 @@
   - type: Icon
     sprite: _RMC14/Structures/Dropships/clf.rsi
   - type: Clickable
+
+# CMU14
+- type: entity
+  abstract: true
+  parent: CMUBaseCLFExterior
+  id: RMCBaseCLFDropshipWall
+  components:
+  - type: CMURicochetSurface # CMU14
 
 - type: entity
   parent: RMCBaseCLFDropshipWall
@@ -928,7 +936,7 @@
     enabled: false
 
 - type: entity
-  parent: RMCBaseCLFDropshipWall
+  parent: CMUBaseCLFExterior # CMU14
   id: RMCCLFDropshipWall86
   name: UD-9M 'Dogbite' window
   components:

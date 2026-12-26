@@ -99,6 +99,8 @@
         amount: 40
     - name: Backpack
       entries:
+      - id: RMCParachute
+        amount: 40
       - id: AU14BackpackRMC
         amount: 40
       - id: AU14SmallBackpackRMC

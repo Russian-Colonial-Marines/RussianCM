@@ -74,6 +74,8 @@
         amount: 10
     - name: Backpack
       entries:
+      - id: RMCParachute
+        amount: 40
       - id: CMULACNSatchel
         amount: 40
       - id: AU14LACNBackpack

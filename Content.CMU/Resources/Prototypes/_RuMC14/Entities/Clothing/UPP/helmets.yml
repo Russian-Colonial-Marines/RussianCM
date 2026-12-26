@@ -2,7 +2,7 @@
   parent:  RMCMarineHelmetBase
   id: RuMCUPPNavalInfantryHeavyHelmet
   name: Maska-S
-  description: The helmet for the UPP. It's called a heavy helmet, but the only difference is that the mask feels like it's made of cardboard, so there's not much difference between this and the regular version. (Head, eyes)
+  description: A heavy UPP assault helmet. Lowering its steel visor narrows your view and adds protection against bullets and melee attacks.
   components:
   - type: Sprite
     sprite: _RuMC14/Clothing/UPP/helmet/Maska_s.rsi
@@ -10,8 +10,11 @@
     sprite: _RuMC14/Clothing/UPP/helmet/Maska_s.rsi
   - type: ItemToggle
     activated: true
+  - type: RuMCVisorArmor
+    bullet: 10
+    melee: 5
   - type: ToggleClothing
-    action: RMCActionToggleWeldingGoggles
+    action: AU14ActionToggleAltynVisor
   - type: ComponentToggler
     components:
     - type: EyeProtection
@@ -29,13 +32,6 @@
     - RMCHelmetWelding
   - type: Item
     storedRotation: 0
-  - type: HelmetAccessory
-    rsi:
-      sprite: _RuMC14/Clothing/UPP/helmet/Maska_s.rsi
-      state: helmet
-    toggledRsi:
-      sprite: _RuMC14/Clothing/UPP/helmet/Maska_s.rsi
-      state: helmet-down
   - type: CMArmor
     melee: 35
     bullet: 40
@@ -58,8 +54,11 @@
     sprite: _RuMC14/Clothing/UPP/helmet/Altyn_s.rsi
   - type: ItemToggle
     activated: true
+  - type: RuMCVisorArmor
+    bullet: 10
+    melee: 5
   - type: ToggleClothing
-    action: RMCActionToggleWeldingGoggles
+    action: AU14ActionToggleAltynVisor
   - type: ComponentToggler
     components:
     - type: EyeProtection
@@ -76,13 +75,6 @@
     - RMCHelmetWelding
   - type: Item
     storedRotation: 0
-  - type: HelmetAccessory
-    rsi:
-      sprite: _RuMC14/Clothing/UPP/helmet/Altyn_s.rsi
-      state: helmet
-    toggledRsi:
-      sprite: _RuMC14/Clothing/UPP/helmet/Altyn_s.rsi
-      state: helmet-down
   - type: CMArmor
     melee: 30
     bullet: 35
@@ -98,6 +90,9 @@
   id: RuMCUPPHeavyHelmet
   name: 6B83 heavy helmet
   description: EVA-capable enclosed helmet of the UPP's Naval Infantry. Despite offering a higher armor rating, this helmet's cumbersome design kept it from retaining a larger role in the equipment of the Naval Infantry, and instead is largely reserved for heavy weapons operators and other specialist roles. Usually carried alongside with 6B99-2 heavy assault armor.
+  components:
+  - type: RuMCHeadgearKnockoff
+    canBeKnockedOff: false
 
 - type: entity
   parent: RMCMarineHelmetBase
@@ -131,41 +126,3 @@
     sprite: _RuMC14/Clothing/UPP/helmet/welding_helmet.rsi
   - type: Clothing
     sprite: _RuMC14/Clothing/UPP/helmet/welding_helmet.rsi
-
-#VDV
-
-- type: entity
-  parent: RMCMarineHelmetBase
-  id: RuMCUPPInfantryHelmetVDV
-  name: 6B-VDV helmet
-  description: A lightweight universal helmet for UPP Airborne Troops. Based on the standard SPN helmet, but lighter and with improved field of vision for airborne operations. Solid protection without sacrificing mobility.
-  components:
-  - type: IdentityBlocker
-  - type: Sprite
-    sprite: _RuMC14/Clothing/UPP/helmet/VDV_helmet.rsi
-  - type: Clothing
-    sprite: _RuMC14/Clothing/UPP/helmet/VDV_helmet.rsi
-  - type: CMArmor
-    melee: 25
-    bullet: 20
-    bio: 20
-    explosionArmor: 15
-
-#SOF
-
-- type: entity
-  parent: RMCMarineHelmetBase
-  id: RuMCUPPInfantryHelmetSOF
-  name: 7B-Zvezda helmet
-  description: A sealed vacuum-rated helmet for UPP Space Operating Forces. Built for zero-G and orbital operations. Integrated life support, reinforced visor, and comms. Excellent in the void, bulky on the ground.
-  components:
-  - type: IdentityBlocker
-  - type: Sprite
-    sprite: _RuMC14/Clothing/UPP/helmet/SOF_helmet.rsi
-  - type: Clothing
-    sprite: _RuMC14/Clothing/UPP/helmet/SOF_helmet.rsi
-  - type: CMArmor
-    melee: 25
-    bullet: 25
-    bio: 20
-    explosionArmor: 15

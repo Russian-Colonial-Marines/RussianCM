@@ -1,0 +1,94 @@
+# BaseShield includes passive damage reduction. These shields intercept bullets only while raised.
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: RuMCBallisticShieldBase
+  components:
+  - type: Sprite
+    sprite: _RuMC14/Weapons/ballistic_shields.rsi
+    layers:
+    - state: teleriot-icon
+      map: [ "enum.RuMCShieldVisuals.Icon" ]
+  - type: Item
+    sprite: _RuMC14/Weapons/ballistic_shields.rsi
+    heldPrefix: teleriot
+    size: Huge
+  - type: Damageable
+  - type: Injurable
+    damageContainer: Shield
+  - type: ExaminableDamage
+    messages: ShieldMessages
+  - type: Appearance
+  - type: RMCRepairable
+    heal: 200
+    delay: 4
+    fuelUsed: 1
+
+- type: entity
+  parent: RuMCBallisticShieldBase
+  id: RuMCBallisticShieldLight
+  name: light ballistic shield
+  description: A one-handed shield. Stand still for one second to raise it. Slows movement by 10% while raised. Switch to walk mode to fire forward from behind the bearer. Repair with a blowtorch.
+  components:
+  - type: RuMCBallisticShield
+    raiseTime: 1
+    arc: 140
+    threshold: 20
+    speed: 0.9
+    raisedPrefix: riot
+  - type: GenericVisualizer
+    visuals:
+      enum.RuMCShieldVisuals.State:
+        enum.RuMCShieldVisuals.Icon:
+          Raised: { state: riot-icon }
+          Lowered: { state: teleriot-icon }
+          Broken: { state: broken-icon }
+  - type: MaxDamage
+    max: 180
+  - type: Destructible
+    thresholds:
+    - trigger: !type:DamageTrigger
+        damage: 180
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:DoActsBehavior
+        acts: [ "Breakage" ]
+
+- type: entity
+  parent: RuMCBallisticShieldBase
+  id: RuMCBallisticShieldHeavy
+  name: heavy ballistic shield
+  description: A two-handed shield. Stand still for three seconds to raise it. Slows movement by 15% in hand and 35% while raised. Switch to walk mode to fire forward from behind the bearer. Repair with a blowtorch.
+  components:
+  - type: Item
+    size: Ginormous
+  - type: Wieldable
+    wieldedInhandPrefix: teleriot
+  - type: RuMCBallisticShield
+    raiseTime: 3
+    arc: 160
+    threshold: 35
+    carrySpeed: 0.85
+    speed: 0.65
+    raisedPrefix: riot_bullet
+  - type: GenericVisualizer
+    visuals:
+      enum.RuMCShieldVisuals.State:
+        enum.RuMCShieldVisuals.Icon:
+          Raised: { state: riot_bullet-icon }
+          Lowered: { state: teleriot-icon }
+          Broken: { state: broken-icon }
+  - type: MaxDamage
+    max: 600
+  - type: Destructible
+    thresholds:
+    - trigger: !type:DamageTrigger
+        damage: 600
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:DoActsBehavior
+        acts: [ "Breakage" ]

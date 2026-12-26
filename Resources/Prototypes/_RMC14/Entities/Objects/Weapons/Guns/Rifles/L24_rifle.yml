@@ -322,6 +322,8 @@
   id: BulletRifle888x51mmAP
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: Projectile
     damage:
       types:
@@ -346,6 +348,8 @@
   id: BulletRifle888x51mmHEAP
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMURicochetProjectile # CMU14
+    remaining: 3
   - type: Projectile
     damage:
        types:

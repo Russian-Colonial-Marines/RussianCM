@@ -108,6 +108,9 @@ public sealed partial class RMCProjectileSystem : EntitySystem
         if (!projectile.Comp.ShotFrom.Value.TryDistance(EntityManager, _transform, targetCoordinates, out var distance))
             return;
 
+        if (TryComp<CMURicochetProjectileComponent>(projectile, out var bounce)) // CMU14
+            distance += bounce.Travelled;
+
         var minDamage = args.Damage.GetTotal() * projectile.Comp.MinRemainingDamageMult;
         foreach (var threshold in projectile.Comp.Thresholds)
         {

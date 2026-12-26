@@ -427,6 +427,10 @@
   name: TC2 CMB riot shield
   description: Yellowish protective glass piece, can be lifted up when needed, makes you see everything in yellow.
   components:
+  - type: RuMCVisorArmor
+    accessory: true
+    bullet: 5
+    melee: 10
   - type: Sprite
     sprite: _RMC14/Objects/Clothing/Mask/swat_shield.rsi
   - type: Clothing

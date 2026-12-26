@@ -3,13 +3,17 @@
   id: CMUWallLamentRockDark
   name: rock wall
   description: A rough wall of hardened rock.
+  components:
+  - type: CMURicochetSurface # CMU14
 
 - type: entity
   parent: RMCWallStrataIce
   id: CMUWallLamentRock
   name: rock wall
   description: A rough wall of hardened rock.
-  
+  components:
+  - type: CMURicochetSurface # CMU14
+
 - type: entity
   id: CMUFogWallLamentWaterfallMist
   name: waterfall mist

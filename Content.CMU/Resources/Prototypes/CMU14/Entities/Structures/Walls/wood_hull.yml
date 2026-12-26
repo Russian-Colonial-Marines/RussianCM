@@ -1,5 +1,5 @@
 - type: entity
-  parent: CMBaseWallInvincible
+  parent: CMUBaseMaterialWallInvincible # CMU14
   id: CMUWallWoodReinforcedHeavy
   name: heavy reinforced wood hull
   description: A huge chunk of ultra-reinforced wood used to separate rooms. Looks virtually indestructible.

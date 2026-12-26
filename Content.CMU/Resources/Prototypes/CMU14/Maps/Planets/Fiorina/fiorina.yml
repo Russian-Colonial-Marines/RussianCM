@@ -27,6 +27,7 @@
     platoonsOpfor:
     - LACN
     - UPP
+    - VDV
     - BEAR
     defaultgovfor: WEYU
     defaultopfor: LACN

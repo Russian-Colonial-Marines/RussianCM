@@ -39,6 +39,8 @@
     - ProdigySF
     platoonsOpfor:
     - UPP
+    - VDV
+    - BEAR
     defaultgovfor: HAZOPS
     defaultopfor: UPP
     govforinship: true

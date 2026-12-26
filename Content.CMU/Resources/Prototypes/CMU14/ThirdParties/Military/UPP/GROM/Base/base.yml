@@ -1,5 +1,5 @@
 - type: entity
-  parent: CMMobHuman
+  parent: [ CMMobHuman, RuMCUPPRandomSkin ]
   id: AU14BaseMobSpeciesOrganicUPPGROM
   suffix: AU14, UPP, GROM
   abstract: true

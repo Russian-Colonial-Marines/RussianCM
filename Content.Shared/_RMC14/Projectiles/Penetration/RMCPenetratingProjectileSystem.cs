@@ -66,6 +66,12 @@ public sealed partial class RMCPenetratingProjectileSystem : EntitySystem
         if(!TryComp(ent, out ProjectileComponent? projectile) || ent.Comp.ShotFrom == null)
             return;
 
+        // CMU14: this contact bounced instead of penetrating the surface.
+        if (TryComp<CMURicochetProjectileComponent>(ent, out var bounce) &&
+            bounce.LastSurface == args.OtherEntity &&
+            !ent.Comp.HitTargetIds.Contains(GetNetEntity(args.OtherEntity).Id))
+            return;
+
         var rangeLoss = ent.Comp.RangeLossPerHit;
         var damageLoss = ent.Comp.DamageMultiplierLossPerHit;
        _rmcSize.TryGetSize(args.OtherEntity, out var size);
