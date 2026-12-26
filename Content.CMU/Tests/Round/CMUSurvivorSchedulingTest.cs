@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Content.Server.CMU14.Lobby;
 using Content.Server.CMU14.Round;
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Presets;
@@ -29,6 +30,7 @@ public sealed class CMUSurvivorSchedulingTest : ContentUnitTest
     private static readonly ProtoId<GamePresetPrototype> Preset = "DistressSignal";
     private IPrototypeManager _prototypes = default!;
     private AuRoundSystem _round = default!;
+    private CMUEventAccessSystem _access = default!;
     private Dictionary<NetUserId, PlayerGameStatus> _statuses = default!;
     private int _connected = 100;
 
@@ -94,6 +96,8 @@ public sealed class CMUSurvivorSchedulingTest : ContentUnitTest
         systems.Setup(manager => manager.GetEntitySystem<PlatoonSpawnRuleSystem>())
             .Returns(new PlatoonSpawnRuleSystem());
         var entities = new Mock<IEntityManager>();
+        _access = new CMUEventAccessSystem();
+        entities.Setup(manager => manager.System<CMUEventAccessSystem>()).Returns(_access);
         entities.SetupGet(manager => manager.EntitySysManager).Returns(systems.Object);
         var random = new Mock<IRobustRandom>();
         random.Setup(value => value.Next(It.IsAny<int>())).Returns(0);
@@ -114,6 +118,14 @@ public sealed class CMUSurvivorSchedulingTest : ContentUnitTest
             "CMUTestLargeSurvivors", "CMUTestSmallSurvivors",
         });
         state.SetPlanet("CMUTestPlanet", planet);
+    }
+
+    [Test]
+    public void PveLobbyLeavesSurvivorSpawnsToTheGameMaster()
+    {
+        typeof(CMUEventAccessSystem).GetProperty(nameof(CMUEventAccessSystem.PveLobby))!.SetValue(_access, true);
+        Assert.That(_round.TryLockDistressSignalThirdParties(out var count, revalidate: true), Is.False);
+        Assert.That(count, Is.Zero);
     }
 
     [Test]

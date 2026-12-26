@@ -437,8 +437,10 @@ public sealed class CmuHudWorkspaceTest : GameTest
                 ghost.Visible = true;
                 ghost.Update(12, true);
                 var parent = ghost.Parent;
-                var buttons = Descendants(ghost).OfType<Button>().ToArray();
+                // PvE operation and map editing controls are hidden for ordinary ghosts.
+                var buttons = Descendants(ghost).OfType<Button>().Where(b => b.VisibleInTree).ToArray();
                 var labels = new[] { "Вернуться", "Телепорт", "Роли (12)", "Возродиться" };
+                Assert.That(buttons, Has.Length.EqualTo(labels.Length));
                 for (var i = 0; i < buttons.Length; i++)
                     buttons[i].Text = labels[i];
                 Settle();

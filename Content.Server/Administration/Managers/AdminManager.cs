@@ -259,6 +259,7 @@ namespace Content.Server.Administration.Managers
         public void Initialize()
         {
             _sawmill = _logManager.GetSawmill("admin");
+            LoadStandingGms(); // CMU14: content CVars are registered by this point.
 
             _netMgr.RegisterNetMessage<MsgUpdateAdminStatus>();
 
@@ -326,7 +327,6 @@ namespace Content.Server.Administration.Managers
 
         void IPostInjectInit.PostInject()
         {
-            LoadStandingGms(); // CMU14
             _playerManager.PlayerStatusChanged += PlayerStatusChanged;
             _conGroup.Implementation = this;
         }
