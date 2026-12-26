@@ -10,6 +10,8 @@ namespace Content.Client.CMU14.Expeditions;
 
 public sealed partial class CMUXenoPanelEui : BaseEui
 {
+    [Dependency] private ILocalizationManager _loc = default!;
+
     private CMUXenoPanelWindow? _window;
     private CMUXenoPanelState _state = new();
     private NetEntity? _member;
@@ -28,7 +30,7 @@ public sealed partial class CMUXenoPanelEui : BaseEui
                 SendMessage(new CMUXenoPanelMessage { Order = CMUXenoOrder.Select, Pack = _state.Packs[args.Id].Number });
         };
         w.Caste.OnItemSelected += args => w.Caste.SelectId(args.Id);
-        for (var i = 0; i < _layouts.Length; i++) w.LayoutChoice.AddItem(CMUXenoPanelText.Label(_layouts[i]), i);
+        for (var i = 0; i < _layouts.Length; i++) w.LayoutChoice.AddItem(CMUXenoPanelText.Label(_loc, _layouts[i]), i);
         w.LayoutChoice.SelectId(0);
         w.LayoutChoice.OnItemSelected += args => w.LayoutChoice.SelectId(args.Id);
         w.Member.OnItemSelected += args => Show(args.Id);
@@ -57,7 +59,7 @@ public sealed partial class CMUXenoPanelEui : BaseEui
         if (order == CMUXenoOrder.Dismiss && _confirm != _state.Selected)
         {
             _confirm = _state.Selected;
-            w.Dismiss.Text = Loc.GetString("cmu-xeno-confirm");
+            w.Dismiss.Text = _loc.GetString("cmu-xeno-confirm");
             Timer.Spawn(TimeSpan.FromSeconds(4), CancelDismiss);
             return;
         }
@@ -71,7 +73,7 @@ public sealed partial class CMUXenoPanelEui : BaseEui
              !float.TryParse(w.X.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out msg.X) ||
              !float.TryParse(w.Y.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out msg.Y)))
         {
-            w.Status.SetMessage(Loc.GetString("cmu-xeno-invalid"));
+            w.Status.SetMessage(_loc.GetString("cmu-xeno-invalid"));
             return;
         }
         SendMessage(msg);
@@ -80,7 +82,7 @@ public sealed partial class CMUXenoPanelEui : BaseEui
     private void CancelDismiss()
     {
         _confirm = 0;
-        if (_window is {} w) w.Dismiss.Text = Loc.GetString("cmu-xeno-dismiss");
+        if (_window is {} w) w.Dismiss.Text = _loc.GetString("cmu-xeno-dismiss");
     }
 
     public override void HandleState(EuiStateBase state)
@@ -89,7 +91,7 @@ public sealed partial class CMUXenoPanelEui : BaseEui
         if (_state.Selected != panel.Selected) CancelDismiss();
         if (_state.Castes.Count == 0 && panel.Castes.Count > 0)
         {
-            for (var i = 0; i < panel.Castes.Count; i++) w.Caste.AddItem(CMUXenoPanelText.Label(panel.Castes[i]), i);
+            for (var i = 0; i < panel.Castes.Count; i++) w.Caste.AddItem(CMUXenoPanelText.Label(_loc, panel.Castes[i]), i);
             w.Caste.SelectId(0);
         }
         _state = panel;
@@ -115,7 +117,7 @@ public sealed partial class CMUXenoPanelEui : BaseEui
         if (index < 0 || index >= _state.Members.Count)
         {
             w.Diagram.SetMembers([], null);
-            w.Activity.SetMessage(Loc.GetString("cmu-xeno-none"));
+            w.Activity.SetMessage(_loc.GetString("cmu-xeno-none"));
             w.Detail.SetMessage("");
             return;
         }

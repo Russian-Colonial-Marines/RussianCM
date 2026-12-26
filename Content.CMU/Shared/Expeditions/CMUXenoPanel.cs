@@ -6,13 +6,13 @@ namespace Content.Shared.CMU14.Expeditions;
 public static class CMUXenoPanelText
 {
     // Keep the command and AI identifiers independent of the display language.
-    public static string Label(string value)
+    public static string Label(ILocalizationManager loc, string value)
     {
         if (value.Length == 0)
             return value;
 
         var key = "cmu-xeno-label-" + value.Replace(' ', '-').ToLowerInvariant();
-        return Loc.TryGetString(key, out var label) ? label : value;
+        return loc.TryGetString(key, out var label) ? label : value;
     }
 }
 

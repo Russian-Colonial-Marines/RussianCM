@@ -87,7 +87,7 @@ public sealed partial class CMUXenoPackSystem
         foreach (var members in ActivePacks())
         {
             var pack = members.Key;
-            var order = CMUXenoPanelText.Label(pack.Order.ToString());
+            var order = CMUXenoPanelText.Label(Loc, pack.Order.ToString());
             state.Packs.Add(new(pack.Number, Loc.GetString("cmu-xeno-pack-label",
                 ("number", pack.Number), ("count", members.Count()), ("map", (int) Transform(pack.Grid).MapID), ("order", order))));
             if (selected == 0) selected = pack.Number;
@@ -107,11 +107,11 @@ public sealed partial class CMUXenoPackSystem
                 var target = brain.Target is {} enemy && Exists(enemy) && Transform(enemy).MapID == Transform(uid).MapID
                     ? _transform.GetWorldPosition(enemy) : (Vector2?) null;
                 var alive = Comp<MobStateComponent>(uid).CurrentState == MobState.Alive;
-                var decision = CMUXenoPanelText.Label(alive ? brain.Decision.ToString() : "Critical");
-                var name = $"#{uid.Id}  {CMUXenoPanelText.Label(march.Caste)}  ·  {decision}";
+                var decision = CMUXenoPanelText.Label(Loc, alive ? brain.Decision.ToString() : "Critical");
+                var name = $"#{uid.Id}  {CMUXenoPanelText.Label(Loc, march.Caste)}  ·  {decision}";
                 var action = ally.PanelPlan ?? brain.PlanReason;
-                var job = CMUXenoPanelText.Label(march.Job);
-                var exchange = CMUXenoPanelText.Label(brain.Exchange.ToString());
+                var job = CMUXenoPanelText.Label(Loc, march.Job);
+                var exchange = CMUXenoPanelText.Label(Loc, brain.Exchange.ToString());
                 var summary = $"{name}\n{job}  ·  {exchange}  ·  {action}";
                 var detail = Loc.GetString("cmu-xeno-combat-stats", ("landed", brain.LandedSlashes),
                     ("taken", brain.DamageEvents), ("dps", brain.IncomingDps.ToString("F1"))) + "\n" +
