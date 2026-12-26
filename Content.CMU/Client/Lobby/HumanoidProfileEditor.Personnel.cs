@@ -94,7 +94,7 @@ public sealed partial class HumanoidProfileEditor
             return Folder.Identity;
         if (index is 0 or RegulationAppearanceTabIndex or MarkingsTabIndex)
             return Folder.Appearance;
-        if (index is InsurgencyTabIndex or ColonyFallTabIndex or DistressSignalTabIndex or ForceOnForceTabIndex)
+        if (page == PveTab || index is InsurgencyTabIndex or ColonyFallTabIndex or DistressSignalTabIndex or ForceOnForceTabIndex)
             return Folder.Roles;
         return Folder.Special;
     }
@@ -138,7 +138,7 @@ public sealed partial class HumanoidProfileEditor
         LookSection.Pressed = folder == Folder.Appearance;
         RolesSection.Pressed = folder == Folder.Roles;
         SpecialSection.Pressed = folder == Folder.Special;
-        RoundPreferencePanel.Visible = RolesSection.Pressed;
+        RoundPreferencePanel.Visible = RolesSection.Pressed && index != PveTabIndex;
 
         if (_openFolder != folder)
         {

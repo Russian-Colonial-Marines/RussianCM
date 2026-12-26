@@ -14,11 +14,11 @@ run-name: >-
 
 on:
   push:
-    branches: [master, staging, stable]
+    branches: [pve] # CMU14: PvE integration branch
   merge_group:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, closed] # CMU14: closures only signal Labels.
-    branches: [master, staging, stable]
+    branches: [pve] # CMU14: PvE integration branch
 
 permissions:
   actions: read
@@ -26,10 +26,10 @@ permissions:
   pull-requests: read
 
 concurrency:
-  # CMU14: supersede old PR revisions and intermediate master pushes. Keep merge queue entries independent.
+  # CMU14: supersede old PR revisions and intermediate PvE pushes. Keep merge queue entries independent.
   group: >-
     ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && format('ci-pr-{0}', github.event.number) ||
-        github.event_name == 'push' && github.ref == 'refs/heads/master' && 'ci-master' ||
+        github.event_name == 'push' && github.ref == 'refs/heads/pve' && 'ci-pve' ||
         format('ci-run-{0}', github.run_id) }}
   cancel-in-progress: true
 
@@ -446,9 +446,9 @@ jobs:
             --path-pattern '.*Resources/Maps/.*' \
             --validators RobustToolbox/Schemas/mapfile_validators.py
 
-      # CMU14: run the Rust map rules on this runner for ready PRs targeting master.
+      # CMU14: run the Rust map rules on this runner for ready PRs targeting PvE.
       - name: Check affected maps
-        if: github.event_name == 'pull_request' && github.base_ref == 'master'
+        if: github.event_name == 'pull_request' && github.base_ref == 'pve'
         uses: ./.github/map_checker
         with:
           changed-only: 'true'

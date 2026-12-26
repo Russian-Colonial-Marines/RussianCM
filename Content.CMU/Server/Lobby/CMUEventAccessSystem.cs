@@ -89,8 +89,14 @@ public sealed partial class CMUEventAccessSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SetLobbyDefaults();
+        InitializeSquadRules();
         SubscribeNetworkEvent<CMUEventCodeRequestEvent>(OnCodeRequest);
+        SubscribeNetworkEvent<CMUChooseOperationRole>(OnChooseRole);
+        SubscribeLocalEvent<CMUJobPlaytimeQuery>((ref CMUJobPlaytimeQuery query) =>
+            query.Waived = PveLobby && GetOperationRole(query.Job)?.PlayMinutes == CMUOperationDefaults.NoPlaytime);
         SubscribeLocalEvent<PlayerJoinedLobbyEvent>(OnPlayerJoinedLobby);
+        SubscribeLocalEvent<GameRunLevelChangedEvent>(_ => Changed?.Invoke());
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
         SubscribeLocalEvent<StationJobsGetCandidatesEvent>(OnGetCandidates);
         SubscribeLocalEvent<GetDisallowedJobsEvent>(OnGetDisallowedJobs);
@@ -119,14 +125,15 @@ public sealed partial class CMUEventAccessSystem : EntitySystem
         _groups.Select(pair => (pair.Key, pair.Value.Jobs.Count, pair.Value.Players.Count));
 
     public bool CanAccessJob(NetUserId player, ProtoId<JobPrototype> job) =>
-        !Enabled || _groups.Values.All(group => !group.Jobs.Contains(job) || group.Players.Contains(player));
+        CanAccessOperation(player, job.Id) &&
+        (!Enabled || _groups.Values.All(group => !group.Jobs.Contains(job) || group.Players.Contains(player)));
 
     public HumanoidCharacterProfile GetEffectiveProfile(NetUserId player, HumanoidCharacterProfile profile)
     {
-        if (!Enabled)
+        if (!Enabled && !HasOperation)
             return profile;
 
-        var jobs = CMUEventJobCatalog.GetJobs(_prototypes);
+        var jobs = CMUEventJobCatalog.GetJobs(_prototypes, PveLobby);
         var govfor = jobs.Any(job => job.RoundSide == RoundJobSide.Govfor && CanAccessJob(player, job.ID));
         var opfor = jobs.Any(job => job.RoundSide == RoundJobSide.Opfor && CanAccessJob(player, job.ID));
         if (govfor == opfor)
@@ -196,6 +203,7 @@ public sealed partial class CMUEventAccessSystem : EntitySystem
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
     {
+        ClearOperation();
         _groups.Clear();
         _nextAttempt.Clear();
         Enabled = false;
@@ -226,11 +234,25 @@ public sealed partial class CMUEventAccessSystem : EntitySystem
         }
     }
 
-    public HashSet<ProtoId<JobPrototype>> GetLockedJobs(NetUserId player) => !Enabled ? [] : _groups.Values
-        .Where(group => !group.Players.Contains(player)).SelectMany(group => group.Jobs).ToHashSet();
+    public HashSet<ProtoId<JobPrototype>> GetLockedJobs(NetUserId player)
+    {
+        HashSet<ProtoId<JobPrototype>> locked = !Enabled ? [] : _groups.Values
+            .Where(group => !group.Players.Contains(player)).SelectMany(group => group.Jobs).ToHashSet();
+        locked.UnionWith(_unlisted);
+        foreach (var job in _roles.Keys)
+        {
+            if (!CanAccessOperation(player, job))
+                locked.Add(job);
+        }
+        return locked;
+    }
 
-    private void SendState(ICommonSession player) =>
-        RaiseNetworkEvent(new CMUEventAccessStateEvent(Enabled, GetLockedJobs(player.UserId)), player.Channel);
+    private void SendState(ICommonSession player)
+    {
+        var locked = GetLockedJobs(player.UserId);
+        RaiseNetworkEvent(new CMUEventAccessStateEvent(Enabled, locked), player.Channel);
+        SendBoard(player, locked);
+    }
 
     private void SendStates()
     {

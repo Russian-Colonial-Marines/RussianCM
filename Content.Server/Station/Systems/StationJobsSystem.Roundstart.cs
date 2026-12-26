@@ -227,6 +227,15 @@ public sealed partial class StationJobsSystem
                     : new Dictionary<ProtoId<JobPrototype>, int?>());
         }
 
+        // CMU14 Begin: the local roll shares one pool of squad seats per side.
+        var takeSquadSeat = EntityManager.System<CMUEventAccessSystem>().LimitSquadRoll(stationJobs);
+        foreach (var (forced, _) in assigned.Values)
+        {
+            if (forced is { } job)
+                takeSquadSeat?.Invoke(job);
+        }
+        // CMU14 End
+
         // Jobs assigned after this point must satisfy bans, antag restrictions, and any other candidate filter.
         // The minimum phase selects players for a job, and the maximum phase selects jobs for a player.
         var jobCandidates = GetJobCandidates(profiles);
@@ -260,6 +269,7 @@ public sealed partial class StationJobsSystem
 
                         AssignPlayer(player, job, station, stationJobs, stationMinimumJobs,
                             jobCandidates, playerCandidates, profiles, assigned);
+                        takeSquadSeat?.Invoke(job); // CMU14
                     }
                 }
             }
@@ -297,6 +307,7 @@ public sealed partial class StationJobsSystem
                     {
                         AssignPlayer(player, job, station, stationJobs, stationMinimumJobs,
                             jobCandidates, playerCandidates, profiles, assigned);
+                        takeSquadSeat?.Invoke(job); // CMU14
                     }
                 }
             }

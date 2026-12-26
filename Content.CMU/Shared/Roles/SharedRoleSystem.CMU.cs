@@ -1,3 +1,5 @@
+using Content.Shared._RMC14.Roles;
+using Content.Shared.CMU14.Lobby;
 using Content.Shared.Traits;
 using Robust.Shared.Prototypes;
 
@@ -14,6 +16,24 @@ public abstract partial class SharedRoleSystem
     ///     leaves this job out.
     /// </summary>
     private HashSet<JobRequirement>? CMUWithTraitJobLimits(JobPrototype job, HashSet<JobRequirement>? requirements)
+    {
+        var result = CMUCachedTraitLimits(job, requirements);
+        if (result == null || result.Count == 0)
+            return result;
+
+        var query = new CMUJobPlaytimeQuery(job.ID);
+        RaiseLocalEvent(ref query);
+        if (!query.Waived)
+            return result;
+
+        // The cached requirements belong to the job and must survive roster changes.
+        var filtered = new HashSet<JobRequirement>(result);
+        filtered.RemoveWhere(requirement => requirement is DepartmentTimeRequirement or RoleTimeRequirement
+            or OverallPlaytimeRequirement or TotalJobsTimeRequirement or TotalDepartmentsTimeRequirement);
+        return filtered;
+    }
+
+    private HashSet<JobRequirement>? CMUCachedTraitLimits(JobPrototype job, HashSet<JobRequirement>? requirements)
     {
         var traitCount = ProtoMan.Count<TraitPrototype>();
         if (traitCount != _cmuTraitCount)

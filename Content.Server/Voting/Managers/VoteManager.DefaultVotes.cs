@@ -44,6 +44,10 @@ namespace Content.Server.Voting.Managers
 
         public void CreateStandardVote(ICommonSession? initiator, StandardVoteType voteType, string[]? args = null)
         {
+            // CMU14 Begin: operation maps and game mode belong to the GM.
+            if (voteType is StandardVoteType.Preset or StandardVoteType.Map && _cfg.GetCVar(CCVars.CMUPveLobby))
+                return;
+            // CMU14 End
             if (initiator != null && args == null)
                 _adminLogger.Add(LogType.Vote, LogImpact.Medium, $"{initiator} initiated a {voteType.ToString()} vote");
             else if (initiator != null && args != null)

@@ -45,6 +45,12 @@ public sealed partial class AuVoteRuleSystem : GameRuleSystem<AuVoteRuleComponen
         _voteDelayGen++;
         var gen = _voteDelayGen;
         _voteStartDelayed = false;
+        if (_cfg.GetCVar(CCVars.CMUPveLobby))
+        {
+            _waitingForMinimumPlayers = _pausedForMinimumPlayers = false;
+            _entityManager.System<AuRoundSystem>().PrepareOperation();
+            return;
+        }
         var delay = TimeSpan.FromSeconds(_cfg.GetCVar(CCVars.VoteStartDelay));
         if (delay > TimeSpan.Zero
                 && _playerManager.PlayerCount < _cfg.GetCVar(CCVars.VoteStartDelayMinPlayers))
@@ -79,7 +85,7 @@ public sealed partial class AuVoteRuleSystem : GameRuleSystem<AuVoteRuleComponen
 
     private void TryStartVoteSequence()
     {
-        if (_voteStartDelayed || _startedForLobby)
+        if (_voteStartDelayed || _startedForLobby || _cfg.GetCVar(CCVars.CMUPveLobby))
             return;
 
         if (!AuLobbyVoteGate.ShouldStartVoteSequence(

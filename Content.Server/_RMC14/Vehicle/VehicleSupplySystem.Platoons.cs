@@ -65,7 +65,8 @@ public sealed partial class VehicleSupplySystem
         var platoon = GetSupplyPlatoon(side);
         return platoon == null
             ? new List<VehicleSupplyEntry>()
-            : console.Vehicles.Where(entry => platoon.VehicleSupplyCatalog.Contains(entry.Vehicle) && ModeAllowsVehicle(side, entry)).ToList();
+            : FilterOperationCatalog(side, console.Vehicles.Where(entry =>
+                platoon.VehicleSupplyCatalog.Contains(entry.Vehicle) && ModeAllowsVehicle(side, entry))); // CMU14
     }
 
     private List<IssuedVehicle> GetIssued(string side)
@@ -77,7 +78,7 @@ public sealed partial class VehicleSupplySystem
 
     private bool CanIssueVehicle(string? side, VehicleSupplyEntry entry, EntityUid? ignoreLift = null)
     {
-        if (!ModeAllowsVehicle(side, entry) || side == null || GetSupplyPlatoon(side) is not { } platoon ||
+        if (OperationBlocked(side, entry.Vehicle.Id) || !ModeAllowsVehicle(side, entry) || side == null || GetSupplyPlatoon(side) is not { } platoon ||
             !platoon.VehicleSupplyCatalog.Contains(entry.Vehicle))
             return false;
 

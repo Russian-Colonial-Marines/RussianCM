@@ -82,6 +82,13 @@ namespace Content.Server.GameTicking.Commands
             }
 
             var station = stationUid.Value;
+            // CMU14 Begin
+            if (!_entManager.System<Content.Server.CMU14.Lobby.CMUEventSlotsSystem>().CanLateJoin(player.UserId, station, id))
+            {
+                shell.WriteLine(Loc.GetString("cmu-latejoin-selection-unavailable"));
+                return;
+            }
+            // CMU14 End
             _entManager.System<Content.Server.CMU14.Yautja.YautjaPredatorRoundSystem>().PrepareLateJoinSlot(player, jobPrototype.ID); // CMU14: clan leaders don't use a hunter slot
             if (stationJobs.TryGetJobSlot(station, jobPrototype, out var slots) == false || slots == 0)
             {

@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Linq;
+using Content.Server.CMU14.Lobby; // CMU14: scenario deployment.
 using Content.Server.Access.Systems;
 using Content.Server.CMU14.Roles;
 using Content.Server.CMU14.Diagnostics.Performance; // CMU14
@@ -23,6 +24,7 @@ using Content.Shared.Access;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Administration.Logs;
+using Content.Shared.CMU14.Lobby; // CMU14: per-role equipment.
 using Content.Shared.CMU14.CharacterDescription;
 using Content.Shared.CMU14.Medical.Blood; // CMU14
 using Content.Shared.Body;
@@ -249,12 +251,25 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
         using var operation = _performance.MeasureOperation("player-spawn", job?.Id); // CMU14: retain slow spawn attribution.
         string? jobId = job?.ToString();
         var originalJob = job;
+        // CMU14 Begin: resolve before creating the body, including jobs with a custom entity.
+        var operationRole = _cmuSpawningPlayer == null ? null :
+            EntityManager.System<CMUEventAccessSystem>().GetOperationRole(jobId);
+        if (operationRole != null)
+            coordinates = EntityManager.System<CMUOperationDeploymentSystem>().Resolve(operationRole, coordinates);
+        // CMU14 End
         _prototypeManager.Resolve(originalJob, out JobPrototype? originalPrototype);
         var originalSide = _roundJobProfiles.GetRoundSide(originalPrototype, jobId);
         var team = GetTeamForSide(originalSide);
+        // CMU14 Begin: keep the station job for access and choose the operation's force profile for this body.
+        var unit = operationRole != null && originalPrototype != null &&
+            EntityManager.System<CMUEventAccessSystem>() is { PveLobby: true } accessSystem
+            ? accessSystem.OperationPlatoon(originalPrototype, operationRole) : null;
+        if (unit != null && originalPrototype != null)
+            job = CMUOperationUnits.Variant(ProtoMan, originalPrototype, unit.ID).ID;
+        // CMU14 End
         if (!string.IsNullOrEmpty(jobId))
         {
-            var platoon = originalSide switch
+            var platoon = unit ?? originalSide switch
             {
                 RoundJobSide.Govfor => _platoonSpawnRuleSystem.SelectedGovforPlatoon,
                 RoundJobSide.Opfor => _platoonSpawnRuleSystem.SelectedOpforPlatoon,
@@ -286,7 +301,11 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
         // --- Platoon job override logic end ---
 
         // cmu edit start: the platoon's own versions of starting gear and loadout equipment
-        using var cmuGearOverrides = CMUPushGearOverrides(originalSide);
+        // CMU14 Begin: a GM kit resolves unit replacements once, before applying explicit item choices.
+        var customGear = operationRole is { Gear.Length: > 0 } or { Items.Length: > 0 };
+        var issued = customGear && EntityManager.System<CMUEventAccessSystem>().PveLobby;
+        using var cmuGearOverrides = issued ? CMUPushGearOverrides(RoundJobSide.None) : CMUPushGearOverrides(originalSide, unit);
+        // CMU14 End
         // cmu edit end
 
         _prototypeManager.Resolve(job, out var prototype);
@@ -318,6 +337,7 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
         {
             DebugTools.Assert(entity is null);
             var jobEntity = Spawn(prototype.JobEntity, coordinates);
+            CMUAssignOperationUnit(jobEntity, unit); // CMU14
             _mindSystem.MakeSentient(jobEntity);
 
             if (profile != null &&
@@ -387,6 +407,7 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
             throw new ArgumentException($"Invalid species prototype was used: {speciesId}");
 
         entity ??= Spawn(species.Prototype, coordinates);
+        CMUAssignOperationUnit(entity.Value, unit); // CMU14
 
         if (profile != null && prototype is not { UsePlayerProfile: false })
         {
@@ -403,21 +424,32 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
                 BakeCharacterDescription(entity.Value, profile, prototype?.ID); // cmu edit
         }
 
+        // CMU14 Begin: personal gear must not occupy slots configured by the operation.
+        if (customGear)
+            loadout = null;
+        // CMU14 End
         if (loadout != null && loadoutProto != null)
         {
             EquipRoleLoadout(entity.Value, loadout, loadoutProto, applyEffects: false);
             EquipSpecialLoadout(entity.Value, profile, loadoutProto);
         }
 
-        if (prototype?.StartingGear != null)
-        {
-            // cmu edit start: the platoon's own starting gear for this job, if it has one
-            var startingGear = ProtoMan.Index<StartingGearPrototype>(CMUPlatoonStartingGear(originalSide, prototype.ID, prototype.StartingGear.Value));
-            // cmu edit end
-            EquipStartingGear(entity.Value, startingGear, raiseEvent: false);
-        }
+        // CMU14 Begin: start with the selected preset or the platoon's actual kit for this job.
+        StartingGearPrototype? startingGear = null;
+        if (issued && originalPrototype != null && operationRole != null)
+            startingGear = CMUOperationUnits.Issued(ProtoMan, EntityManager.ComponentFactory, originalPrototype, unit, operationRole.Gear);
+        else if (unit != null && originalPrototype != null)
+            startingGear = CMUOperationUnits.Basis(ProtoMan, originalPrototype, unit, "");
+        else if (operationRole is { Gear.Length: > 0 })
+            startingGear = ProtoMan.Index<StartingGearPrototype>(operationRole.Gear);
+        else if (prototype?.StartingGear != null)
+            startingGear = ProtoMan.Index<StartingGearPrototype>(CMUPlatoonStartingGear(originalSide, prototype.ID, prototype.StartingGear.Value));
+        if (operationRole is { Items.Length: > 0 })
+            startingGear = CMUOperationKit.Apply(startingGear, operationRole.Items);
+        EquipStartingGear(entity.Value, startingGear, raiseEvent: false);
+        // CMU14 End
 
-        if (!Equals(job, originalJob) && originalPrototype?.StartingGear != null)
+        if (!customGear && !Equals(job, originalJob) && originalPrototype?.StartingGear != null)
         {
             var origGear = _prototypeManager.Index<StartingGearPrototype>(originalPrototype.StartingGear);
             // var newGear intentionally unused
@@ -493,7 +525,8 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
         DoJobSpecials(job, entity.Value);
         ApplySyntheticGeneration(entity.Value, prototype, profile); // CMU14: job setup must not overwrite generation mechanics.
 
-        EquipGlobalLoadout(entity.Value, profile); // CMU14: apply once, after job gear and specials.
+        if (!customGear) // CMU14: apply once, after job gear and specials.
+            EquipGlobalLoadout(entity.Value, profile);
 
         // Job profiles establish the base skill preset, so loadout upgrades must run afterwards.
         if (loadout != null && loadoutProto != null)
@@ -546,7 +579,9 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
             {
                 var candidates = team == "govfor" ? _govforSquads : _opforSquads;
                 var isSergeant = IsSquadLeaderRole(originalPrototype, originalJobId);
-                protoId = CMUPickSquad(candidates, job, originalPrototype, originalJobId, isSergeant, profile);
+                if (CMUPickSquad(candidates, job, originalPrototype, originalJobId, isSergeant, profile) is not { } picked)
+                    return; // CMU14: never overflow into a closed or full squad.
+                protoId = picked;
             }
             // cmu edit end
         }
@@ -598,9 +633,10 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
         var faction = team == "govfor" ? GovforNpcFaction : OpforNpcFaction;
         _npcFaction.AddFaction((entity, default), faction);
 
-        PlatoonPrototype? selectedPlatoon = team == "govfor"
-            ? _platoonSpawnRuleSystem.SelectedGovforPlatoon
-            : _platoonSpawnRuleSystem.SelectedOpforPlatoon;
+        // CMU14 Begin
+        var selectedPlatoon = TryComp<CMUOperationUnitComponent>(entity, out var unit) ? unit.Platoon :
+            team == "govfor" ? _platoonSpawnRuleSystem.SelectedGovforPlatoon : _platoonSpawnRuleSystem.SelectedOpforPlatoon;
+        // CMU14 End
 
         if (selectedPlatoon == null)
             return;

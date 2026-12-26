@@ -115,6 +115,11 @@ public sealed partial class HumanoidProfileEditor
         TabContainer.SetTabTitle(TraitsTabIndex, Loc.GetString("humanoid-profile-editor-traits-tab"));
         TabContainer.SetTabTitle(MarkingsTabIndex, Loc.GetString("humanoid-profile-editor-markings-tab"));
         SetupGamemodeTabTitles();
+        // CMU14 Begin
+        TabContainer.SetTabTitle(PveTabIndex, Loc.GetString("cmu-pve-tab"));
+        ClearPveChoice.OnPressed += _ => EventAccess.ChooseOperationRole(null);
+        RefreshPveRoles();
+        // CMU14 End
         // CMU14: Force on Force roles, hijacking, announcements and identification.
         InitializeForceOnForcePreferences();
         TabContainer.OnTabChanged += RefreshJobSelectorsIfNeeded; // CMU14: populate pending role lists before displaying them.
@@ -527,7 +532,7 @@ public sealed partial class HumanoidProfileEditor
         var previousSignature = _previewJobSignature;
         _previewJobs.Clear();
         if (Profile != null)
-            _previewJobs.AddRange(LobbyHighJobPreview.GetHighPriorityJobs(EventProfile()!, _prototypeManager)
+            _previewJobs.AddRange(EventAccess.PvePreview() ?? LobbyHighJobPreview.GetHighPriorityJobs(EventProfile()!, _prototypeManager)
                 .Where(entry => !EventAccess.IsLocked(entry.Job.ID))); // CMU14
 
         _previewJobSignature = LobbyHighJobPreview.GetSignature(_previewJobs);

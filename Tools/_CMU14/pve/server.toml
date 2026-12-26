@@ -1,0 +1,57 @@
+# Dedicated operation server. Serve the bundled client from this instance via Hybrid ACZ.
+[net]
+port = 1213
+tickrate = 30
+
+[log]
+path = "/data/logs"
+
+[status]
+enabled = true
+
+[hub]
+advertise = false
+
+[auth]
+mode = 1
+allowlocal = false
+
+[console]
+loginlocal = false
+
+[server]
+id = "rumc-pve"
+
+[game]
+hostname = "[RU][PvE] Russian Colonial Marines 14"
+desc = "Операции с ведущим. Прочитайте брифинг, выберите роль и подтвердите готовность в лобби."
+defaultpreset = "CMUPveOperation"
+lobbyenabled = true
+lobbyduration = 300
+maxplayers = 64
+soft_max_players = 64
+
+[rmc]
+lobby_start_paused = true
+lobby_min_players = 1
+
+[cmu.game]
+pve_lobby = true
+vote_start_delay = 0
+
+[database]
+engine = "sqlite"
+sqlite_dbpath = "pve.db"
+
+[adminlogs]
+enabled = true
+server_name = "rumc-pve"
+
+[infolinks]
+github = "https://github.com/Russian-Colonial-Marines/RussianCM/tree/pve"
+
+[build]
+fork_id = "rumc-pve"
+engine_version = "297.0.6"
+source_url = "https://github.com/Russian-Colonial-Marines/RussianCM"
+source_branch_name = "pve"

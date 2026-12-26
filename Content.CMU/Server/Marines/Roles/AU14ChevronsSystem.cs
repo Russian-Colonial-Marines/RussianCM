@@ -249,6 +249,9 @@ public sealed partial class ChevronSystem : EntitySystem
     /// Checks the mob's NpcFactionMemberComponent to determine if they are govfor or opfor, then returns the corresponding platoon from PlatoonSpawnRuleSystem
     private PlatoonPrototype? ResolvePlatoonFromMobFaction(EntityUid mob)
     {
+        if (TryComp<Content.Server.CMU14.Lobby.CMUOperationUnitComponent>(mob, out var unit))
+            return unit.Platoon;
+
         if (!TryComp<NpcFactionMemberComponent>(mob, out var factionMember))
             return null;
 

@@ -1,0 +1,6 @@
+- type: entity
+  parent: RMCAdminObserver
+  id: CMUMapDraftGhost
+  name: map editor
+  save: false
+  categories: [ HideSpawnMenu ]

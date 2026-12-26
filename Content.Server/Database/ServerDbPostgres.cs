@@ -46,7 +46,15 @@ namespace Content.Server.Database
                 await using var ctx = new PostgresServerDbContext(_options);
                 try
                 {
-                    await ctx.Database.MigrateAsync();
+                    // CMU14 Begin: a secondary instance may use the main schema without owning it.
+                    if (cfg.GetCVar(CCVars.CMUSharedPostgres))
+                    {
+                        if ((await ctx.Database.GetPendingMigrationsAsync()).Any())
+                            throw new InvalidOperationException("The shared database needs migrations from the main server.");
+                    }
+                    else
+                        await ctx.Database.MigrateAsync();
+                    // CMU14 End
                 }
                 finally
                 {

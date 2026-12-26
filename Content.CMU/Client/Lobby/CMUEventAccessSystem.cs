@@ -24,7 +24,7 @@ public sealed partial class CMUEventAccessSystem : EntitySystem
 
     public bool IsLocked(ProtoId<JobPrototype> job) => _locked.Contains(job);
 
-    public bool CanAccessSide(RoundJobSide side) => !Enabled ||
+    public bool CanAccessSide(RoundJobSide side) => !Enabled && !HasOperation ||
         CMUEventJobCatalog.GetJobs(_prototypes).Any(job => job.RoundSide == side && !IsLocked(job.ID));
 
     public ForceOnForceSide EffectiveSide(ForceOnForceSide preferred)
@@ -39,9 +39,20 @@ public sealed partial class CMUEventAccessSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<CMUJobPlaytimeQuery>((ref CMUJobPlaytimeQuery query) =>
+        {
+            var job = query.Job;
+            query.Waived = _board is { Pve: true } && _board.Roles.Any(role =>
+                role.Job == job && role.PlayMinutes == CMUOperationDefaults.NoPlaytime);
+        });
+        SubscribeNetworkEvent<CMUOperationBoard>(OnBoard);
         SubscribeNetworkEvent<CMUEventAccessStateEvent>(OnState);
         SubscribeNetworkEvent<CMUEventCodeResultEvent>(OnResult);
-        SubscribeNetworkEvent<TickerJoinGameEvent>(_ => _window?.Close());
+        SubscribeNetworkEvent<TickerJoinGameEvent>(_ =>
+        {
+            _window?.Close();
+            _boardWindow?.Close();
+        });
         _client.RunLevelChanged += OnRunLevelChanged;
     }
 
@@ -49,6 +60,7 @@ public sealed partial class CMUEventAccessSystem : EntitySystem
     {
         _client.RunLevelChanged -= OnRunLevelChanged;
         _window?.Close();
+        _boardWindow?.Close();
         base.Shutdown();
     }
 
@@ -105,6 +117,8 @@ public sealed partial class CMUEventAccessSystem : EntitySystem
         if (args.NewLevel != ClientRunLevel.Initialize)
             return;
 
+        _board = null;
+        _boardWindow?.Close();
         _locked.Clear();
         Enabled = false;
         _window?.Close();

@@ -316,7 +316,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
 
     private bool CanRequestGhostRole(ICommonSession player, Entity<GhostRoleComponent> role, bool explicitRequest = false) // CMU14
     {
-        if (IsReservedCallIn(player, role.Comp.Identifier, explicitRequest)) // CMU14
+        if (!OperationEligible(role.Comp.Identifier, player.UserId) || IsReservedCallIn(player, role.Comp.Identifier, explicitRequest)) // CMU14
             return false;
         if (!CanRequestGhostRole(player))
             return false;
@@ -423,6 +423,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
         if (!_ghostRoles.ContainsKey(comp.Identifier) || _ghostRoles[comp.Identifier] != role)
             return;
 
+        _operationReservations.Remove(comp.Identifier); // CMU14
         _ghostRoles.Remove(comp.Identifier);
         if (TryComp(role.Owner, out GhostRoleRaffleComponent? raffle))
         {
@@ -675,6 +676,8 @@ public sealed partial class GhostRoleSystem : EntitySystem
     /// <returns>True if takeover was successful, otherwise false.</returns>
     public bool Takeover(ICommonSession player, uint identifier)
     {
+        if (!OperationEligible(identifier, player.UserId)) // CMU14
+            return false;
         // UI entry points validate ghost/lobby state and role eligibility before reaching this raw API.
         // Keeping the gate here prevents sequential programmatic takeovers and leaves spawned roles unusable.
         if (!_ghostRoles.TryGetValue(identifier, out var role))
@@ -828,6 +831,8 @@ public sealed partial class GhostRoleSystem : EntitySystem
                 continue;
             }
 
+            if (player != null && !OperationEligible(id, player.UserId)) // CMU14
+                continue;
             if (_callInChoices.ContainsKey(id)) // CMU14: the raffle already has a winner.
                 continue;
             if (meta.EntityPaused)
@@ -942,6 +947,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
 
     public void Reset(RoundRestartCleanupEvent ev)
     {
+        _operationReservations.Clear(); // CMU14
         ClearCallInCharacters(); // CMU14
         foreach (var session in _openUis.Keys)
         {

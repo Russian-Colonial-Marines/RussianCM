@@ -49,7 +49,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 # Forks should change these to publish to their own infrastructure.
 #
 ROBUST_CDN_URL = "https://cdn.rumc.dev/"
-FORK_ID = "rumc"
+FORK_ID = "rumc-pve"
 
 
 def main():

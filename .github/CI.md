@@ -1,10 +1,13 @@
 # CM14 CI
 
 <!-- CMU14: document the current CI workflow and its companion workflows. -->
-[CI](workflows/ci.yml) runs on pushes and pull requests targeting `master`,
-`staging`, or `stable`, and on merge queue entries. New revisions supersede
-active runs for the same non-draft PR. A newer push to `master` cancels its
-predecessor. Staging, stable and merge queue runs remain independent.
+[CI](workflows/ci.yml) runs on pushes and pull requests targeting `pve` and on
+merge queue entries. New revisions supersede active runs for the same non-draft
+PR. A newer push to `pve` cancels its predecessor. Merge queue runs remain independent.
+
+[RuCM PvE Linux package](workflows/cmu-pve.yml) builds the server and embedded
+client for `pve`. See the [operations guide](../Tools/_CMU14/pve/README.md)
+for installation and rollback.
 
 A PR changing only Markdown files at the repository root or directly under
 `Docs/` checks line endings and reports Required Checks without compiling or
@@ -46,7 +49,7 @@ sprite diffs and advisory comments. Test merge updates share that runner.
 Closing a PR supersedes its active CI run. The close event itself starts no
 tests, and Labels only needs a runner for test merge cleanup.
 
-The Rust map rules run in Validation for ready PRs targeting master. Changed
+The Rust map rules run in Validation for ready PRs targeting `pve`. Changed
 maps on drafts use the path-filtered job in Nightly Integration Tests. To check
 both map trees manually, dispatch that workflow with `maps_only` enabled.
 
@@ -60,7 +63,7 @@ Regular CI excludes that filter from every gameplay shard, including the catch-a
 
 Nightly also checks every map against the engine's map schema. Regular CI uses
 the tested event diff, including newly added and renamed maps. It scans all maps
-on master pushes so changes from a cancelled predecessor remain covered. It
+on `pve` pushes so changes from a cancelled predecessor remain covered. It
 also scans all maps if the diff is unavailable or validation inputs change.
 
 ## Gameplay capacity

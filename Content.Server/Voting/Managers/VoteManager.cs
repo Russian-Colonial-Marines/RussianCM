@@ -332,7 +332,7 @@ namespace Content.Server.Voting.Managers
             msg.CanCall = CanCallVote(player, null, out var isAdmin, out var timeSpan);
             msg.WhenCanCallVote = timeSpan;
 
-            if (isAdmin)
+            if (isAdmin && !_cfg.GetCVar(CCVars.CMUPveLobby)) // CMU14: hide unavailable PvE votes from staff too.
             {
                 msg.VotesUnavailable = Array.Empty<(StandardVoteType, TimeSpan)>();
             }
@@ -359,6 +359,11 @@ namespace Content.Server.Voting.Managers
         {
             isAdmin = false;
             timeSpan = default;
+
+            // CMU14 Begin
+            if (voteType is StandardVoteType.Preset or StandardVoteType.Map && _cfg.GetCVar(CCVars.CMUPveLobby))
+                return false;
+            // CMU14 End
 
             // Admins can always call votes.
             if (_adminMgr.HasAdminFlag(initiator, AdminFlags.Moderator))

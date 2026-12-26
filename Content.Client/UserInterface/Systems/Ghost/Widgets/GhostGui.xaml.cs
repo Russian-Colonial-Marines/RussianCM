@@ -33,6 +33,7 @@ public sealed partial class GhostGui : UIWidget
         GhostRolesButton.OnPressed += _ => GhostRolesPressed?.Invoke();
         GhostRolesButton.OnPressed += _ => GhostRolesButton.StyleClasses.Remove(StyleClass.Negative);
         LateJoinButton.OnPressed += _ => LateJoinPressed?.Invoke();
+        SetupDraftControls(); // CMU14
     }
 
     public void Hide()

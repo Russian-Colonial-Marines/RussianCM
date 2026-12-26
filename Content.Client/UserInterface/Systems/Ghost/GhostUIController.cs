@@ -69,6 +69,10 @@ public sealed partial class GhostUIController : UIController, IOnSystemChanged<G
         }
 
         Gui.Visible = _system?.IsGhost ?? false;
+        // CMU14 Begin
+        Gui.SetDraftMode(IoCManager.Resolve<Robust.Client.Player.IPlayerManager>().LocalEntity is { } editor &&
+            EntityManager.GetComponent<MetaDataComponent>(editor).EntityPrototype?.ID == "CMUMapDraftGhost");
+        // CMU14 End
         // CMU14: the existing respawn action joins Gun Game directly.
         var ticker = EntityManager.System<Content.Client.GameTicking.Managers.ClientGameTicker>();
         Gui.FindControl<Robust.Client.UserInterface.Controls.Button>("LateJoinButton").Text =

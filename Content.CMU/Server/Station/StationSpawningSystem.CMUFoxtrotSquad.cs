@@ -25,7 +25,8 @@ public sealed partial class StationSpawningSystem
         out string squad)
     {
         squad = string.Empty;
-        if (string.IsNullOrEmpty(stationJobId) ||
+        if (EntityManager.System<Content.Server.CMU14.Lobby.CMUEventAccessSystem>().PveLobby ||
+            string.IsNullOrEmpty(stationJobId) ||
             !_cmuFoxtrotSquad.TryPickFoxtrotSquad(station,
                 new ProtoId<JobPrototype>(stationJobId),
                 _cmuSpawningPlayer,

@@ -1,0 +1,18 @@
+# The GM selects the map and units. These flags enable the normal carrier fallback on ship maps.
+- type: gamePreset
+  id: CMUPveOperation
+  name: cmu-pve-mode
+  description: cmu-pve-mode-desc
+  showInVote: false
+  minPlayers: 0
+  requiresGovforVote: true
+  requiresOpforVote: true
+  burrowedLarvaEnabled: false
+  thirdPartyAutoSpawn: false
+  supportedPlanets:
+  - AUPlanetShepherdsPride
+  - SharedPlanetPool
+  - ForceOnForcePlanetPool
+  - CMUDistressPlanetPool
+  rules:
+  - PlatoonSpawn

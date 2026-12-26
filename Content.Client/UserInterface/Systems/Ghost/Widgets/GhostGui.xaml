@@ -7,6 +7,17 @@
         <Button Name="ReturnToBodyButton" StyleClasses="CmuHudButton" Text="{Loc ghost-gui-return-to-body-button}" />
         <Button Name="GhostWarpButton" StyleClasses="CmuHudButton" Text="{Loc ghost-gui-ghost-warp-button}" />
         <Button Name="GhostRolesButton" StyleClasses="CmuHudButton" />
+        <!-- CMU14 Begin -->
+        <Button StyleClasses="CmuHudButton" Name="PveOperation" Access="Public" Visible="False" Text="{Loc cmu-operation-title}" />
+        <BoxContainer Name="DraftButtons" Access="Public" Visible="False">
+            <Button StyleClasses="CmuHudButton" Name="SaveMapDraft" Text="{Loc cmu-map-save}" />
+            <Button StyleClasses="CmuHudButton" Name="MarkDraft" Text="{Loc cmu-pve-mark}" />
+            <Button StyleClasses="CmuHudButton" Name="DraftObjects" Text="{Loc cmu-map-objects}" />
+            <Button StyleClasses="CmuHudButton" Name="DraftTiles" Text="{Loc cmu-map-tiles}" />
+            <Button StyleClasses="CmuHudButton" Name="DraftDecals" Text="{Loc cmu-map-decals}" />
+            <Button StyleClasses="CmuHudButton" Name="LeaveMapDraft" Text="{Loc cmu-map-leave}" />
+        </BoxContainer>
+        <!-- CMU14 End -->
         <Button Name="LateJoinButton" StyleClasses="CmuHudButton" Text="{Loc 'cmu-hud-respawn'}" />
     </hud:CmuHudDock>
 </widgets:GhostGui>

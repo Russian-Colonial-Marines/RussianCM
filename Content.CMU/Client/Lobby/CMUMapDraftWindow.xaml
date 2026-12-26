@@ -1,0 +1,30 @@
+<DefaultWindow xmlns="https://spacestation14.io" xmlns:ui="clr-namespace:Content.Client.CMU14.Lobby" Title="{Loc cmu-map-draft}" MinSize="648 528">
+    <BoxContainer Orientation="Vertical" Margin="12" SeparationOverride="10">
+        <ui:CMUSection>
+            <BoxContainer Orientation="Vertical" SeparationOverride="6">
+                <Label Text="{Loc cmu-map-new}" StyleClasses="LabelHeading" FontColorOverride="#8FD9CD" />
+                <BoxContainer SeparationOverride="8">
+                    <Label Text="{Loc cmu-map-base}" MinWidth="94" />
+                    <OptionButton Name="Source" Access="Public" MinHeight="32" HorizontalExpand="True" />
+                </BoxContainer>
+                <BoxContainer SeparationOverride="6">
+                    <Label Text="{Loc cmu-map-name}" MinWidth="94" />
+                    <LineEdit Name="DraftName" Access="Public" PlaceHolder="{Loc cmu-map-name}" HorizontalExpand="True" />
+                    <ui:CMUActionButton Name="CreateDraft" Access="Public" Primary="True" Text="{Loc cmu-map-create}" Disabled="True" />
+                </BoxContainer>
+                <RichTextLabel Name="NameHelp" Access="Public" MaxWidth="575" />
+            </BoxContainer>
+        </ui:CMUSection>
+        <Label Text="{Loc cmu-map-library}" StyleClasses="LabelHeading" FontColorOverride="#8FD9CD" />
+        <LineEdit Name="FindDraft" Access="Public" PlaceHolder="{Loc cmu-map-find}" />
+        <Label Name="Empty" Access="Public" FontColorOverride="#B2CFDA" ClipText="True" />
+        <ItemList Name="Library" Access="Public" VerticalExpand="True" MinHeight="112" />
+        <BoxContainer SeparationOverride="6">
+            <ui:CMUActionButton Name="EditDraft" Access="Public" Primary="True" Text="{Loc cmu-map-edit}" Disabled="True" />
+            <ui:CMUActionButton Name="UseDraft" Access="Public" Text="{Loc cmu-map-use}" Disabled="True" />
+            <Control HorizontalExpand="True" />
+            <ui:CMUActionButton Name="Reload" Access="Public" Text="{Loc cmu-event-setup-refresh}" />
+        </BoxContainer>
+        <RichTextLabel Name="Status" Access="Public" MaxWidth="554" />
+    </BoxContainer>
+</DefaultWindow>

@@ -7,6 +7,8 @@ using Content.Server.Station.Systems;
 using Content.Shared.CMU14.Round.Roles;
 using Content.Shared.GameTicking;
 using Content.Shared.Roles;
+using Content.Shared.CMU14.Lobby;
+using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server.CMU14.Lobby;
@@ -25,13 +27,95 @@ public sealed partial class CMUEventSlotsSystem : EntitySystem
 
     private sealed record PendingChange(string Side, string Role, int Amount, bool Set);
     private readonly List<PendingChange> _pending = new();
+    private readonly Dictionary<string, EntityUid> _pveStations = new();
+
+    private bool _lateSlotsActive;
+
+    public Dictionary<string, int> OpenPveSlots()
+    {
+        var result = new Dictionary<string, int>();
+        foreach (var (job, station) in _pveStations)
+        {
+            if (HasComp<StationJobsComponent>(station) && _jobs.TryGetJobSlot(station, job, out var free))
+                result[job] = free ?? -1;
+        }
+        return result;
+    }
+
+    // SpawnPlayers consumes the published slots before the ticker enters InRound.
+    internal void ActivateLateSlots()
+    {
+        if (!_access.PveLobby || _lateSlotsActive)
+            return;
+        _lateSlotsActive = true;
+        foreach (var (job, extra) in _access.Options.ExtraSlots)
+        {
+            if (_pveStations.TryGetValue(job, out var station) && HasComp<StationJobsComponent>(station))
+                _jobs.TryAdjustJobSlot(station, job, extra);
+        }
+        Changed?.Invoke();
+    }
+
+    internal bool TryUpdateLateSlots(Dictionary<string, int> requested)
+    {
+        if (!_lateSlotsActive)
+            return true;
+
+        // Validate the entire edit before changing any station. Players may have joined while
+        // the editor was open. Never remove a claimed place or recreate one on a later save.
+        var previous = _access.Options.ExtraSlots;
+        var changes = new List<(EntityUid Station, string Job, int Delta)>();
+        var totals = new Dictionary<EntityUid, long>();
+        foreach (var job in previous.Keys.Union(requested.Keys))
+        {
+            var delta = requested.GetValueOrDefault(job) - previous.GetValueOrDefault(job);
+            if (delta == 0)
+                continue;
+            if (!_pveStations.TryGetValue(job, out var station) || !HasComp<StationJobsComponent>(station) ||
+                !_jobs.TryGetJobSlot(station, job, out var available) || available is not { } free ||
+                (long) free + delta is < 0 or > int.MaxValue)
+                return false;
+
+            // Event tools can separately set very large limits on this station.
+            if (!totals.TryGetValue(station, out var total))
+                total = _jobs.GetJobs(station).Values.Sum(n => (long) (n ?? 0));
+            if (total + delta > int.MaxValue)
+                return false;
+            totals[station] = total + delta;
+            changes.Add((station, job, delta));
+        }
+
+        foreach (var (station, job, delta) in changes)
+            _jobs.TryAdjustJobSlot(station, job, delta);
+        return true;
+    }
+
+    public bool CanLateJoin(NetUserId player, EntityUid station, string? job) => !_access.PveLobby ||
+        job != null && _access.LateJoinAllowed(job) && _access.CanAccessJob(player, job) &&
+        _pveStations.TryGetValue(job, out var destination) && destination == station && HasComp<StationJobsComponent>(station) &&
+        _jobs.TryGetJobSlot(station, job, out var available) && available is null or > 0;
     public event Action? Changed;
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<CMURoundJobsReadyEvent>(OnJobsReady);
-        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => ClearPending());
+        SubscribeLocalEvent<GameRunLevelChangedEvent>(ev =>
+        {
+            if (ev.New == GameRunLevel.InRound)
+                ActivateLateSlots();
+        });
+        SubscribeLocalEvent<PlayerSpawnCompleteEvent>(_ =>
+        {
+            if (_lateSlotsActive)
+                Changed?.Invoke();
+        });
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
+        {
+            _lateSlotsActive = false;
+            _pveStations.Clear();
+            ClearPending();
+        });
     }
 
     public void ClearPending()
@@ -50,6 +134,11 @@ public sealed partial class CMUEventSlotsSystem : EntitySystem
         if (!TryResolveJob(selector, role, out var job, out message))
             return false;
 
+        if (_access.PveLobby && _access.GetOperationRole(job.ID) == null)
+        {
+            message = Loc.GetString("cmu-pve-unpublished");
+            return false;
+        }
         if ((set && amount < -1) || (!set && amount == 0))
         {
             message = Loc.GetString("cmu-event-slots-invalid-amount");
@@ -58,6 +147,11 @@ public sealed partial class CMUEventSlotsSystem : EntitySystem
 
         if (_ticker.RunLevel == GameRunLevel.PreRoundLobby)
         {
+            if (_access.PveLobby)
+            {
+                message = Loc.GetString("cmu-pve-limit-in-draft");
+                return false;
+            }
             _pending.Add(new PendingChange(selector, job.ID, amount, set));
             Changed?.Invoke();
             message = Loc.GetString("cmu-event-slots-queued", ("side", selector), ("job", job.LocalizedName));
@@ -92,6 +186,8 @@ public sealed partial class CMUEventSlotsSystem : EntitySystem
     {
         // Use the same ship/planet routing as AddJobsRuleSystem. Other maps may retain closed
         // copies of the same job, so job-ID presence alone does not identify the active station.
+        if (_access.PveLobby && _pveStations.TryGetValue(job.ID, out station))
+            return Exists(station);
         var configured = new HashSet<EntityUid>();
         var planet = _round.GetSelectedPlanet();
         if (planet != null && job.RoundSide is RoundJobSide.Govfor or RoundJobSide.Opfor)
@@ -212,14 +308,51 @@ public sealed partial class CMUEventSlotsSystem : EntitySystem
         return lines;
     }
 
+    private void ApplyPveRoster()
+    {
+        _lateSlotsActive = false;
+        var roster = new Dictionary<EntityUid, List<CMUOperationRole>>();
+        var stations = EntityQueryEnumerator<StationJobsComponent>();
+        while (stations.MoveNext(out var station, out _))
+            roster.Add(station, new());
+        _pveStations.Clear();
+        foreach (var role in _access.OperationRoles)
+        {
+            var job = _prototypes.Index<JobPrototype>(role.Job);
+            if (!TryFindStation(job, out var destination) || !HasComp<StationSpawningComponent>(destination))
+            {
+                var planet = _stations.GetStationInMap(_ticker.DefaultMap);
+                if (planet is { } main && roster.ContainsKey(main) && HasComp<StationSpawningComponent>(main))
+                    destination = main;
+                else if (roster.Count == 1)
+                    destination = roster.Keys.First();
+                else
+                {
+                    _chat.SendAdminAlert(Loc.GetString("cmu-event-slots-no-station", ("job", job.LocalizedName)));
+                    continue;
+                }
+            }
+            _pveStations[role.Job] = destination;
+            roster[destination].Add(role);
+        }
+        foreach (var (station, roles) in roster)
+            _jobs.ReplacePveRoster(station, roles);
+    }
+
     private void OnJobsReady(CMURoundJobsReadyEvent ev)
     {
-        if (!_access.Enabled)
+        if (!_access.Enabled && !_access.HasOperation)
         {
             ClearPending();
             return;
         }
-        foreach (var pending in _pending)
+        if (_access.PveLobby)
+        {
+            ApplyPveRoster();
+            ClearPending();
+            return;
+        }
+        foreach (var pending in _pending.Where(_ => _access.Enabled))
         {
             if (TryResolveJob(pending.Side, pending.Role, out var job, out var error) &&
                 TryApply(pending.Side, job, pending.Amount, pending.Set, out error))
@@ -229,6 +362,12 @@ public sealed partial class CMUEventSlotsSystem : EntitySystem
                 Log.Error(error);
                 _chat.SendAdminAlert(error);
             }
+        }
+        foreach (var role in _access.OperationRoles)
+        {
+            var job = _prototypes.Index<JobPrototype>(role.Job);
+            if (!TryApply(job.RoundSide.ToString(), job, role.Slots, true, out var error))
+                _chat.SendAdminAlert(error);
         }
         ClearPending();
     }

@@ -64,8 +64,14 @@ public sealed partial class CMUEventSetupEui : BaseEui
         if (!IsAllowed)
             return new CMUEventSetupState(false, false, [], [], [], new(), string.Empty);
 
+        return Snapshot();
+    }
+
+    // Both hosting EUIs check permissions before requesting or changing event configuration.
+    internal CMUEventSetupState Snapshot()
+    {
         var sides = _targets.GetSides();
-        var roster = CMUEventJobCatalog.GetJobs(_prototypes);
+        var roster = CMUEventJobCatalog.GetJobs(_prototypes, _access.PveLobby);
         var repeatedNames = roster.GroupBy(job => (job.RoundSide, job.LocalizedName))
             .Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet();
         var jobs = roster
@@ -91,6 +97,12 @@ public sealed partial class CMUEventSetupEui : BaseEui
         if (msg is not CMUEventSetupMessage request)
             return;
 
+        Apply(request);
+        StateDirty();
+    }
+
+    internal void Apply(CMUEventSetupMessage request)
+    {
         switch (request.Action)
         {
             case CMUEventSetupAction.Enable:
@@ -122,7 +134,6 @@ public sealed partial class CMUEventSetupEui : BaseEui
             default:
                 return;
         }
-        StateDirty();
     }
 
     private void OnChanged()

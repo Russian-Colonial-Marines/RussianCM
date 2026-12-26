@@ -1,4 +1,8 @@
 using System.Globalization;
+using Content.Server.CMU14.Lobby;
+using Content.Server.CMU14.Round;
+using Content.Server.GameTicking;
+using Content.Shared.GameTicking;
 using Content.Server.Station.Systems;
 using Content.Shared._RMC14.Announce;
 using Content.Shared._RMC14.Dropship;
@@ -39,8 +43,17 @@ public sealed class CMUFirstDeploymentSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private CMUSharedZLevelsSystem _zLevels = default!; // CMU14
 
+    private TimeSpan? _pveStart;
+    private readonly HashSet<EntityUid> _pveLaunches = new();
+
     public override void Initialize()
     {
+        SubscribeLocalEvent<GameRunLevelChangedEvent>(ev =>
+        {
+            _pveLaunches.Clear();
+            _pveStart = ev.New == GameRunLevel.InRound && EntityManager.System<CMUEventAccessSystem>().PveLobby
+                ? _timing.CurTime + TimeSpan.FromSeconds(3) : null;
+        });
         SubscribeLocalEvent<DropshipLaunchedFromWarshipEvent>(OnDropshipLaunchedFromWarship);
     }
 
@@ -53,6 +66,12 @@ public sealed class CMUFirstDeploymentSystem : EntitySystem
             return;
         }
 
+        if (EntityManager.System<CMUEventAccessSystem>().PveLobby)
+        {
+            if (_pveLaunches.Add(ev.Warship))
+                ShowOperationCard(ev.Dropship.Owner);
+            return;
+        }
         var query = EntityQueryEnumerator<CMUFirstDeploymentComponent, ActiveGameRuleComponent>();
         while (query.MoveNext(out var deployment, out _))
         {
@@ -63,6 +82,29 @@ public sealed class CMUFirstDeploymentSystem : EntitySystem
             deployment.Warship = ev.Warship; // CMU14
             deployment.AnnounceAt = _timing.CurTime + deployment.Delay;
         }
+    }
+
+    private void ShowOperationCard(EntityUid? dropship)
+    {
+        var access = EntityManager.System<CMUEventAccessSystem>();
+        var planet = EntityManager.System<AuRoundSystem>().GetSelectedPlanet();
+        if (!access.PveLobby || planet == null)
+            return;
+        var destination = string.IsNullOrWhiteSpace(planet.VoteName) ? planet.MapId : planet.VoteName;
+        var name = access.OperationName.Length > 0 ? access.OperationName :
+            access.Briefing.Length is > 0 and <= 48 ? access.Briefing : destination;
+        var recipients = Filter.Empty();
+        foreach (var session in _player.Sessions)
+        {
+            if (session.AttachedEntity is not { } body || HasComp<GhostComponent>(body) ||
+                dropship != null && Transform(body).GridUid != dropship)
+                continue;
+            recipients.AddPlayer(session);
+        }
+
+        var location = dropship is { } ship ? $"{Name(ship)}  →  {destination}" : destination;
+        var text = $"{FormatTime(_clock.GetWorldTime())}\n{location.ToUpperInvariant()}";
+        _announcementOverlay.Show(new CMUAnnouncementOverlay("CMUAnnouncementPve", text, Title: FormatOperationName(name)), recipients);
     }
 
     private void Announce(CMUFirstDeploymentComponent deployment)
@@ -193,6 +235,11 @@ public sealed class CMUFirstDeploymentSystem : EntitySystem
     public override void Update(float frameTime)
     {
         var time = _timing.CurTime;
+        if (_pveStart is { } start && time >= start)
+        {
+            _pveStart = null;
+            ShowOperationCard(null);
+        }
         var query = EntityQueryEnumerator<CMUFirstDeploymentComponent>();
         while (query.MoveNext(out var deployment))
         {

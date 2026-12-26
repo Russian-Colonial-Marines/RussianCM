@@ -32,7 +32,7 @@ public sealed partial class PlatoonLanguageSystem : EntitySystem
         if (!TryComp<MarineComponent>(ent.Owner, out var marine))
             return;
 
-        var platoon = GetFactionPlatoon(marine.Faction);
+        var platoon = GetUnit(ent.Owner, marine.Faction);
         if (platoon == null)
             return;
 
@@ -64,6 +64,10 @@ public sealed partial class PlatoonLanguageSystem : EntitySystem
             _language.SetDefaultLanguage(uid, language);
     }
 
+    private PlatoonPrototype? GetUnit(EntityUid mob, string? faction) =>
+        TryComp<Content.Server.CMU14.Lobby.CMUOperationUnitComponent>(mob, out var unit)
+            ? unit.Platoon : GetFactionPlatoon(faction);
+
     public PlatoonPrototype? GetFactionPlatoon(string? faction)
     {
         if (string.Equals(faction, "govfor", StringComparison.OrdinalIgnoreCase))
@@ -75,7 +79,9 @@ public sealed partial class PlatoonLanguageSystem : EntitySystem
 
     private void OnDetermineLanguages(Entity<MarineComponent> ent, ref DetermineEntityLanguagesEvent args)
     {
-        var platoon = GetFactionPlatoon(ent.Comp.Faction);
+        if (HasComp<Content.Server.CMU14.Lobby.CMUReplacePlatoonLanguagesComponent>(ent.Owner))
+            return;
+        var platoon = GetUnit(ent.Owner, ent.Comp.Faction);
         if (platoon == null)
             return;
 
@@ -101,7 +107,7 @@ public sealed partial class PlatoonLanguageSystem : EntitySystem
         if (!TryComp<MarineComponent>(ev.Mob, out var marine))
             return;
 
-        var platoon = GetFactionPlatoon(marine.Faction);
+        var platoon = GetUnit(ev.Mob, marine.Faction);
         if (platoon == null)
             return;
 

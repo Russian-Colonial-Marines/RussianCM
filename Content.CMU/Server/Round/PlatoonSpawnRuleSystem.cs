@@ -80,6 +80,12 @@ public sealed partial class PlatoonSpawnRuleSystem : GameRuleSystem<PlatoonSpawn
         LobbyOpfor = null;
     }
 
+    // A GM can explicitly decline a side even if the planet supplies a default.
+    public bool GovforGround { get; set; }
+    public bool OpforGround { get; set; }
+    public bool GovforOff { get; set; }
+    public bool OpforOff { get; set; }
+
     // Store selected platoons in the system
     private PlatoonPrototype? _selectedGovforPlatoon;
     public PlatoonPrototype? SelectedGovforPlatoon
@@ -127,9 +133,9 @@ public sealed partial class PlatoonSpawnRuleSystem : GameRuleSystem<PlatoonSpawn
 
         // Fallback defaults also respect the active mode; explicitly selected/admin platoons retain priority.
         var preset = GameTicker.CurrentPreset ?? _auRoundSystem.SelectedPreset;
-        if (govPlatoon == null && !string.IsNullOrEmpty(planetComp.DefaultGovforPlatoon))
+        if (!GovforOff && govPlatoon == null && !string.IsNullOrEmpty(planetComp.DefaultGovforPlatoon))
             govPlatoon = ResolveDefaultPlatoon(planetComp.DefaultGovforPlatoon, planetComp.PlatoonsGovfor, preset);
-        if (opPlatoon == null && !string.IsNullOrEmpty(planetComp.DefaultOpforPlatoon))
+        if (!OpforOff && opPlatoon == null && !string.IsNullOrEmpty(planetComp.DefaultOpforPlatoon))
             opPlatoon = ResolveDefaultPlatoon(planetComp.DefaultOpforPlatoon, planetComp.PlatoonsOpfor, preset);
 
         // Store the resolved selections back onto the system so other systems can access them
@@ -233,6 +239,8 @@ public sealed partial class PlatoonSpawnRuleSystem : GameRuleSystem<PlatoonSpawn
             if (!usedMarkers.Add(markerUid)) // already in set so skip
                 continue;
 
+            if (markerComp.Govfor && GovforOff || markerComp.Opfor && OpforOff)
+                continue;
             var faction = markerComp.Govfor ? "govfor" : markerComp.Opfor ? "opfor" : "colony";
             if (TrySpawnFactionTerminal(markerComp.Class, faction, transform))
                 continue;
@@ -316,7 +324,17 @@ public sealed partial class PlatoonSpawnRuleSystem : GameRuleSystem<PlatoonSpawn
             return;
 
         var mapRandom = new Random();
+        var access = EntityManager.System<Content.Server.CMU14.Lobby.CMUEventAccessSystem>();
+        var fleet = faction == "govfor" ? access.GovFleet : access.OpFleet;
         var dropships = platoon.CompatibleDropships.ToList();
+        var fighters = platoon.CompatibleFighters.ToList();
+        if (access.PveLobby && fleet.CustomAircraft)
+        {
+            dropships = dropships.Where(path => fleet.Aircraft.Contains(path.ToString())).Distinct().ToList();
+            fighters = fighters.Where(path => fleet.Aircraft.Contains(path.ToString())).Distinct().ToList();
+            dropshipCount = dropships.Count;
+            fighterCount = fighters.Count;
+        }
         // Raijin's cave and facility roofs must be mapped before Lexington can operate here.
         if (planetComp.MapId == "AUTrijentMap")
             dropships.RemoveAll(path => path.Filename is "dynamic_gunship.yml" or "lexingtonsmall.yml");
@@ -338,7 +356,8 @@ public sealed partial class PlatoonSpawnRuleSystem : GameRuleSystem<PlatoonSpawn
 
                 // Dynamic gunships and the Osprey exchange for the Midway, regardless
                 // of the platoon's regular round-start Mohawk.
-                if (mapId.Filename is "dynamic_gunship.yml" or "osprey.yml" &&
+                if (!(access.PveLobby && fleet.CustomAircraft) &&
+                    mapId.Filename is "dynamic_gunship.yml" or "osprey.yml" &&
                     HasComp<DropshipComponent>(grid))
                 {
                     var exchange = EnsureComp<CMUDropshipMohawkExchangeComponent>(grid);
@@ -368,7 +387,6 @@ public sealed partial class PlatoonSpawnRuleSystem : GameRuleSystem<PlatoonSpawn
             }
         }
 
-        var fighters = platoon.CompatibleFighters.ToList();
         for (var i = 0; i < fighterCount && fighters.Count > 0; i++)
         {
             var index = mapRandom.Next(fighters.Count);

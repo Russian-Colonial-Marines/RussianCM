@@ -1073,7 +1073,7 @@ public sealed partial class VehicleSupplySystem : EntitySystem
             var vehicleName = GetEntryName(entry);
             foreach (var hardpoint in hardpoints)
             {
-                if (string.IsNullOrWhiteSpace(hardpoint))
+                if (string.IsNullOrWhiteSpace(hardpoint) || OperationBlocked(side, hardpoint)) // CMU14
                     continue;
 
                 var displayName = GetPrototypeName(hardpoint);

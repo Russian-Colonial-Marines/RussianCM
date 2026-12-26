@@ -38,6 +38,7 @@ public sealed partial class CMURoundExtrasSystem : EntitySystem
     private static readonly TimeSpan MapAnnounceDelay = TimeSpan.FromSeconds(20);
     private static readonly HashSet<string> XenoCleanupPresets = new(StringComparer.OrdinalIgnoreCase)
     {
+        "CMUPveOperation",
         "ColonyFall",
         "ColonyShift", // RuMC edit ColonyShift
         "Insurgency",
@@ -69,7 +70,7 @@ public sealed partial class CMURoundExtrasSystem : EntitySystem
         // Mirrors the classic rule's SpawnXenoMap insert pass: pick the nightmare scenario,
         // then process every insert marker on the loaded planet
         var scenario = string.Empty;
-        if (_auRound.GetSelectedPlanet()?.NightmareScenarios is { } scenarios)
+        if (!_auRound.ManualOperationSpawns && _auRound.GetSelectedPlanet()?.NightmareScenarios is { } scenarios)
             scenario = _mapInsert.SelectMapScenario(scenarios);
 
         _distressSignal.ActiveNightmareScenario = scenario;

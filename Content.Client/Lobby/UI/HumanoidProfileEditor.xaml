@@ -602,6 +602,17 @@
                         </BoxContainer>
                     </ScrollContainer>
                 </BoxContainer>
+                <!-- CMU14 Begin -->
+                <BoxContainer Name="PveTab" Orientation="Vertical" Margin="10" SeparationOverride="8">
+                    <Label Name="PveTitle" StyleClasses="LabelHeading" />
+                    <RichTextLabel Name="PveBriefing" MaxHeight="80" />
+                    <RichTextLabel Text="{Loc cmu-pve-help}" />
+                    <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
+                        <BoxContainer Name="PveJobs" HorizontalExpand="True" Orientation="Vertical" SeparationOverride="10" />
+                    </ScrollContainer>
+                    <Button Name="ClearPveChoice" Text="{Loc cmu-pve-clear}" />
+                </BoxContainer>
+                <!-- CMU14 End -->
             </TabContainer>
             <ui:CmuPersonnelCue Name="PageCue" MouseFilter="Ignore" RectClipContent="True"/>
             </Control>

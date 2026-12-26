@@ -108,6 +108,8 @@ namespace Content.Server.GameTicking
         /// </remarks>
         private void LoadMaps()
         {
+            if (EntityManager.System<Content.Server.CMU14.Lobby.CMUMapDraftSystem>().HasEditors) // CMU14
+                return; // CMU14
             if (_map.MapExists(DefaultMap))
                 return;
 
@@ -303,6 +305,8 @@ namespace Content.Server.GameTicking
             Vector2? offset = null,
             Angle? rot = null)
         {
+            // CMU14: substitute a saved PvE copy only for the matching round-start planet or ship.
+            proto = EntityManager.System<Content.Server.CMU14.Lobby.CMUMapDraftSystem>().ResolveMap(proto);
             var ev = RaisePreLoad(proto, options, offset, rot);
 
             if (ev.GameMap.IsGrid)
@@ -467,6 +471,14 @@ namespace Content.Server.GameTicking
 #endif
             // If this game ticker is a dummy or the round is already being started, do nothing!
             if (DummyTicker || _startingRound) return;
+            // CMU14 Begin: uninitialized editing maps must never participate in a live round.
+            if (EntityManager.System<Content.Server.CMU14.Lobby.CMUMapDraftSystem>().HasEditors)
+            {
+                PauseStart();
+                SendServerMessage(Loc.GetString("cmu-map-busy"));
+                return;
+            }
+            // CMU14 End
             _startingRound = true;
 
             if (RunLevel != GameRunLevel.PreRoundLobby)

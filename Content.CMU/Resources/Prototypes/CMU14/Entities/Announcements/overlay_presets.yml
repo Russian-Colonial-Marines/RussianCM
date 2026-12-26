@@ -197,3 +197,23 @@
         volume: -12
     animation: !type:TypewriterAnimationConfig
       printSpeed: 0.1
+
+- type: entity
+  parent: CMUAnnouncementFirstDeployment
+  id: CMUAnnouncementPve
+  name: PvE operation
+  components:
+  - type: CMUAnnouncementPreset
+    template: TitleCard
+    position: BottomRight
+    scale: 1.1
+    standalone: true
+    textColor: "#E5F4F7"
+    accentColor: "#8FD9CD"
+    fontSize: 17
+    titleFontSize: 20
+    maxWidth: 565
+    maxRevealTime: 5
+    totalTime: 11
+    animation: !type:TypewriterAnimationConfig
+      printSpeed: 0.045

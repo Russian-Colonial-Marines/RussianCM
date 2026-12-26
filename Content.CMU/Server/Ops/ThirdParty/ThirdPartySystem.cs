@@ -1188,6 +1188,9 @@ public sealed partial class ThirdPartySystem : EntitySystem
         string scheduleContext,
         Dictionary<NetUserId, (ProtoId<JobPrototype>?, EntityUid)>? assignedJobs)
     {
+        if (_auRoundSystem.ManualOperationSpawns)
+            return;
+
         _currentThreat = threat;
         _thirdPartyList = _auRoundSystem.SelectedThirdParties.ToList();
         ApplyForcedSurvivorParty(_thirdPartyList);

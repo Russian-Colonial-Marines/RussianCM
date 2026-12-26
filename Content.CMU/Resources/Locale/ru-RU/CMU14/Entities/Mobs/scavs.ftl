@@ -1,12 +1,12 @@
 ent-CMUExpeditionScavenger = боец диких
     .desc = Выживший, удерживающий периметр вокруг обломков. Его потрёпанная винтовка вполне настоящая.
 cmu-expedition-scavenger-identity = вооружённый боец диких
-cmd-cmu-expedition-ai-desc = Создать отряд диких на любой карте или у цели экспедиции.
+cmd-cmu-expedition-ai-desc = Создать отряд бойцов под управлением ИИ здесь на любой карте или у цели экспедиции.
 cmd-cmu-expedition-ai-help = cmu-expedition-ai <map ID|here> [count: 1-12] [variant] [outfit]. Используйте Tab для просмотра ролей, составов отрядов и фракционной экипировки. Экипировка не меняет союзников, цели или систему IFF.
 cmu-expedition-here-no-player = Для параметра 'here' требуется, чтобы ваш персонаж или наблюдатель находился на карте с землёй.
 cmu-expedition-ai-use-here = На этой карте нет цели экспедиции. Встаньте или переместитесь призраком на нужный участок земли и вместо этого используйте cmu-expedition-ai here.
 cmu-expedition-ai-no-space = Поблизости не удалось найти безопасное место. Отойдите от обрывов, сплошных водных преград, огня и занятых участков.
-cmu-expedition-ai-deployed = На карте {$map} развёрнуто {$count}/{$requested} диких типа {$variant} в отряде {$squad}. Отдавайте им приказы через cmu-expedition-orders.
+cmu-expedition-ai-deployed = На карте {$map} развёрнуто {$count} из {$requested} бойцов типа {$variant} в отряде {$squad}. Отдавайте приказы через cmu-expedition-orders.
 cmu-expedition-orders-none = Ни один боец не принял приказ. Проверьте ID отряда и убедитесь, что место свободно. Для патрулирования нужно 2–8 путевых точек; погибшие бойцы и бойцы под управлением игроков не могут получать приказы на перемещение.
 cmu-expedition-ai-orders-status = Приказы: пункт назначения {$destination}, патрулирование {$patrolling}, точка {$waypoint}/{$points}, заблокировано {$blocked} (автоматическая повторная попытка).
 ent-CMUExpeditionScavengerPoor = сборщик хлама диких

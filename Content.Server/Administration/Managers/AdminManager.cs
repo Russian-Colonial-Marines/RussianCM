@@ -79,6 +79,8 @@ namespace Content.Server.Administration.Managers
 
         public void DeAdmin(ICommonSession session)
         {
+            if (RevokeGameMaster(session) && !_admins.ContainsKey(session)) // CMU14: end the temporary appointment first.
+                return;
             if (!_admins.TryGetValue(session, out var reg))
             {
                 throw new ArgumentException($"Player {session} is not an admin");
@@ -190,6 +192,7 @@ namespace Content.Server.Administration.Managers
         public async void ReloadAdmin(ICommonSession player)
         {
             var data = await LoadAdminData(player);
+            _gameMasters.Remove(player); // CMU14: database reload supersedes a temporary appointment.
             var curAdmin = _admins.GetValueOrDefault(player);
 
             if (data == null && curAdmin == null)
@@ -323,6 +326,7 @@ namespace Content.Server.Administration.Managers
 
         void IPostInjectInit.PostInject()
         {
+            LoadStandingGms(); // CMU14
             _playerManager.PlayerStatusChanged += PlayerStatusChanged;
             _conGroup.Implementation = this;
         }
@@ -363,6 +367,7 @@ namespace Content.Server.Administration.Managers
             }
             else if (e.NewStatus == SessionStatus.Disconnected)
             {
+                _gameMasters.Remove(e.Session); // CMU14: appointments never survive a disconnect.
                 if (_admins.Remove(e.Session, out var reg ) && _cfg.GetCVar(CCVars.AdminAnnounceLogout))
                 {
                     if (reg.Data.Stealth)
@@ -385,7 +390,7 @@ namespace Content.Server.Administration.Managers
             var adminDat = await LoadAdminData(session);
             if (adminDat == null)
             {
-                // Not an admin.
+                RestoreStandingGm(session); // CMU14
                 return;
             }
 
@@ -396,7 +401,11 @@ namespace Content.Server.Administration.Managers
                 RankId = rankId
             };
 
-            _admins.Add(session, reg);
+            // CMU14: a database lookup may finish after an appointment.
+            if (_gameMasters.Remove(session))
+                _admins[session] = reg;
+            else
+                _admins.Add(session, reg);
             CMUApplyIngameAdmin(session); // CMU14: a relog keeps in-game admin mode
 
             if (session.ContentData()!.Stealthed)
@@ -424,6 +433,7 @@ namespace Content.Server.Administration.Managers
             }
 
             UpdateAdminStatus(session);
+            RestoreStandingGm(session); // CMU14
         }
 
         private async Task<(AdminData dat, int? rankId, bool specialLogin)?> LoadAdminData(ICommonSession session)

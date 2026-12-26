@@ -1,0 +1,40 @@
+name: rumc-pve
+services:
+  game:
+    image: ss14watchdog-watchdog:latest
+    pull_policy: never
+    user: "1654:1654"
+    working_dir: /game
+    entrypoint: ["/game/Robust.Server"]
+    command:
+      - --config-file
+      - /config/server.toml
+      - --data-dir
+      - /data
+      - --cvar
+      - "status.connectaddress=${PVE_GAME_ADDRESS:-}"
+      - --cvar
+      - "build.source_commit_id=${PVE_REVISION:?Set PVE_REVISION to the packaged pve commit}"
+      - --cvar
+      - "console.login_host_user=${PVE_HOST_USER:?Set the authenticated host account}"
+    environment:
+      DOTNET_PROCESSOR_COUNT: "4"
+      HOME: /data
+    ports:
+      - "1213:1213/tcp"
+      - "1213:1213/udp"
+    volumes:
+      - ./releases/${PVE_REVISION}:/game:ro
+      - ./server.toml:/config/server.toml:ro
+      - ./data:/data
+    restart: unless-stopped
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 60s
+    mem_limit: 8g
+    cpus: 4
+    logging:
+      options:
+        max-size: 20m
+        max-file: "5"
