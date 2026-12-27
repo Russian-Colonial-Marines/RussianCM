@@ -72,7 +72,7 @@
     - FullAuto
     recoilWielded: 0
     scatterWielded: 2
-    baseFireRate: 8.5
+    baseFireRate: 8
     burstScatterMult: 4
     modifiers:
       FullAuto:
@@ -107,21 +107,21 @@
           components:
           - SmartGunBattery
   - type: GunDamageModifier
-    multiplier: 0.7
+    multiplier: 1
   - type: GunToggleableAmmo
     settings:
     - damage:
         types:
-          Piercing: 30
-      armorPiercing: 0
+          Piercing: 55
+      armorPiercing: 15
       name: rmc-toggleable-ammo-highly-precise
       icon:
         sprite: _RMC14/Actions/marine_smart_gun_actions.rsi
         state: ammo_swap_normal
     - damage:
         types:
-          Piercing: 20
-      armorPiercing: 40
+          Piercing: 40
+      armorPiercing: 35
       name: rmc-toggleable-ammo-armor-shredding
       icon:
         sprite: _RMC14/Actions/marine_smart_gun_actions.rsi
@@ -231,15 +231,15 @@
     settings:
     - damage:
         types:
-          Piercing: 40
-      armorPiercing: 0
+          Piercing: 55
+      armorPiercing: 15
       name: rmc-toggleable-ammo-highly-precise
       icon:
         sprite: _RMC14/Actions/marine_smart_gun_actions.rsi
         state: ammo_swap_normal
     - damage:
         types:
-          Piercing: 30
+          Piercing: 40
       armorPiercing: 35
       name: rmc-toggleable-ammo-armor-shredding
       icon:
@@ -256,7 +256,7 @@
   - type: RMCSelectiveFire
     recoilWielded: 0
     scatterWielded: 2
-    baseFireRate: 16
+    baseFireRate: 10
     burstScatterMult: 1
     modifiers:
       FullAuto:
@@ -470,7 +470,7 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 30
+        Piercing: 55
   - type: DamageImpactProfile
     projectile:
       contact: Generic
@@ -500,7 +500,7 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 40
+        Piercing: 60
 
 - type: entity
   parent: CMBulletSmartGun10x30mm
@@ -511,7 +511,7 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 30
+        Piercing: 40
   - type: HoloTargeting
     stacks: 15
 
