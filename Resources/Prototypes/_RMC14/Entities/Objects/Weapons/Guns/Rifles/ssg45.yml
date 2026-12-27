@@ -43,7 +43,7 @@
     recoilUnwielded: 4
     scatterWielded: 4
     scatterUnwielded: 20
-    baseFireRate: 3.5 # Like L23
+    baseFireRate: 4
     burstScatterMult: 1
     modifiers:
       Burst:
