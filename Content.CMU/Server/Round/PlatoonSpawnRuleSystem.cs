@@ -21,6 +21,7 @@ using Content.Shared.Access.Systems;
 using Content.Shared._RMC14.Dropship;
 using Content.Shared._RMC14.Rules;
 using Content.Shared.CMU14.Dropship.Exchange;
+using Content.Shared.CMU14.Lobby;
 using Content.Shared.CMU14.Round;
 using Content.Shared.CMU14.ZLevels.Core.EntitySystems;
 using Content.Shared.CMU14.util;
@@ -312,27 +313,35 @@ public sealed partial class PlatoonSpawnRuleSystem : GameRuleSystem<PlatoonSpawn
         var mapRandom = new Random();
         var access = EntityManager.System<Content.Server.CMU14.Lobby.CMUEventAccessSystem>();
         var fleet = faction == "govfor" ? access.GovFleet : access.OpFleet;
-        var dropships = platoon.CompatibleDropships.ToList();
+        var dropships = CMUOperationAircraft.Dropships(planetComp.MapId, platoon.CompatibleDropships,
+            access.PveLobby ? fleet : null);
         var fighters = platoon.CompatibleFighters.ToList();
         if (access.PveLobby && fleet.CustomAircraft)
         {
-            dropships = dropships.Where(path => fleet.Aircraft.Contains(path.ToString())).Distinct().ToList();
             fighters = fighters.Where(path => fleet.Aircraft.Contains(path.ToString())).Distinct().ToList();
             dropshipCount = dropships.Count;
             fighterCount = fighters.Count;
         }
-        // Raijin's cave and facility roofs must be mapped before Lexington can operate here.
-        if (planetComp.MapId == "AUTrijentMap")
-            dropships.RemoveAll(path => path.Filename is "dynamic_gunship.yml" or "lexingtonsmall.yml");
+        if (access.PveLobby)
+            _sawmill.Info($"Operation {planetComp.MapId} {faction} {platoon.ID} carrier={UsesShipDestination(planetComp, faction)} custom={fleet.CustomAircraft} transports={dropshipCount} [{string.Join(", ", dropships)}]");
 
         for (var i = 0; i < dropshipCount && dropships.Count > 0; i++)
         {
-            var index = mapRandom.Next(dropships.Count);
+            // Give the wide multi-deck transport first choice of the available pads.
+            var index = access.PveLobby && dropshipCount - i >= dropships.Count
+                ? dropships.FindIndex(path => path.Filename is "omaha_deployment.yml" or "midway_deployment.yml")
+                : -1;
+            if (index < 0)
+                index = mapRandom.Next(dropships.Count);
             var mapId = dropships[index];
             dropships.RemoveAt(index);
 
             if (!_mapLoader.TryLoadMap(mapId, out _, out var grids))
+            {
+                _sawmill.Warning($"Could not load {faction} transport {mapId} for {planetComp.MapId}");
+                i--;
                 continue;
+            }
 
             foreach (var grid in grids)
             {
@@ -363,10 +372,10 @@ public sealed partial class PlatoonSpawnRuleSystem : GameRuleSystem<PlatoonSpawn
                     planetComp,
                     usedDestinations,
                     destinationRandom);
-                if (!launched && HasComp<MultiDeckDropshipComponent>(grid))
+                if (!launched && (access.PveLobby || HasComp<MultiDeckDropshipComponent>(grid)))
                 {
-                    // A large ship must not consume a round slot when no home pad
-                    // has enough clearance. Try another compatible design instead.
+                    // Don't leave an unreachable shuttle or spend a slot on a failed launch.
+                    _sawmill.Warning($"Could not launch {faction} transport {mapId} on {planetComp.MapId}");
                     QueueDel(grid);
                     i--;
                 }
@@ -585,43 +594,33 @@ public sealed partial class PlatoonSpawnRuleSystem : GameRuleSystem<PlatoonSpawn
         HashSet<EntityUid> usedDestinations,
         Random destinationRandom)
     {
-        EntityUid? destination = null;
-        if (HasComp<MultiDeckDropshipComponent>(grid))
-            destination = FindMultiDeckDestination(grid, faction, planetComp, usedDestinations, destinationRandom);
-        else
-            destination = FindDestination(faction, type, usedDestinations, destinationRandom, planetComp);
-
         var navComputer = FindNavComputerOnGrid(grid);
-        if (destination == null || navComputer == null)
+        if (navComputer == null)
+        {
+            _sawmill.Warning($"No navigation computer on {faction} {type} {ToPrettyString(grid)}");
             return false;
+        }
 
         var navComp = _entityManager.GetComponent<DropshipNavigationComputerComponent>(navComputer.Value);
         var navEntity = new Entity<DropshipNavigationComputerComponent>(navComputer.Value, navComp);
-        if (!_sharedDropshipSystem.FlyTo(navEntity, destination.Value, null, fleetTransfer: true))
-            return false;
-        usedDestinations.Add(destination.Value);
-        return true;
-    }
-
-    private EntityUid? FindMultiDeckDestination(EntityUid dropship, string faction,
-        RMCPlanetMapPrototypeComponent planet, HashSet<EntityUid> used, Random random)
-    {
-        var candidates = new List<EntityUid>();
-        var destinations = AllEntityQuery<DropshipDestinationComponent, TransformComponent>();
-        while (destinations.MoveNext(out var uid, out var destination, out var transform))
+        var multiDeck = HasComp<MultiDeckDropshipComponent>(grid);
+        var excluded = new HashSet<EntityUid>(usedDestinations);
+        while (FindDestination(faction, type, excluded, destinationRandom, planetComp) is { } pad)
         {
-            if (used.Contains(uid) || destination.Ship != null || destination.FactionController != faction ||
-                destination.Destinationtype != DropshipDestinationComponent.DestinationType.Dropship)
+            excluded.Add(pad);
+            if (multiDeck)
+            {
+                var origin = _multiDeck.GetLandingOrigin(grid, Transform(pad).Coordinates, pad);
+                if (!_multiDeck.IsLandingClear(grid, origin, _transform.GetWorldRotation(pad)))
+                    continue;
+            }
+            if (!_sharedDropshipSystem.FlyTo(navEntity, pad, null, fleetTransfer: true))
                 continue;
-
-            if (!IsStartingDestination(transform, faction, planet))
-                continue;
-
-            var origin = _multiDeck.GetLandingOrigin(dropship, transform.Coordinates, uid);
-            if (_multiDeck.IsLandingClear(dropship, origin, _transform.GetWorldRotation(uid)))
-                candidates.Add(uid);
+            usedDestinations.Add(pad);
+            return true;
         }
-        return candidates.Count == 0 ? null : candidates[random.Next(candidates.Count)];
+        _sawmill.Warning($"No usable pad for {faction} {type} on {planetComp.MapId} (tried {excluded.Count - usedDestinations.Count}, carrier={UsesShipDestination(planetComp, faction)})");
+        return false;
     }
 
     private EntityUid? FindDestination(
@@ -632,26 +631,16 @@ public sealed partial class PlatoonSpawnRuleSystem : GameRuleSystem<PlatoonSpawn
         RMCPlanetMapPrototypeComponent planet)
     {
         var candidates = new List<EntityUid>();
-        var query = AllEntityQuery<DropshipDestinationComponent>();
-        while (query.MoveNext(out var destUid, out var comp))
+        var destinations = AllEntityQuery<DropshipDestinationComponent, TransformComponent>();
+        while (destinations.MoveNext(out var uid, out var destination, out var transform))
         {
-            if (usedDestinations.Contains(destUid))
+            if (usedDestinations.Contains(uid) || destination.Ship != null || destination.FactionController != faction ||
+                destination.Destinationtype != type || !IsStartingDestination(transform, faction, planet))
                 continue;
 
-            if (comp.FactionController != faction || comp.Destinationtype != type)
-                continue;
-
-            if (!IsStartingDestination(Transform(destUid), faction, planet))
-                continue;
-
-            candidates.Add(destUid);
+            candidates.Add(uid);
         }
-
-        if (candidates.Count == 0)
-            return null;
-
-        var picked = candidates[destinationRandom.Next(candidates.Count)];
-        return picked;
+        return candidates.Count == 0 ? null : candidates[destinationRandom.Next(candidates.Count)];
     }
 
     private bool IsStartingDestination(TransformComponent destination, string faction, RMCPlanetMapPrototypeComponent planet)

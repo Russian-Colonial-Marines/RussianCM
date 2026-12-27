@@ -43,6 +43,7 @@ cmu-pve-standing = Until revoked
 cmu-pve-standing-granted = You are a PvE Game Master until an admin revokes your appointment.
 cmu-pve-fleet = Aircraft & vehicles
 cmu-pve-aircraft = Choose dropships and fighters instead of map defaults
+cmu-pve-aircraft-restricted = This aircraft cannot operate on the selected map.
 cmu-pve-fleet-hint = Select one of each aircraft you want, or leave all clear for none. Pad size and map restrictions apply. Below, uncheck vehicles or equipment to remove them from this side’s supply.
 cmu-pve-fleet-search = Search this list
 cmu-pve-vehicles = Vehicles

@@ -149,12 +149,22 @@ namespace Content.Server.CMU14.Round
         public void SetOpforShip(string shipId)
         {
             _selectedOpforShip = shipId;
+            if (ManualOperationSpawns)
+            {
+                _entityManager.System<PlatoonSpawnRuleSystem>().OpforGround = false;
+                ApplyOperationDeployment();
+            }
             _gameTicker.UpdateInfoText();
         }
 
         public void SetGovforShip(string shipId)
         {
             _selectedGovforShip = shipId;
+            if (ManualOperationSpawns)
+            {
+                _entityManager.System<PlatoonSpawnRuleSystem>().GovforGround = false;
+                ApplyOperationDeployment();
+            }
             _gameTicker.UpdateInfoText();
         }
         public void SetPreset(GamePresetPrototype? preset) => _selectedPreset = preset;
@@ -1480,17 +1490,30 @@ namespace Content.Server.CMU14.Round
         // Copy the planet data so the next lobby and other presets retain their original settings.
         public void SetOperationShips(string gov, string op)
         {
-            if (_selectedPlanet == null || _selectedPlanetId == null)
-                return;
             var forces = _entityManager.System<PlatoonSpawnRuleSystem>();
-            var copy = _selectedPlanet.ForOperation(IoCManager.Resolve<ISerializationManager>(),
-                !forces.GovforOff && gov != "-" && (gov.Length != 0 || _selectedPlanet.GovforInShip),
-                !forces.OpforOff && op != "-" && (op.Length != 0 || _selectedPlanet.OpforInShip));
-            _state.SetPlanet(_selectedPlanetId, copy);
             forces.GovforGround = gov == "-";
             forces.OpforGround = op == "-";
-            SetGovforShip(gov == "-" ? "" : gov);
-            SetOpforShip(op == "-" ? "" : op);
+            _selectedGovforShip = gov == "-" ? "" : gov;
+            _selectedOpforShip = op == "-" ? "" : op;
+            ApplyOperationDeployment();
+            _gameTicker.UpdateInfoText();
+        }
+
+        // The ticker loads carriers by id. Platoon markers, aircraft and jobs
+        // use the planet flags instead. Rebuild both sides from the original
+        // prototype so changing a ship or returning to Auto never reuses an
+        // earlier Ground/Off decision as the map default.
+        private void ApplyOperationDeployment()
+        {
+            if (_selectedPlanetId is not { } id ||
+                !_prototypeManager.TryIndex<EntityPrototype>(id, out var proto) ||
+                !proto.TryComp(out RMCPlanetMapPrototypeComponent? planet, IoCManager.Resolve<IComponentFactory>()))
+                return;
+            var forces = _entityManager.System<PlatoonSpawnRuleSystem>();
+            var copy = planet.ForOperation(IoCManager.Resolve<ISerializationManager>(),
+                !forces.GovforOff && !forces.GovforGround && (!string.IsNullOrEmpty(_selectedGovforShip) || planet.GovforInShip),
+                !forces.OpforOff && !forces.OpforGround && (!string.IsNullOrEmpty(_selectedOpforShip) || planet.OpforInShip));
+            _state.SetPlanet(id, copy);
         }
 
         public bool SetPlanet(string planetId)
@@ -1500,6 +1523,8 @@ namespace Content.Server.CMU14.Round
                 IoCManager.Resolve<IComponentFactory>()))
             {
                 _state.SetPlanet(planetId, planetComp);
+                if (ManualOperationSpawns)
+                    ApplyOperationDeployment();
                 SetCamoType();
                 _gameTicker.UpdateInfoText();
                 return true;

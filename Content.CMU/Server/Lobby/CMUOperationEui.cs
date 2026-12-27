@@ -244,8 +244,17 @@ public sealed partial class CMUOperationEui : BaseEui
         }
 
         if (changed)
+        {
+            var detail = request.Action switch
+            {
+                CMUOperationAction.SetForces => $", planet {request.Planet}, govfor {request.Govfor}/{request.GovforShip}, opfor {request.Opfor}/{request.OpforShip}",
+                CMUOperationAction.SetFleet when request.Fleet is { } fleet =>
+                    $", side {(request.GovSide ? "govfor" : "opfor")}, custom {fleet.CustomAircraft}, aircraft [{string.Join(", ", fleet.Aircraft)}]",
+                _ => "",
+            };
             _logs.Add(LogType.AdminCommands, LogImpact.High,
-                $"{Player.Name} used GM action {request.Action}, account {request.Player}, standing {request.Standing}, ghost role {request.GhostRole}, revision {_access.Revision}, seconds {request.Seconds}");
+                $"{Player.Name} used GM action {request.Action}, account {request.Player}, standing {request.Standing}, ghost role {request.GhostRole}, revision {_access.Revision}, seconds {request.Seconds}{detail}");
+        }
         if (_feedback.Length == 0)
             _feedback = Loc.GetString(changed ? "cmu-operation-saved" : "cmu-operation-invalid");
         StateDirty();

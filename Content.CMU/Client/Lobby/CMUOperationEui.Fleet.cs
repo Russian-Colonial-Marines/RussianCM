@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared._RMC14.Rules;
 using Content.Shared.CMU14.Lobby;
 using Content.Shared.CMU14.util;
 using Robust.Client.UserInterface.Controls;
@@ -22,6 +23,8 @@ public sealed partial class CMUOperationEui
         var window = _fleetWindow = new DefaultWindow { Title = Loc.GetString("cmu-pve-fleet"), MinSize = new(625, 540) };
         window.OnClose += () => _fleetWindow = null;
         var state = _state;
+        var map = _prototypes.TryIndex<EntityPrototype>(state.Planet, out var planet) &&
+            planet.TryComp(out RMCPlanetMapPrototypeComponent? settings, _factory) ? settings.MapId : null;
         var tabs = new TabContainer { Margin = new Thickness(10) };
         window.Contents.AddChild(tabs);
         void Side(bool gov)
@@ -36,6 +39,7 @@ public sealed partial class CMUOperationEui
             var custom = new CheckBox { Text = Loc.GetString("cmu-pve-aircraft"), Pressed = fleet.CustomAircraft };
             column.AddChild(custom);
             var aircraft = new Dictionary<string, CheckBox>();
+            var dropships = CMUOperationAircraft.Dropships(map, platoon.CompatibleDropships, fleet);
             var air = new GridContainer { Columns = 2, Visible = custom.Pressed };
             column.AddChild(air);
             foreach (var file in platoon.CompatibleDropships.Concat(platoon.CompatibleFighters).Distinct())
@@ -47,7 +51,16 @@ public sealed partial class CMUOperationEui
                     "omaha_deployment.yml" => "Mohawk · Omaha",
                     _ => Readable(file.Filename.Replace(".yml", "").Replace('_', ' ')),
                 };
-                var box = new CheckBox { Text = Short(title, 29), ToolTip = path, Pressed = fleet.Aircraft.Contains(path) };
+                // Enabling the override should start with the available aircraft.
+                // Previously the first Apply silently selected an empty fleet.
+                var allowed = CMUOperationAircraft.Allowed(map, file);
+                var box = new CheckBox
+                {
+                    Text = Short(title, 29),
+                    ToolTip = allowed ? path : Loc.GetString("cmu-pve-aircraft-restricted"),
+                    Disabled = !allowed,
+                    Pressed = allowed && (dropships.Contains(file) || fleet.CustomAircraft && fleet.Aircraft.Contains(path)),
+                };
                 aircraft.Add(path, box);
                 air.AddChild(box);
             }
@@ -111,7 +124,7 @@ public sealed partial class CMUOperationEui
                     Fleet = new CMUOperationFleet
                     {
                         Revision = fleet.Revision, CustomAircraft = custom.Pressed,
-                        Aircraft = aircraft.Where(p => p.Value.Pressed).Select(p => p.Key).ToList(),
+                        Aircraft = custom.Pressed ? aircraft.Where(p => p.Value.Pressed).Select(p => p.Key).ToList() : new(),
                         Blocked = choices.Where(p => !p.Value.Pressed).Select(p => p.Key).ToHashSet(),
                     },
                 });
