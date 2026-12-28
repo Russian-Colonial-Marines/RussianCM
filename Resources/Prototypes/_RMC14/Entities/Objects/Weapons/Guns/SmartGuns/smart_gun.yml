@@ -240,7 +240,7 @@
     - damage:
         types:
           Piercing: 40 # RUCM
-      armorPiercing: 35 
+      armorPiercing: 35
       name: rmc-toggleable-ammo-armor-shredding
       icon:
         sprite: _RMC14/Actions/marine_smart_gun_actions.rsi
