@@ -13,6 +13,7 @@ public sealed partial class CMUOperationEui
 
     private void SetupDeploymentTools()
     {
+        _ui.PickSpawn.OnPressed += _ => OpenSpawnMap();
         _ui.GhostOffers.OnPressed += _ => OpenGhostOffers();
         foreach (var language in _prototypes.EnumeratePrototypes<LanguagePrototype>()
                      .Where(l => !l.IsInvisibleLanguage).OrderBy(l => l.Name))
@@ -33,12 +34,16 @@ public sealed partial class CMUOperationEui
         {
             if (e.Id <= 0 || e.Id > _state.Points.Count)
                 return;
-            var point = _state.Points[e.Id - 1];
-            _ui.Destination.SelectId((int) point.Destination);
-            _ui.PosX.Text = point.X.ToString(Invariant);
-            _ui.PosY.Text = point.Y.ToString(Invariant);
-            UpdateDestination();
+            SetSpawnPoint(_state.Points[e.Id - 1]);
         };
+    }
+
+    private void SetSpawnPoint(CMUDraftPoint point)
+    {
+        _ui.Destination.SelectId((int) point.Destination);
+        _ui.PosX.Text = point.X.ToString(Invariant);
+        _ui.PosY.Text = point.Y.ToString(Invariant);
+        UpdateDestination();
     }
 
     private void SetLanguages(CMUOperationRole role)

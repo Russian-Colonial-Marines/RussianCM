@@ -1,7 +1,10 @@
+using Content.Server.Atmos.EntitySystems;
 using Content.Server.CMU14.Lobby;
 using Content.Server.CMU14.Round;
 using Content.Server.GameTicking;
 using Content.Server.Maps;
+using Content.Server.Spawners.Components;
+using Content.Shared.Atmos;
 using Content.Shared._RMC14.Dropship;
 using Content.Shared.CCVar;
 using Content.Shared.CMU14;
@@ -17,6 +20,51 @@ namespace Content.IntegrationTests.CMU14.Lobby;
 [TestFixture]
 public sealed class CMUOperationFleetTest
 {
+    [TestCase("Daybreak")]
+    [TestCase("Riptide")]
+    [TestCase("USSBush")]
+    public async Task AlternativeCarrierHasAUsableTransportPad(string carrier)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entities = server.EntMan;
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(CCVars.CMUPveLobby, true);
+            entities.EventBus.RaiseEvent(EventSource.Local, new RoundRestartCleanupEvent());
+            var ticker = entities.System<GameTicker>();
+            var round = entities.System<AuRoundSystem>();
+            var platoons = entities.System<PlatoonSpawnRuleSystem>();
+            platoons.SelectedGovforPlatoon = server.ProtoMan.Index<PlatoonPrototype>("USCM");
+            platoons.OpforOff = true;
+            Assert.That(round.SetPlanet("AuPlanetChances"), Is.True);
+            var proto = server.ProtoMan.Index<GameMapPrototype>(carrier);
+            Assert.That(proto.PveShip, Is.True);
+            round.SetOperationShips(carrier, "");
+            Assert.That(round.ResolveGovforShip(null), Is.EqualTo(carrier));
+            var grids = ticker.LoadGameMap(proto, out var map, DeserializationOptions.Default with { InitializeMaps = true });
+            var spawns = entities.QueryEntities<SpawnPointComponent>().Where(point =>
+                point.Comp.SpawnType == SpawnPointType.LateJoin &&
+                entities.GetComponent<TransformComponent>(point.Owner).MapID == map).ToArray();
+            Assert.That(spawns, Is.Not.Empty);
+            foreach (var spawn in spawns)
+            {
+                var air = entities.System<AtmosphereSystem>().GetTileMixture(spawn.Owner);
+                Assert.That(air, Is.Not.Null);
+                Assert.That(air!.Pressure, Is.GreaterThan(Atmospherics.WarningLowPressure));
+                Assert.That(air.GetMoles(Gas.Oxygen), Is.GreaterThan(0));
+            }
+            foreach (var grid in grids)
+                entities.EnsureComponent<ShipFactionComponent>(grid).Faction = "govfor";
+            Assert.That(ticker.StartGameRule(new EntProtoId("PlatoonSpawn")), Is.True);
+            Assert.That(entities.QueryEntities<DropshipComponent>().Any(ship =>
+                ship.Comp.Destination is { } pad &&
+                entities.GetComponent<DropshipDestinationComponent>(pad).FactionController == "govfor"), Is.True);
+            server.CfgMan.SetCVar(CCVars.CMUPveLobby, false);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [TestCase(false, false)]
     [TestCase(true, false)]
     [TestCase(true, true)]

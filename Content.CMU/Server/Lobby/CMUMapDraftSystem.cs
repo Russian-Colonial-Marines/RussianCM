@@ -190,14 +190,39 @@ public sealed partial class CMUMapDraftSystem : EntitySystem
     private bool TryOpen(GameMapPrototype proto, Key key, out Room room)
     {
         room = default!;
-        var options = new DeserializationOptions { StoreYamlUids = true };
         var saved = _files.TryGetValue(key, out var file);
-        MapId id;
-        EntityCoordinates center;
-        if (proto.IsGrid && !saved)
+        if (!TryLoadCopy(saved ? file : proto.MapPath, proto.IsGrid && !saved, out var id, out var center))
+            return false;
+        room = new Room(id, center);
+        if (saved)
+            foreach (var mark in ReadMarks(file))
+                room.Marks[mark.Name] = mark;
+        return true;
+    }
+
+    internal GameMapPrototype? SpawnMap(CMUDeployment destination)
+    {
+        if (!_access.PveLobby || _ticker.RunLevel != GameRunLevel.PreRoundLobby || _ticker.CurrentPreset != null)
+            return null;
+        var id = destination switch
+        {
+            CMUDeployment.Planet => _round.GetSelectedPlanet()?.MapId,
+            CMUDeployment.GovforShip => _round.ResolveGovforShip(_ticker.Preset),
+            CMUDeployment.OpforShip => _round.ResolveOpforShip(_ticker.Preset),
+            _ => null,
+        };
+        return id != null && ProtoMan.TryIndex<GameMapPrototype>(id, out var proto) ? ResolveMap(proto) : null;
+    }
+
+    internal bool TryLoadCopy(ResPath path, bool isGrid, out MapId id, out EntityCoordinates center)
+    {
+        id = default;
+        center = default;
+        var options = new DeserializationOptions { StoreYamlUids = true };
+        if (isGrid)
         {
             _maps.CreateMap(out id, runMapInit: false);
-            if (!_loader.TryLoadGrid(id, proto.MapPath, out var grid, options))
+            if (!_loader.TryLoadGrid(id, path, out var grid, options))
             {
                 _maps.DeleteMap(id);
                 return false;
@@ -206,10 +231,10 @@ public sealed partial class CMUMapDraftSystem : EntitySystem
         }
         else
         {
-            if (!_loader.TryLoadMap(saved ? file : proto.MapPath, out var map, out var grids, options))
+            if (!_loader.TryLoadMap(path, out var map, out var grids, options))
                 return false;
             id = map.Value.Comp.MapId;
-            var main = grids.OrderByDescending(g => g.Comp.LocalAABB.Width * g.Comp.LocalAABB.Height).FirstOrDefault();
+            var main = grids.OrderByDescending(g => g.Comp.ChunkCount).FirstOrDefault();
             center = grids.Count == 0 ? new EntityCoordinates(map.Value.Owner, 0, 0)
                 : new EntityCoordinates(main.Owner, main.Comp.LocalAABB.Center);
         }
@@ -218,10 +243,6 @@ public sealed partial class CMUMapDraftSystem : EntitySystem
             _maps.DeleteMap(id);
             return false;
         }
-        room = new Room(id, center);
-        if (saved)
-            foreach (var mark in ReadMarks(file))
-                room.Marks[mark.Name] = mark;
         return true;
     }
 

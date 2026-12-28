@@ -1,6 +1,7 @@
 - type: gameMap
   id: Daybreak
-  mapName: Daybreak
+  mapName: USCSS Daybreak
+  pveShip: true
   mapPath: /Maps/CMU14/Ships/Legacy/daybreak.yml
   minPlayers: 0
   maxPlayers: 75

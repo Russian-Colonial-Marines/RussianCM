@@ -10,6 +10,8 @@ using SquadWindow = Content.Client.CMU14.Expeditions.CMUSquadPanelWindow;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Administration.Managers;
 using Content.Server.CMU14.Lobby;
+using Content.Server.CMU14.Round;
+using Content.Server.CMU14.TacticalMap.Reconstruction;
 using Content.Server.EUI;
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Presets;
@@ -76,6 +78,12 @@ public sealed class CMUEventLobbyTest : GameTest
     time: 36000
   - !type:AgeRequirement
     requiredAge: 18
+
+- type: entity
+  id: CMUEventTestPlanet
+  components:
+  - type: RMCPlanetMapPrototype
+    mapId: CMUEventTestStation
 
 - type: gameMap
   id: CMUEventTestStation
@@ -314,6 +322,107 @@ public sealed class CMUEventLobbyTest : GameTest
         {
             SEntMan.EventBus.RaiseEvent(EventSource.Local, new RoundRestartCleanupEvent());
             Assert.That(SEntMan.System<CMUEventAccessSystem>().OperationRoles, Is.EqualTo(CMUOperationDefaults.MarineSquad()));
+            Server.CfgMan.SetCVar(CCVars.CMUPveLobby, false);
+        });
+    }
+
+    [Test]
+    public async Task PveOperationsOnlyOfferAndAcceptExplicitCarriersOrGround()
+    {
+        CMUOperationEui panel = null!;
+        var forces = new CMUOperationMessage(CMUOperationAction.SetForces)
+        {
+            Planet = "AuPlanetChances", Govfor = "USCM", Opfor = "UPP", GovforShip = "Daybreak", OpforShip = "Riptide",
+        };
+        await Server.WaitAssertion(() =>
+        {
+            Server.CfgMan.SetCVar(CCVars.CMUPveLobby, true);
+            SEntMan.EventBus.RaiseEvent(EventSource.Local, new RoundRestartCleanupEvent());
+            panel = new CMUOperationEui();
+            Server.ResolveDependency<EuiManager>().OpenEui(panel, ServerSession!);
+            panel.HandleMessage(forces);
+            var state = (CMUOperationState) panel.GetNewState();
+            Assert.That(state.Ships.Keys, Is.SupersetOf(new[] { "USSBushRedux", "USSBush", "Daybreak", "Riptide" }));
+            Assert.That(state.Ships, Does.Not.ContainKey(StationMap.Id));
+            Assert.That(state.GovforShip, Is.EqualTo("Daybreak"));
+            Assert.That(state.OpforShip, Is.EqualTo("Riptide"));
+        });
+        await Pair.RunTicksSync(16);
+        await Client.WaitAssertion(() =>
+        {
+            var op = Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children.OfType<OperationWindow>().Single();
+            Assert.That(op.GovShip.ItemCount, Is.GreaterThanOrEqualTo(5));
+            Assert.That(op.GovShip.ItemCount, Is.EqualTo(op.OpShip.ItemCount));
+            Assert.That(op.GovShip.SelectedId, Is.Not.Zero);
+            Assert.That(op.SetForces.Disabled, Is.True);
+        });
+        await Server.WaitAssertion(() =>
+        {
+            // Independent panels avoid the per-editor real-time input throttle.
+            CMUOperationState Apply(string carrier)
+            {
+                panel.Close();
+                panel = new CMUOperationEui();
+                Server.ResolveDependency<EuiManager>().OpenEui(panel, ServerSession!);
+                forces.GovforShip = carrier;
+                panel.HandleMessage(forces);
+                return (CMUOperationState) panel.GetNewState();
+            }
+
+            Assert.That(Apply("").GovforShip, Is.EqualTo("Daybreak"));
+            Assert.That(Apply(StationMap.Id).GovforShip, Is.EqualTo("Daybreak"));
+            forces.Opfor = forces.OpforShip = "";
+            var state = Apply("-");
+            Assert.That(state.GovforShip, Is.EqualTo("-"));
+            Assert.That(state.OpforShip, Is.Empty);
+            Assert.That(state.EffectiveGovShip, Is.Empty);
+            Assert.That(state.EffectiveOpShip, Is.Empty);
+            panel.Close();
+            Server.CfgMan.SetCVar(CCVars.CMUPveLobby, false);
+        });
+    }
+
+    [TestCase(CMUDeployment.Planet)]
+    [TestCase(CMUDeployment.GovforShip)]
+    public async Task SpawnMapUsesTileCentersAndRejectsStaleOrEmptyTiles(CMUDeployment destination)
+    {
+        CMUOperationEui panel = null!;
+        await Server.WaitAssertion(() =>
+        {
+            Server.CfgMan.SetCVar(CCVars.CMUPveLobby, true);
+            SEntMan.EventBus.RaiseEvent(EventSource.Local, new RoundRestartCleanupEvent());
+            panel = new CMUOperationEui();
+            Server.ResolveDependency<EuiManager>().OpenEui(panel, ServerSession!);
+            var round = Server.System<AuRoundSystem>();
+            Assert.That(round.SetPlanet("CMUEventTestPlanet"), Is.True);
+            round.SetGovforShip(StationMap.Id);
+            var recon = Server.System<CMUTacticalReconstructionSystem>();
+            var scene = recon.RequestSpawnMap(panel, new CMUSpawnMapRequest(1, destination)).Scene;
+            Assert.That(scene, Is.Not.Null);
+            Assert.That(scene!.Contacts, Is.Empty);
+            Assert.That(scene.CanOrder, Is.False);
+            Assert.That(Server.System<CMUMapDraftSystem>().HasEditors, Is.False);
+        });
+        await Pair.RunTicksSync(24);
+        await Server.WaitAssertion(() =>
+        {
+            var recon = Server.System<CMUTacticalReconstructionSystem>();
+            CMUDraftPoint? Pick(Vector2i tile) =>
+                recon.RequestSpawnMap(panel, new CMUSpawnMapRequest(1, destination, tile)).Point;
+            var floor = new Vector2i(-1, -1);
+            Assert.That(Pick(Vector2i.Zero), Is.Null);
+            Assert.That(Pick(new Vector2i(-10, -10)), Is.Null);
+            var point = Pick(floor);
+            Assert.That(point, Is.Not.Null);
+            Assert.That(point!.Destination, Is.EqualTo(destination));
+            Assert.That((point.X, point.Y), Is.EqualTo((-0.5f, -0.5f)));
+            var round = Server.System<AuRoundSystem>();
+            if (destination == CMUDeployment.Planet)
+                Assert.That(round.SetPlanet("AuPlanetChances"), Is.True);
+            else
+                round.SetGovforShip("USSBushRedux");
+            Assert.That(Pick(floor), Is.Null);
+            panel.Close();
             Server.CfgMan.SetCVar(CCVars.CMUPveLobby, false);
         });
     }

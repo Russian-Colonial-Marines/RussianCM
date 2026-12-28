@@ -1,4 +1,5 @@
 using Content.Server.CMU14.Medical.Blood;
+using Content.Shared.CCVar;
 using Content.Shared.CMU14.Medical.Injuries.Wounds;
 using Content.Shared.CMU14.Medical.Anatomy.BodyParts;
 using Content.Shared._RMC14.Damage;
@@ -34,6 +35,10 @@ public sealed partial class CMUWoundsSystem : SharedCMUWoundsSystem
     {
         if (amount <= 0f)
             return;
+
+        // Scale only the drain so diagnosis, suppression and surgery use the original injury.
+        if (Cfg.GetCVar(CCVars.CMUPveLobby))
+            amount *= 0.25f;
 
         // A recent plasma transfusion slows bleeding.
         DrainBlood(body, amount * _blood.GetBleedMultiplier(body));

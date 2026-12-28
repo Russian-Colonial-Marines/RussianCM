@@ -169,6 +169,7 @@
                             <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="10">
                                 <Label Text="{Loc cmu-operation-deployment}" StyleClasses="LabelHeading" FontColorOverride="#8FD9CD" />
                                 <OptionButton Access="Public" Name="Destination" />
+                                <ui:CMUActionButton Access="Public" Name="PickSpawn" Text="{Loc cmu-op-pick-spawn}" Visible="False" Primary="True" />
                                 <OptionButton Name="SpawnPoints" Access="Public" MaxWidth="418" Visible="False" />
                                 <RichTextLabel Access="Public" Name="SpawnHelp" MaxWidth="442" />
                                 <BoxContainer Access="Public" Name="Coords" Visible="False" SeparationOverride="8">

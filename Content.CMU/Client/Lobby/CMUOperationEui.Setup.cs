@@ -115,6 +115,7 @@ public sealed partial class CMUOperationEui
 
     private void NewRole()
     {
+        _spawnMap?.Close();
         _kit?.Close();
         _ui.RoleOptions.CurrentTab = 0;
         _job = "";
@@ -147,7 +148,9 @@ public sealed partial class CMUOperationEui
     private void UpdateDestination()
     {
         var place = _ui.Destination.SelectedId;
+        _spawnMap?.Close();
         _ui.Coords.Visible = place != 0;
+        UpdateSpawnButton();
         _ui.SpawnHelp.SetMessage(Loc.GetString(place switch
         {
             0 => "cmu-op-normal",

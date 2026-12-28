@@ -2,6 +2,7 @@
   id: USSBushRedux
   mapName: USS George Bush
   allegiance: Neutral
+  pveShip: true
   mapPath: /Maps/CMU14/Ships/USSBush/USSBushMultiZ0.yml
   mapsBelow:
   - /Maps/CMU14/Ships/USSBush/USSBushMultiZ-1.yml

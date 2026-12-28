@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.Shared.CCVar;
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.CMU14.Chemistry.Effects.Positive;
@@ -20,6 +21,36 @@ namespace Content.IntegrationTests.CMU14.Medical;
 [TestOf(typeof(SharedCMUWoundsSystem))]
 public sealed class CMUInternalBleedLimbTest : GameTest
 {
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task InternalBleedDrainPerTick(bool pve)
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var previous = Server.CfgMan.GetCVar(CCVars.CMUPveLobby);
+            var patient = SEntMan.SpawnEntity("CMMobHuman", map.GridCoords);
+            try
+            {
+                Server.CfgMan.SetCVar(CCVars.CMUPveLobby, pve);
+                Assert.That(Server.System<CMUMedicalBodyIndexSystem>().TryGetBodyPart(patient,
+                    new(BodyPartType.Arm, BodyPartSymmetry.Left), out var arm), Is.True);
+                var before = BloodVolume(patient);
+                var wounds = Server.System<SharedCMUWoundsSystem>();
+                wounds.SeedInternalBleed(arm, "vascular:test", 0.5f);
+                // Run one wound scan before passive regeneration can change the measurement.
+                wounds.Update(0.5f);
+                Assert.That(before - BloodVolume(patient), Is.EqualTo(pve ? 0.5f : 2f).Within(0.01f));
+                Assert.That(SEntMan.GetComponent<InternalBleedingComponent>(arm).BloodlossPerSecond, Is.EqualTo(0.5f));
+            }
+            finally
+            {
+                Server.CfgMan.SetCVar(CCVars.CMUPveLobby, previous);
+                SEntMan.DeleteEntity(patient);
+            }
+        });
+    }
+
     [Test]
     public async Task HeadAndTorsoInternalBleedsDrainBloodAcrossTicks()
     {
@@ -37,28 +68,28 @@ public sealed class CMUInternalBleedLimbTest : GameTest
                 Assert.That(index.TryGetBodyPart(patient, new(type, BodyPartSymmetry.None), out var part), Is.True);
                 wounds.SeedInternalBleed(part, "vascular:test", 0.5f);
             }
-            initialBlood = BloodVolume();
+            initialBlood = BloodVolume(patient);
         });
         await Server.WaitRunTicks(300);
         await Server.WaitAssertion(() =>
         {
-            firstBlood = BloodVolume();
+            firstBlood = BloodVolume(patient);
             Assert.That(firstBlood, Is.LessThan(initialBlood), "Untreated internal bleeds must drain blood.");
         });
         await Server.WaitRunTicks(300);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(BloodVolume(), Is.LessThan(firstBlood), "Bleeding must continue after its first tick.");
+            Assert.That(BloodVolume(patient), Is.LessThan(firstBlood), "Bleeding must continue after its first tick.");
             SEntMan.DeleteEntity(patient);
         });
+    }
 
-        float BloodVolume()
-        {
-            var blood = SEntMan.GetComponent<BloodstreamComponent>(patient);
-            Assert.That(Server.System<SharedSolutionContainerSystem>().TryGetSolution(patient,
-                blood.BloodSolutionName, out _, out var solution), Is.True);
-            return solution.Volume.Float();
-        }
+    private float BloodVolume(EntityUid patient)
+    {
+        var blood = SEntMan.GetComponent<BloodstreamComponent>(patient);
+        Assert.That(Server.System<SharedSolutionContainerSystem>().TryGetSolution(patient,
+            blood.BloodSolutionName, out _, out var solution), Is.True);
+        return solution.Volume.Float();
     }
 
     [Test]

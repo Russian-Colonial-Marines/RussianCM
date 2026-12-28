@@ -53,8 +53,8 @@ public sealed partial class CMUOperationEui
             UpdateJob();
             PreviewGear();
         };
-        _ui.Gov.OnItemSelected += _ => _govShips = Ships(_ui.Gov, _ui.GovShip, "");
-        _ui.Op.OnItemSelected += _ => _opShips = Ships(_ui.Op, _ui.OpShip, "");
+        _ui.Gov.OnItemSelected += _ => _govShips = Ships(_ui.Gov, _ui.GovShip, Selected(_ui.GovShip, _govShips));
+        _ui.Op.OnItemSelected += _ => _opShips = Ships(_ui.Op, _ui.OpShip, Selected(_ui.OpShip, _opShips));
         foreach (var picker in new[] { _ui.Gov, _ui.Op, _ui.GovShip, _ui.OpShip, _ui.Planet })
             picker.OnItemSelected += _ => ForceHint();
         _ui.SetForces.OnPressed += _ => SendMessage(new CMUOperationMessage(CMUOperationAction.SetForces)
@@ -91,16 +91,11 @@ public sealed partial class CMUOperationEui
     {
         var id = Selected(unit, _units);
         picker.Disabled = id.Length == 0;
-        var values = picker.Disabled ? new[] { "" } :
-            _prototypes.Index<PlatoonPrototype>(id).PossibleShips
-                .Concat(_prototypes.EnumeratePrototypes<PlatoonPrototype>().SelectMany(p => p.PossibleShips).Order())
-                .Where(s => !string.IsNullOrWhiteSpace(s))
-                .Prepend("-").Prepend("").Distinct().ToArray();
+        var values = picker.Disabled ? new[] { "" } : _state.Ships.Keys.OrderBy(ShipName).Prepend("-").ToArray();
         picker.Clear();
-        picker.AddItem(Loc.GetString(picker.Disabled ? "cmu-pve-no-ship" : "cmu-op-ship-auto"), 0);
+        picker.AddItem(Loc.GetString(picker.Disabled ? "cmu-pve-no-ship" : "cmu-pve-ground"), 0);
         for (var i = 1; i < values.Length; i++)
-            picker.AddItem(i == 1 ? Loc.GetString("cmu-pve-ground") :
-                Short(ShipName(values[i]), 28), i);
+            picker.AddItem(Short(ShipName(values[i]), 28), i);
         picker.SelectId(Math.Max(0, Array.IndexOf(values, selected)));
         return values;
     }
@@ -113,6 +108,7 @@ public sealed partial class CMUOperationEui
         _ui.ForceHint.Text = Loc.GetString(changed ? "cmu-op-forces-pending" : "cmu-op-forces-live");
         _ui.SetForces.Disabled = !_state.Lobby || !changed;
         UpdateDraftActions();
+        UpdateSpawnButton();
         _ui.Fleet.Visible = _state.Pve && _state.Lobby;
         _ui.Fleet.Disabled = changed || _state.Govfor.Length == 0 && _state.Opfor.Length == 0;
     }

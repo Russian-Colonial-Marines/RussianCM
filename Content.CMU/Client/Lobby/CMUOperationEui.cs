@@ -277,6 +277,7 @@ public sealed partial class CMUOperationEui : BaseEui
     public override void Closed()
     {
         _closed = true;
+        _spawnMap?.Close();
         _availability?.Close();
         _mapsWindow?.Close();
         _kit?.Close();
@@ -305,6 +306,8 @@ public sealed partial class CMUOperationEui : BaseEui
         var refreshTools = _revision < 0 || _state.Lobby != snapshot.Lobby;
         var updateUnits = refreshTools || snapshot.Govfor != _state.Govfor || snapshot.Opfor != _state.Opfor ||
             snapshot.Planet != _state.Planet || snapshot.GovforShip != _state.GovforShip || snapshot.OpforShip != _state.OpforShip;
+        if (updateUnits || !_state.Drafts.SequenceEqual(snapshot.Drafts))
+            _spawnMap?.Close();
         _state = snapshot;
         _availability?.Refresh(snapshot);
         _ui.Availability.Visible = snapshot.Pve;
@@ -456,6 +459,7 @@ public sealed partial class CMUOperationEui : BaseEui
 
     private void Edit(CMUOperationRole role)
     {
+        _spawnMap?.Close();
         _job = role.Job;
         ShowUnit(role.Platoon);
         _ui.RolePicker.Visible = false;
