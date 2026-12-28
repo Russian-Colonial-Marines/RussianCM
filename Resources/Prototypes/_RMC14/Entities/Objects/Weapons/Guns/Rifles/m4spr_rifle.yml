@@ -434,7 +434,7 @@
       tags:
       - RMCCartridgeRifleM5SPRHVP
     proto: RMCCartridgeRifleM5SPRHVP
-    capacity: 30
+    capacity: 30 # RUCM
   - type: Sprite
     sprite: _RMC14/Objects/Weapons/Guns/Ammunition/Magazines/m4spr.rsi
     layers:
