@@ -72,7 +72,7 @@
     - FullAuto
     recoilWielded: 0
     scatterWielded: 2
-    baseFireRate: 8
+    baseFireRate: 8 # RUCN
     burstScatterMult: 4
     modifiers:
       FullAuto:
@@ -107,21 +107,21 @@
           components:
           - SmartGunBattery
   - type: GunDamageModifier
-    multiplier: 1
+    multiplier: 1 # RUCM
   - type: GunToggleableAmmo
     settings:
     - damage:
         types:
-          Piercing: 55
-      armorPiercing: 15
+          Piercing: 55 # RUCM
+      armorPiercing: 15 # RUCM
       name: rmc-toggleable-ammo-highly-precise
       icon:
         sprite: _RMC14/Actions/marine_smart_gun_actions.rsi
         state: ammo_swap_normal
     - damage:
         types:
-          Piercing: 40
-      armorPiercing: 35
+          Piercing: 40 # RUCM
+      armorPiercing: 35 # RUCM
       name: rmc-toggleable-ammo-armor-shredding
       icon:
         sprite: _RMC14/Actions/marine_smart_gun_actions.rsi
@@ -231,16 +231,16 @@
     settings:
     - damage:
         types:
-          Piercing: 55
-      armorPiercing: 15
+          Piercing: 55 # RUCM
+      armorPiercing: 15 # RUCM
       name: rmc-toggleable-ammo-highly-precise
       icon:
         sprite: _RMC14/Actions/marine_smart_gun_actions.rsi
         state: ammo_swap_normal
     - damage:
         types:
-          Piercing: 40
-      armorPiercing: 35
+          Piercing: 40 # RUCM
+      armorPiercing: 35 # RUCM
       name: rmc-toggleable-ammo-armor-shredding
       icon:
         sprite: _RMC14/Actions/marine_smart_gun_actions.rsi
@@ -256,7 +256,7 @@
   - type: RMCSelectiveFire
     recoilWielded: 0
     scatterWielded: 2
-    baseFireRate: 10
+    baseFireRate: 10 # RUCM
     burstScatterMult: 1
     modifiers:
       FullAuto:
@@ -470,14 +470,14 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 55
+        Piercing: 55 # RUCM
   - type: DamageImpactProfile
     projectile:
       contact: Generic
       penetration: Medium
       energy: Medium
   - type: CMArmorPiercing
-    amount: 0
+    amount: 15 # RUCM
   - type: RMCProjectileDamageFalloff
     thresholds:
     - range: 12
@@ -500,7 +500,7 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 60
+        Piercing: 60 # RUCM
 
 - type: entity
   parent: CMBulletSmartGun10x30mm
@@ -511,7 +511,7 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 40
+        Piercing: 40 # RUCM
   - type: HoloTargeting
     stacks: 15
 
