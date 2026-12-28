@@ -237,7 +237,7 @@
     damage:
       types:
         Blunt: 15
-    maxFixedRange: 10
+    maxFixedRange: 10 # RUCM
   - type: Sprite
     sprite: _RMC14/Objects/Weapons/Guns/Ammunition/Projectiles/emblr.rsi
     layers:
@@ -312,7 +312,7 @@
     damage:
       types:
         Blunt: 15
-    maxFixedRange: 10
+    maxFixedRange: 10 # RUCM
   - type: Sprite
     sprite: _RMC14/Objects/Weapons/Guns/Ammunition/Projectiles/m5spec_projectiles.rsi
     layers:
