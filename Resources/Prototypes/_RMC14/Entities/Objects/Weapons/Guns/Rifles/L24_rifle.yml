@@ -34,7 +34,7 @@
     recoilUnwielded: 4
     scatterWielded: 4
     scatterUnwielded: 20
-    baseFireRate: 4
+    baseFireRate: 4 # RUCM
     burstScatterMult: 1
     modifiers:
       Burst:
@@ -73,7 +73,7 @@
           - RMCMagazineRifleL24HEAP
           - RMCMagazineRifleL24Incendiary
   - type: GunDamageModifier
-    multiplier: 0.9
+    multiplier: 0.9 # RUCM
   - type: AttachableHolder
     slots:
       rmc-aslot-barrel:
@@ -137,7 +137,7 @@
       tags:
       - RMCCartridgeRifleL24
     proto: RMCCartridgeRifleL24
-    capacity: 65
+    capacity: 65 # RUCM
   - type: Sprite
     sprite: _RMC14/Objects/Weapons/Guns/Ammunition/Magazines/L24.rsi
     layers:
@@ -250,7 +250,7 @@
         tags:
         - RMCCartridgeRifleL24
       proto: RMCCartridgeRifleL24
-      capacity: 85
+      capacity: 85 # RUCM
     - type: Sprite
       sprite: _RMC14/Objects/Weapons/Guns/Ammunition/Magazines/extendedL24.rsi
       layers:
@@ -325,7 +325,7 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 30
+        Piercing: 30 # RUCM
   - type: CMArmorPiercing
     amount: 50
 
@@ -337,7 +337,7 @@
   - type: Projectile
     damage:
        types:
-         Piercing: 40
+         Piercing: 40 # RUCM
   - type: CMArmorPiercing
     amount: 10
 
