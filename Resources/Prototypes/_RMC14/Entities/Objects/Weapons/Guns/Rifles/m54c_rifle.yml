@@ -38,7 +38,7 @@
     recoilUnwielded: 4
     scatterWielded: 6
     scatterUnwielded: 20
-    baseFireRate: 5
+    baseFireRate: 5 # RUCN
     burstScatterMult: 1
     modifiers:
       FullAuto:
@@ -62,7 +62,7 @@
           - RMCMagazineRifleM54CHEAP
           - RMCMagazineRifleM54CWP
   - type: GunDamageModifier
-    multiplier: 1.25
+    multiplier: 1.25 # RUCM
   - type: AttachableHolder
     slots:
       rmc-aslot-barrel:
