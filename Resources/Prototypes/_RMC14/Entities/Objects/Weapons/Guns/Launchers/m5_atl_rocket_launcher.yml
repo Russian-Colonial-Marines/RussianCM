@@ -535,7 +535,7 @@
     damage:
       types:
         Heat: 90
-    maxFixedRange: 10
+    maxFixedRange: 10 # RUCM
   - type: Sprite
     sprite: _RMC14/Objects/Weapons/Guns/Ammunition/Projectiles/m5spec_projectiles.rsi
     layers:
