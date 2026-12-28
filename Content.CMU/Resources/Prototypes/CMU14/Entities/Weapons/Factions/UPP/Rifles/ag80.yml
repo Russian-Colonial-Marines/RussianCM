@@ -163,7 +163,7 @@
       tags:
       - AU14CartridgeRifle97x16mm
     proto: AU14CartridgeRifle97x16mm
-    capacity: 60
+    capacity: 99 # RUCM PVE
   - type: Sprite
     sprite: CMU14/Weapons/Guns/Ammo/Magazines/ag80.rsi
     layers:

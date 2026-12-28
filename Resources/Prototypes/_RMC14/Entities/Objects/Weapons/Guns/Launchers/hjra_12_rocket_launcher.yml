@@ -236,7 +236,7 @@
     damage:
       types:
         Blunt: 15
-    maxFixedRange: 7
+    maxFixedRange: 10 # RUCM
   - type: Explosive
     explosionType: RMC
     maxIntensity: 0

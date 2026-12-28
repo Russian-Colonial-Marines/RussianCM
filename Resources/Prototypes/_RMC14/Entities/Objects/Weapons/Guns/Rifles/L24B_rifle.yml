@@ -34,7 +34,7 @@
     recoilUnwielded: 0.5
     scatterWielded: 3
     scatterUnwielded: 10
-    baseFireRate: 3.5
+    baseFireRate: 4 # RUCM
     burstScatterMult: 1
     modifiers:
       Burst:

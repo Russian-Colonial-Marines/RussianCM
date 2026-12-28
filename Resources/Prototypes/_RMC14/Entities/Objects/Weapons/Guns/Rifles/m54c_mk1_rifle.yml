@@ -37,7 +37,7 @@
     recoilUnwielded: 4
     scatterWielded: 4
     scatterUnwielded: 20
-    baseFireRate: 4
+    baseFireRate: 5 # RUCM
     burstScatterMult: 1
     modifiers:
       Burst:
@@ -164,7 +164,7 @@
       tags:
       - CMCartridgeRifle10x24mm
     proto: CMCartridgeRifle10x24mm
-    capacity: 95
+    capacity: 99 # RUCM
   - type: Sprite
     sprite: _RMC14/Objects/Weapons/Guns/Ammunition/Magazines/m54cmk1.rsi
     layers:

@@ -1,0 +1,19 @@
+- type: gameMap
+  id: USCSSRedNeck
+  mapName: USCSS RedNeck
+  allegiance: Neutral
+  mapPath: /Maps/RUCM14/PVE/FreeShip/freeShip.yml
+  zLevelsComponentOverrides:
+  - type: ZBuildableMap
+    enabled: false
+  minPlayers: 0
+  pveShip: true
+  maxPlayers: 75
+  maxRandomOffset: 0
+  randomRotation: false
+  stations:
+    USSBushRedux:
+      stationProto: StandardUNMCWarship
+      components:
+        - type: StationNameSetup
+          mapNameTemplate: 'USCSS RedNeck'
