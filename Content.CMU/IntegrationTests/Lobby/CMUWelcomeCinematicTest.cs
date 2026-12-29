@@ -71,11 +71,21 @@ public sealed class CMUWelcomeCinematicTest : GameTest
 
             ui.ReleaseKeyboardFocus();
             PressKey(Keyboard.Key.Space);
-            controller.FrameUpdate(new FrameEventArgs(60));
+            controller.FrameUpdate(new FrameEventArgs(CMUWelcomeTimeline.Duration));
             Assert.That(film.PositionSeconds, Is.EqualTo(2));
             PressKey(Keyboard.Key.Space);
             controller.FrameUpdate(new FrameEventArgs(0));
-            controller.FrameUpdate(new FrameEventArgs(60));
+            controller.FrameUpdate(new FrameEventArgs(9));
+            var bar = film.Children.OfType<WrapContainer>().Single();
+            Assert.That(bar.VisibleInTree, Is.False);
+            Assert.That(Descendants(film).OfType<Button>().Single(b => b.Text == Loc.GetString("cmu-welcome-skip")).VisibleInTree,
+                Is.True);
+            PressKey(Keyboard.Key.Space);
+            controller.FrameUpdate(new FrameEventArgs(0));
+            Assert.That(bar.VisibleInTree, Is.True);
+            PressKey(Keyboard.Key.Space);
+            controller.FrameUpdate(new FrameEventArgs(0));
+            controller.FrameUpdate(new FrameEventArgs(CMUWelcomeTimeline.Duration));
             Assert.That(controller.Film, Is.Null);
             Assert.That(film.IsInsideTree, Is.False);
             replay = Descendants(ui.ActiveScreen!).OfType<Button>().Single(b => b.Text == Loc.GetString("cmu-welcome-replay"));
@@ -195,7 +205,9 @@ public sealed class CMUWelcomeCinematicTest : GameTest
         await Client.WaitAssertion(() =>
         {
             controller.FrameUpdate(new FrameEventArgs(0));
-            controller.FrameUpdate(new FrameEventArgs(48));
+            controller.FrameUpdate(new FrameEventArgs(CMUWelcomeTimeline.RoleChoice - film.PositionSeconds - 0.5f));
+            Assert.That(roles.VisibleInTree, Is.False);
+            controller.FrameUpdate(new FrameEventArgs(0.51f));
             Assert.That(roles.VisibleInTree, Is.True);
             Assert.That(track.Params.Volume, Is.LessThan(normalVolume));
         });
@@ -228,7 +240,7 @@ public sealed class CMUWelcomeCinematicTest : GameTest
         {
             ui.WindowRoot.Children.OfType<CmuUiSetupWindow>().Single().Close();
             controller.FrameUpdate(new FrameEventArgs(0));
-            controller.FrameUpdate(new FrameEventArgs(48));
+            controller.FrameUpdate(new FrameEventArgs(CMUWelcomeTimeline.RoleChoice));
             roles = Descendants(controller.Film!).OfType<Button>()
                 .Single(b => b.Text == Loc.GetString("cmu-welcome-roles"));
         });
@@ -268,7 +280,16 @@ public sealed class CMUWelcomeCinematicTest : GameTest
             var shots = CMUWelcomeTimeline.Shots;
             var captions = CMUWelcomeTimeline.Subtitles;
             Assert.That(shots[0].Start, Is.Zero);
-            Assert.That(captions[0].Start, Is.Zero);
+            Assert.That(CMUWelcomeTimeline.SubtitleAt(0), Is.EqualTo(-1));
+            Assert.That(CMUWelcomeTimeline.SubtitleAt(CMUWelcomeTimeline.EndCard), Is.EqualTo(-1));
+            Assert.That(CMUWelcomeTimeline.EndCard, Is.InRange(CMUWelcomeTimeline.RoleChoice, CMUWelcomeTimeline.Duration));
+            Assert.That(shots.Any(shot => shot.Start == CMUWelcomeTimeline.RoleChoice), Is.True);
+            foreach (var label in new[] { "title", "frontier", "time", "perspective", "community", "choices", "welcome", "before", "after" })
+            {
+                var key = "cmu-welcome-" + label;
+                Assert.That(Loc.GetString(key), Is.Not.Empty.And.Not.EqualTo(key));
+            }
+
             for (var i = 0; i < shots.Length; i++)
             {
                 var shot = shots[i];
@@ -276,8 +297,9 @@ public sealed class CMUWelcomeCinematicTest : GameTest
                 Assert.That(end, Is.GreaterThan(shot.Start));
                 Assert.That(CMUWelcomeTimeline.ShotAt(shot.Start), Is.EqualTo(i));
                 Assert.That(CMUWelcomeTimeline.ShotAt(end - 0.01f), Is.EqualTo(i));
-                var key = "cmu-welcome-shot-" + shot.Image;
-                Assert.That(Loc.GetString(key), Is.Not.Empty.And.Not.EqualTo(key));
+                Assert.That(shot.X, Is.InRange(0f, 1f));
+                Assert.That(shot.Y, Is.InRange(0f, 1f));
+                Assert.That(shot.Dissolve, Is.InRange(0f, end - shot.Start));
                 Assert.That(cache.TryGetResource<TextureResource>(CMUWelcomeCinematic.Art + shot.Image + ".webp", out _), Is.True);
             }
 
@@ -286,7 +308,13 @@ public sealed class CMUWelcomeCinematicTest : GameTest
             {
                 var cue = captions[i];
                 Assert.That(CMUWelcomeTimeline.SubtitleAt(cue.Start), Is.EqualTo(i));
-                Assert.That(cue.Start, Is.LessThan(CMUWelcomeTimeline.Duration));
+                Assert.That(cue.End, Is.GreaterThan(cue.Start));
+                var next = i + 1 < captions.Length ? captions[i + 1].Start : CMUWelcomeTimeline.EndCard;
+                Assert.That(cue.End, Is.LessThanOrEqualTo(next));
+                Assert.That(CMUWelcomeTimeline.SubtitleAt(cue.End - 0.001f), Is.EqualTo(i));
+                Assert.That(CMUWelcomeTimeline.SubtitleAt(cue.End), Is.Not.EqualTo(i));
+                if (next > cue.End)
+                    Assert.That(CMUWelcomeTimeline.SubtitleAt((cue.End + next) / 2), Is.EqualTo(-1));
                 Assert.That(Loc.GetString(cue.Key), Is.Not.Empty.And.Not.EqualTo(cue.Key));
             }
         });

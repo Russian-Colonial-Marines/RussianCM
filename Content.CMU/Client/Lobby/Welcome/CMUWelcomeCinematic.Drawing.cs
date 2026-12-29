@@ -11,32 +11,40 @@ internal sealed partial class CMUWelcomeCinematic
 {
     internal const string Art = "/Textures/CMU14/Lobby/Welcome/";
     private static readonly Color Amber = Color.FromHex("#FFBD65");
+    private static readonly Color Paper = Color.FromHex("#FFF5E2");
     private static readonly Color Night = Color.FromHex("#070D12");
-    private readonly Texture[] _stills = new Texture[Shots.Length];
-    private readonly string[] _slates = new string[Shots.Length];
+    private readonly Texture?[] _stills = new Texture?[Shots.Length];
     private readonly string[][] _lines = new string[Subtitles.Length][];
     private readonly DrawVertexUV2DColor[] _gradient = new DrawVertexUV2DColor[18];
-    private readonly DrawVertexUV2DColor[] _ellipse = new DrawVertexUV2DColor[26];
+    private readonly string _title = Loc.GetString("cmu-welcome-title");
+    private readonly string _frontier = Loc.GetString("cmu-welcome-frontier");
+    private readonly string _welcome = Loc.GetString("cmu-welcome-welcome");
+    private readonly string _before = Loc.GetString("cmu-welcome-before");
+    private readonly string _after = Loc.GetString("cmu-welcome-after");
+    private readonly (float Start, float End, string Text)[] _chapters =
+    [
+        (44.9f, 49.4f, Loc.GetString("cmu-welcome-time")),
+        (134f, 139.5f, Loc.GetString("cmu-welcome-perspective")),
+        (151.4f, 156.3f, Loc.GetString("cmu-welcome-community")),
+        (168.4f, 173.5f, Loc.GetString("cmu-welcome-choices")),
+    ];
     private Texture _shuttle = default!;
     private Font _caption = default!;
-    private Font _slate = default!;
+    private Font _label = default!;
+    private Font _heading = default!;
 
     private void LoadFilm()
     {
         _caption = CmuLobbyFonts.Strong(_resources, 21);
-        _slate = CmuLobbyFonts.Strong(_resources, 14);
+        _label = CmuLobbyFonts.Strong(_resources, 15);
+        _heading = CmuLobbyFonts.Strong(_resources, 49);
         _shuttle = _resources.GetResource<TextureResource>(Art + "shuttle.webp").Texture;
-        for (var i = 0; i < Shots.Length; i++)
-        {
-            var name = Shots[i].Image;
-            _stills[i] = _resources.GetResource<TextureResource>(Art + name + ".webp").Texture;
-            var location = Loc.GetString("cmu-welcome-shot-" + name);
-            _slates[i] = $"RuCM    /    {i + 1:00}    {location}";
-        }
-
         for (var i = 0; i < Subtitles.Length; i++)
             _lines[i] = Loc.GetString(Subtitles[i].Key).Split('\n');
     }
+
+    private Texture Still(int index) =>
+        _stills[index] ??= _resources.GetResource<TextureResource>(Art + Shots[index].Image + ".webp").Texture;
 
     protected override void Draw(DrawingHandleScreen h)
     {
@@ -45,186 +53,150 @@ internal sealed partial class CMUWelcomeCinematic
             return;
 
         var size = new Vector2(PixelWidth, PixelHeight);
-        var shot = ShotAt(PositionSeconds);
-        var start = Shots[shot].Start;
-        var end = EndOf(shot);
-        var age = PositionSeconds - start;
-        var progress = age / (end - start);
+        var index = ShotAt(PositionSeconds);
+        var shot = Shots[index];
+        var age = PositionSeconds - shot.Start;
         var reduced = _cfg.GetCVar(CCVars.ReducedMotion);
-        var texture = _stills[shot];
-        var aspect = (float) texture.Width / texture.Height;
-        // Bound cropping on ultrawide displays, and keep the horizon and faces in shot on 4:3.
-        var width = Math.Clamp(size.X, size.Y * aspect * 0.86f, size.Y * aspect * 1.18f);
-        var travel = reduced ? 0.5f : CmuTransitClock.Ease(progress);
-        var zoom = 1 + 0.065f * (shot % 2 == 0 ? travel : 1 - travel);
-        var frame = new Vector2(width, width / aspect) * zoom;
-        var origin = (size - frame) * 0.5f;
+        var mix = reduced || shot.Dissolve <= 0 ? 1 : CmuTransitClock.Ease(age / shot.Dissolve);
         h.DrawRect(new UIBox2(Vector2.Zero, size), Night);
-        h.DrawTextureRect(texture, UIBox2.FromDimensions(origin, frame));
-        DrawAction(h, Shots[shot].Image, origin, frame, age, reduced);
+        if (index > 0 && mix < 1)
+            DrawShot(h, size, index - 1, 1, reduced);
 
-        // The first and last fades are longer than the cuts between radio calls.
-        var opening = age / (shot == 0 ? 0.65f : 0.26f);
-        var closing = (end - PositionSeconds) / (shot == Shots.Length - 1 ? 1.1f : 0.22f);
-        var fade = reduced ? 0 : 1 - CmuTransitClock.Ease(MathF.Min(opening, closing));
-        if (fade > 0)
-            h.DrawRect(new UIBox2(Vector2.Zero, size), Night.WithAlpha(fade));
+        DrawShot(h, size, index, mix, reduced);
+        // Decode the next painting ahead of the cut, without loading the entire film on connect.
+        if (index + 1 < Shots.Length && EndOf(index) - PositionSeconds < 1.5f)
+            Still(index + 1);
 
-        DrawCaptions(h, size, shot);
+        if (!reduced && PositionSeconds < 0.8f)
+            h.DrawRect(new UIBox2(Vector2.Zero, size), Night.WithAlpha(1 - CmuTransitClock.Ease(age / 0.8f)));
+
+        var scale = Math.Clamp(MathF.Round(MathF.Min(size.X / 1250, size.Y / 740) * 8) / 8, 0.625f, 2.5f);
+        DrawTitles(h, size, scale);
+        DrawCaptions(h, size, scale);
     }
 
-    private void DrawCaptions(DrawingHandleScreen h, Vector2 size, int shot)
+    private void DrawShot(DrawingHandleScreen h, Vector2 size, int index, float mix, bool reduced)
     {
-        var scale = Math.Clamp(MathF.Round(MathF.Min(size.X / 1250, size.Y / 740) * 8) / 8, 0.625f, 2.5f);
-        var lines = _lines[SubtitleAt(PositionSeconds)];
-        var lineHeight = _caption.GetLineHeight(scale);
+        var shot = Shots[index];
+        var texture = Still(index);
+        var aspect = (float) texture.Width / texture.Height;
+        // Limit cropping on ultrawide and 4:3 displays. Scale towards the subject, not the centre.
+        var width = Math.Clamp(size.X, size.Y * aspect * 0.90f, size.Y * aspect * 1.18f);
+        var age = PositionSeconds - shot.Start;
+        var travel = reduced ? 0.5f : CmuTransitClock.Ease(age / (EndOf(index) - shot.Start));
+        var zoom = 1 + MathF.Abs(shot.Travel) * (shot.Travel < 0 ? 1 - travel : travel);
+        var frame = new Vector2(width, width / aspect) * zoom;
+        var overflow = size - frame;
+        var origin = overflow * new Vector2(overflow.X > 0 ? 0.5f : shot.X, overflow.Y > 0 ? 0.5f : shot.Y);
+        h.DrawTextureRect(texture, UIBox2.FromDimensions(origin, frame), Color.White.WithAlpha(mix));
+        DrawAction(h, shot.Image, origin, frame, age, mix, reduced);
+    }
+
+    private void DrawTitles(DrawingHandleScreen h, Vector2 size, float scale)
+    {
+        if (PositionSeconds is >= 8.5f and < 15.5f)
+        {
+            var opacity = CmuTransitClock.Ease(Math.Min(PositionSeconds - 8.5f, 15.5f - PositionSeconds) / 1.1f);
+            var origin = size * new Vector2(0.11f, 0.29f);
+            SoftEllipse(h, origin + new Vector2(115, 35) * scale, size * 0.47f, Night.WithAlpha(0.7f * opacity));
+            TextAt(h, _label, _frontier, origin, scale, Amber.WithAlpha(opacity));
+            TextAt(h, _heading, _title, origin + Vector2.UnitY * 24 * scale, scale, Paper.WithAlpha(opacity));
+            DrawCode(h, origin + Vector2.UnitY * 124 * scale, scale, opacity);
+        }
+
+        foreach (var (start, end, text) in _chapters)
+        {
+            if (PositionSeconds < start || PositionSeconds > end)
+                continue;
+
+            var opacity = CmuTransitClock.Ease(Math.Min(PositionSeconds - start, end - PositionSeconds) / 0.6f);
+            var at = size * new Vector2(0.055f, 0.115f);
+            if (at.Y < _actions.PixelPosition.Y + _actions.PixelHeight)
+                at.Y = _actions.PixelPosition.Y + _actions.PixelHeight + 4 * scale;
+
+            SoftEllipse(h, at + Vector2.UnitX * 90 * scale, new Vector2(350, 105) * scale, Night.WithAlpha(0.85f * opacity));
+            TextAt(h, _label, text, at, scale, Paper.WithAlpha(opacity));
+            DrawCode(h, at + Vector2.UnitY * 32 * scale, scale, opacity);
+        }
+
+        if (PositionSeconds < EndCard)
+            return;
+
+        var fade = CmuTransitClock.Ease((PositionSeconds - EndCard) / 1.1f);
+        h.DrawRect(new UIBox2(Vector2.Zero, size), Night.WithAlpha(0.71f * fade));
+        var center = size / 2;
+        DrawCode(h, center - new Vector2(43, 116) * scale, scale, fade);
+        TextAt(h, _heading, _welcome, center - Vector2.UnitY * 101 * scale, scale, Paper.WithAlpha(fade), true);
+        TextAt(h, _caption, _before, center + Vector2.UnitY * 12 * scale, scale, Color.White.WithAlpha(fade), true);
+        TextAt(h, _caption, _after, center + Vector2.UnitY * 54 * scale, scale, Color.White.WithAlpha(fade), true);
+    }
+
+    // Two short flashes and one long one, echoed in the opening and closing titles.
+    private static void DrawCode(DrawingHandleScreen h, Vector2 at, float scale, float opacity)
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            var length = i == 2 ? 42 : 14;
+            h.DrawRect(UIBox2.FromDimensions(at + Vector2.UnitX * (i * 22 * scale), new Vector2(length, 3) * scale),
+                Amber.WithAlpha(opacity));
+        }
+    }
+
+    private static void TextAt(DrawingHandleScreen h, Font font, string text, Vector2 at, float scale, Color color,
+        bool centered = false)
+    {
+        if (centered)
+            at.X -= h.GetDimensions(font, text, scale).X / 2;
+        at = Vector2.Round(at);
+        h.DrawString(font, at + new Vector2(1, 2), text, scale, Color.Black.WithAlpha(color.A * 0.9f));
+        h.DrawString(font, at, text, scale, color);
+    }
+
+    private void DrawCaptions(DrawingHandleScreen h, Vector2 size, float scale)
+    {
+        var cue = SubtitleAt(PositionSeconds);
         var gap = 12 * UIScale;
-        var track = _controls.PixelPosition.Y - gap;
-        var top = track - gap - lines.Length * lineHeight;
-        var label = _slates[shot];
-        var inset = new Vector2(gap * 1.6f, gap * 1.4f);
+        var track = size.Y - gap - _chrome * (_controls.PixelHeight + 14 * UIScale);
+        var baseline = track - 20 * scale;
+        var lineHeight = _caption.GetLineHeight(scale);
+        Shade(h, size.X, 0, Math.Max(_skip.PixelHeight + 3 * gap, 75 * scale), 0.36f + _chrome * 0.3f);
+        Shade(h, size.X, size.Y, baseline - size.Y - 4.6f * lineHeight, 0.77f + _chrome * 0.14f);
 
-        Shade(h, size.X, 0, Math.Max(_skip.PixelHeight + 3 * gap, 75 * scale));
-        Shade(h, size.X, size.Y, top - size.Y - 3 * lineHeight);
-        if (h.GetDimensions(_slate, label, scale).X + inset.X * 2 < _actions.PixelPosition.X)
+        if (cue >= 0)
         {
-            h.DrawRect(UIBox2.FromDimensions(inset, new Vector2(3 * scale, _slate.GetLineHeight(scale))), Amber);
-            h.DrawString(_slate, inset + Vector2.UnitX * 12 * scale, label, scale, Amber);
+            var lines = _lines[cue];
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var pos = new Vector2(size.X / 2, baseline - (lines.Length - i) * lineHeight);
+                TextAt(h, _caption, lines[i], pos, scale, Color.White, true);
+            }
         }
 
-        for (var i = 0; i < lines.Length; i++)
-        {
-            var text = lines[i];
-            var width = h.GetDimensions(_caption, text, scale).X;
-            var at = new Vector2(MathF.Round((size.X - width) / 2), top + i * lineHeight);
-            h.DrawString(_caption, at + new Vector2(1, 2), text, scale, Color.Black);
-            h.DrawString(_caption, at, text, scale, Color.White);
-        }
+        if (_chrome <= 0)
+            return;
 
         var span = MathF.Min(size.X * 0.86f, 880 * scale);
         var left = (size.X - span) / 2;
-        for (var i = 0; i < Shots.Length; i++)
-        {
-            var x = left + span * Shots[i].Start / Duration;
-            var right = left + span * EndOf(i) / Duration - 4 * scale;
-            var bottom = track + Math.Max(2, 3 * scale);
-            h.DrawRect(new UIBox2(x, track, right, bottom), Color.White.WithAlpha(0.28f));
-            var played = Math.Min(right, left + span * PositionSeconds / Duration);
-            if (played > x)
-                h.DrawRect(new UIBox2(x, track, played, bottom), Amber);
-        }
+        var bottom = track + Math.Max(2, 3 * scale);
+        h.DrawRect(new UIBox2(left, track, left + span, bottom), Color.White.WithAlpha(0.28f * _chrome));
+        h.DrawRect(new UIBox2(left, track, left + span * PositionSeconds / Duration, bottom), Amber.WithAlpha(_chrome));
     }
 
-    private void Shade(DrawingHandleScreen h, float width, float from, float depth)
+    private void Shade(DrawingHandleScreen h, float width, float from, float depth, float opacity)
     {
+        if (opacity <= 0)
+            return;
+
         var strips = _gradient.Length / 2 - 1;
         for (var i = 0; i <= strips; i++)
         {
             var t = (float) i / strips;
             var y = from + t * depth;
-            var ink = Color.FromSrgb(Night).WithAlpha(1 - CmuTransitClock.Ease((t - 0.28f) / 0.72f));
+            var ink = Color.FromSrgb(Night).WithAlpha(opacity * (1 - CmuTransitClock.Ease((t - 0.28f) / 0.72f)));
             _gradient[2 * i] = new(new Vector2(0, y), Vector2.Zero, ink);
             _gradient[2 * i + 1] = new(new Vector2(width, y), Vector2.Zero, ink);
         }
 
         h.DrawPrimitives(DrawPrimitiveTopology.TriangleStrip, Texture.White, _gradient);
-    }
-
-    private void DrawAction(DrawingHandleScreen h, string scene, Vector2 origin, Vector2 frame, float age, bool reduced)
-    {
-        if (scene == "approach")
-        {
-            Land(h, origin, frame, reduced ? 4 : age);
-            return;
-        }
-
-        if (reduced)
-            return;
-
-        switch (scene)
-        {
-            case "signal":
-                Rain(h, origin + frame * new Vector2(0.36f, 0.04f), frame * new Vector2(0.24f, 0.61f), age, 42);
-                Glow(h, origin + frame * new Vector2(0.515f, 0.281f), frame.X * 0.019f,
-                    MathF.Max(0, MathF.Sin(age * 4)));
-                break;
-            case "gate":
-            case "patrol":
-                Rain(h, origin, frame, PositionSeconds, 190);
-                break;
-            case "rescue":
-                Glow(h, origin + frame * new Vector2(0.375f, 0.22f), frame.X * 0.11f,
-                    0.67f + 0.12f * MathF.Sin(age * 5));
-                break;
-            case "crew":
-            case "dawn":
-                Dust(h, origin, frame, age);
-                break;
-        }
-    }
-
-    private void Land(DrawingHandleScreen h, Vector2 origin, Vector2 frame, float age)
-    {
-        // Perspective foreshortening as the shuttle passes overhead, brakes and settles on its gear.
-        var t = Math.Clamp(age / 6.8f, 0, 1);
-        var descent = 1 - (1 - t) * (1 - t);
-        var width = frame.X * (0.95f / (1 + 4.4f * descent));
-        var size = new Vector2(width, width * _shuttle.Height / _shuttle.Width);
-        var ground = origin + frame * new Vector2(0.525f, 0.76f);
-        var height = frame.Y * 0.85f * MathF.Pow(1 - t, 1.7f);
-        var gear = ground - new Vector2(0.08f * height, height);
-        var ship = gear - new Vector2(width / 2, size.Y);
-        var shadow = new Vector2(width * 0.62f, width * 0.061f);
-        SoftEllipse(h, ground, shadow, Color.Black.WithAlpha(0.82f * t));
-        h.DrawTextureRect(_shuttle, UIBox2.FromDimensions(ship, size));
-        var power = (1 - CmuTransitClock.Ease((age - 6.6f) / 1.2f)) * (0.89f + 0.1f * MathF.Sin(age * 19));
-        Glow(h, ship + size * new Vector2(0.119f, 0.435f), width * 0.15f, power);
-        Glow(h, ship + size * new Vector2(0.881f, 0.435f), width * 0.15f, power);
-        var reflection = Amber.WithAlpha(0.41f * power * t);
-        var offset = new Vector2(width * 0.38f, 0);
-        SoftEllipse(h, ground - offset, shadow * 0.3f, reflection);
-        SoftEllipse(h, ground + offset, shadow * 0.3f, reflection);
-    }
-
-    private void Glow(DrawingHandleScreen h, Vector2 center, float radius, float intensity)
-        => SoftEllipse(h, center, new Vector2(radius), Amber.WithAlpha(intensity * 0.34f));
-
-    private void SoftEllipse(DrawingHandleScreen h, Vector2 center, Vector2 radius, Color ink)
-    {
-        var color = Color.FromSrgb(ink);
-        _ellipse[0] = new(center, Vector2.Zero, color);
-        var segments = _ellipse.Length - 2;
-        for (var i = 0; i <= segments; i++)
-        {
-            var angle = MathF.Tau * i / segments;
-            var point = center + radius * new Vector2(MathF.Cos(angle), MathF.Sin(angle));
-            _ellipse[i + 1] = new(point, Vector2.Zero, color.WithAlpha(0));
-        }
-
-        h.DrawPrimitives(DrawPrimitiveTopology.TriangleFan, Texture.White, _ellipse);
-    }
-
-    private static void Rain(DrawingHandleScreen h, Vector2 origin, Vector2 size, float time, int count)
-    {
-        for (var i = 0; i < count; i++)
-        {
-            var speed = 1.1f + i % 7 * 0.15f;
-            var y = (i * 0.382f + time * speed) % 1;
-            var x = (i * 0.618f + 0.08f * (1 - y)) % 1;
-            var drop = origin + size * new Vector2(x, y);
-            var streak = size.Y * speed * new Vector2(-0.002f, 0.016f);
-            h.DrawLine(drop, drop + streak, Color.White.WithAlpha(0.075f * speed));
-        }
-    }
-
-    private static void Dust(DrawingHandleScreen h, Vector2 origin, Vector2 size, float time)
-    {
-        for (var i = 1; i <= 72; i++)
-        {
-            var drift = new Vector2(MathF.Sin(time * 0.6f + i) * 0.02f, -time * 0.015f);
-            var spot = new Vector2(i * 0.618f % 1, i * 0.217f % 1);
-            var alpha = 0.25f + 0.22f * MathF.Sin(time * 1.8f + i);
-            h.DrawCircle(origin + (spot + drift) * size, size.X * 0.00045f * (1 + i % 3), Amber.WithAlpha(alpha));
-        }
     }
 }

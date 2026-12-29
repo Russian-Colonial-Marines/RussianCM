@@ -1,12 +1,14 @@
 - files: [frontier.ogg]
   license: CC-BY-SA-3.0
   copyright: >-
-    RussianCM welcome sequence. Original Russian script and synthetic narration
-    made with OpenAI Sound. Edited with the project's Mohawk landing sound
-    by pointparkcinema, unfa's radar ping, RussianCM's habitat and flyover,
-    a thud by philRacoIndie and footsteps by NachtmahrTV (all CC0).
-    Includes radio static from CM-SS13 and rain from Citadel Station 13
-    (both CC-BY-SA-3.0). Original credits and links in the attributions for
-    CMU14/Dropships/Mohawk, Effects/Shuttle, CMU14/Colony/Soundscapes,
-    Effects/Footsteps, _RMC14/Effects and Effects/Weather.
+    RussianCM, "Two Short Flashes". Original script, editing and stereo mix.
+    Russian narration, instrumental score and kettle and mug Foley generated with OpenAI Sound.
+    Uses the Mohawk landing by pointparkcinema, pen click by dslrguide,
+    paper scribbles by PDaefaul, thud by philRacoIndie, RussianCM habitat
+    and flyover, and RussianCM rainfall from rifualk and SamsterBirdies (CC0).
+    Wind, rain and water footsteps by Citadel Station 13, radio static and
+    thunderclap by CM-SS13, light switch by Skyrat-SS13 (CC-BY-SA-3.0).
+    See source links in attributions.yml in CMU14/Dropships/Mohawk,
+    CMU14/Colony/Soundscapes, Items, Items/Paper, Effects/Footsteps,
+    Effects/Weather, _RMC14/Effects and Machines.
   source: https://github.com/Russian-Colonial-Marines/RussianCM

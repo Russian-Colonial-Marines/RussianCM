@@ -1,12 +1,27 @@
 - files:
+  - answer.webp
   - approach.webp
-  - signal.webp
-  - gate.webp
-  - patrol.webp
-  - rescue.webp
+  - beacon.webp
+  - colony.webp
   - crew.webp
   - dawn.webp
+  - frontier.webp
+  - gate.webp
+  - home.webp
+  - journal.webp
+  - keepsake.webp
+  - lever.webp
+  - listening.webp
+  - partner.webp
+  - patrol.webp
+  - rescue.webp
   - shuttle.webp
+  - signal.webp
+  - squad.webp
+  - stranger.webp
+  - tea.webp
+  - tower.webp
+  - watch.webp
   license: CC-BY-SA-3.0
   copyright: Original RuCM welcome sequence, generated for RussianCM with OpenAI ImageGen.
   source: https://github.com/Russian-Colonial-Marines/RussianCM

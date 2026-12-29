@@ -1,3 +1,4 @@
+using System.Numerics;
 using Content.Client.Audio;
 using Content.Client.Lobby.UI;
 using Content.Client.Stylesheets;
@@ -34,6 +35,9 @@ internal sealed partial class CMUWelcomeCinematic : Control
     private IAudioSource? _source;
     private float _gain = -1;
     private float _lastCursor;
+    private Vector2 _lastMouse;
+    private float _lastInput;
+    private float _chrome = 1;
     private bool _started;
     private bool _running;
     private bool _closing;
@@ -177,7 +181,7 @@ internal sealed partial class CMUWelcomeCinematic : Control
         if (PositionSeconds >= CMUWelcomeTimeline.Duration)
             return true;
 
-        if (!_closing && PositionSeconds >= CMUWelcomeTimeline.Shots[^1].Start)
+        if (!_closing && PositionSeconds >= CMUWelcomeTimeline.RoleChoice)
         {
             _closing = true;
             _skip.Text = Loc.GetString("cmu-welcome-finish");
@@ -186,7 +190,26 @@ internal sealed partial class CMUWelcomeCinematic : Control
         if (_closing)
             _role.Visible = Parent is LobbyGui { CanChooseWelcomeRole: true };
 
+        if (VisibleInTree)
+            UpdateControls();
+
         return false;
+    }
+
+    private void UpdateControls()
+    {
+        var mouse = _input.MouseScreenPosition.Position;
+        // Ignore empty layout bounds before the first frame. Their origin can match an idle pointer.
+        var hovering = _controls.Visible && _controls.GlobalPixelRect.Contains((Vector2i) mouse, closedRegion: false);
+        if (_closing || Paused || _cfg.GetCVar(CCVars.ReducedMotion) || mouse != _lastMouse || hovering)
+            _lastInput = PositionSeconds;
+
+        _lastMouse = mouse;
+        _chrome = 1 - CmuTransitClock.Ease((PositionSeconds - _lastInput - 3.5f) / 0.6f);
+        _controls.Visible = _chrome > 0;
+        _controls.Modulate = Color.White.WithAlpha(_chrome);
+        // Keep the skip button discoverable even when watching without the mouse.
+        _actions.Modulate = Color.White.WithAlpha(0.55f + 0.45f * _chrome);
     }
 
     private void UpdateAudio(bool play)

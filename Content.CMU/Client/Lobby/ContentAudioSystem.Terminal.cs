@@ -11,7 +11,7 @@ public sealed partial class ContentAudioSystem
     // Keep the current playlist position and respect volume changes during the film.
     internal void SetWelcomePlaying(bool playing)
     {
-        var offset = playing ? -8f : 0f;
+        var offset = playing ? -40f : 0f;
         if (_welcomeOffset == offset)
             return;
 
