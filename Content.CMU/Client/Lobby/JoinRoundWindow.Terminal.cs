@@ -23,8 +23,10 @@ public sealed partial class JoinRoundWindow
     [Dependency] private JobRequirementsManager _requirements = default!;
     [Dependency] private IClientPreferencesManager _profiles = default!;
 
-    private ClientGameTicker Ticker => _systems.GetEntitySystem<ClientGameTicker>();
-    private YautjaHuntLobbySystem Hunt => _systems.GetEntitySystem<YautjaHuntLobbySystem>();
+    // Disconnect can unload entity systems before the lobby closes this window.
+    // Always unsubscribe from the instances that published these events.
+    private ClientGameTicker Ticker { get; }
+    private YautjaHuntLobbySystem Hunt { get; }
     private readonly List<Channel> _channels = new();
     private HumanoidCharacterProfile? _profile;
     private Button _observe = default!;

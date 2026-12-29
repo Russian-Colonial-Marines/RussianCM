@@ -75,8 +75,12 @@ public sealed class CMUWelcomeCinematicTest : GameTest
             Assert.That(film.PositionSeconds, Is.EqualTo(2));
             PressKey(Keyboard.Key.Space);
             controller.FrameUpdate(new FrameEventArgs(0));
-            controller.FrameUpdate(new FrameEventArgs(9));
             var bar = film.Children.OfType<WrapContainer>().Single();
+            ui.SetHovered(bar.Children.OfType<Button>().First());
+            controller.FrameUpdate(new FrameEventArgs(6));
+            Assert.That(bar.VisibleInTree, Is.True);
+            ui.SetHovered(null);
+            controller.FrameUpdate(new FrameEventArgs(9));
             Assert.That(bar.VisibleInTree, Is.False);
             Assert.That(Descendants(film).OfType<Button>().Single(b => b.Text == Loc.GetString("cmu-welcome-skip")).VisibleInTree,
                 Is.True);
@@ -250,11 +254,24 @@ public sealed class CMUWelcomeCinematicTest : GameTest
         await SetClosed(true);
         await SetClosed(false);
         await Click(roles);
+        JoinRoundWindow picker = null!;
         await Client.WaitAssertion(() =>
         {
             Assert.That(controller.Film, Is.Null);
             Assert.That(ui.ActiveScreen, Is.TypeOf<LobbyGui>());
-            Assert.That(ui.WindowRoot.Children.OfType<JoinRoundWindow>().Single().VisibleInTree, Is.True);
+            picker = ui.WindowRoot.Children.OfType<JoinRoundWindow>().Single();
+            Assert.That(picker.VisibleInTree, Is.True);
+        });
+
+        // Leave with the picker open, while the client is tearing down the round systems.
+        var net = Client.ResolveDependency<IClientNetManager>();
+        await Client.WaitPost(() => net.ClientDisconnect("Disconnect from welcome role picker"));
+        await Pair.RunTicksSync(20);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(net.IsConnected, Is.False);
+            Assert.That(picker.IsInsideTree, Is.False);
+            Assert.That(controller.Film, Is.Null);
         });
 
         async Task SetClosed(bool closed)

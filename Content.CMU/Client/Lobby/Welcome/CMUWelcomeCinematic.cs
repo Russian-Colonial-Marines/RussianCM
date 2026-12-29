@@ -199,9 +199,7 @@ internal sealed partial class CMUWelcomeCinematic : Control
     private void UpdateControls()
     {
         var mouse = _input.MouseScreenPosition.Position;
-        // Ignore empty layout bounds before the first frame. Their origin can match an idle pointer.
-        var hovering = _controls.Visible && _controls.GlobalPixelRect.Contains((Vector2i) mouse, closedRegion: false);
-        if (_closing || Paused || _cfg.GetCVar(CCVars.ReducedMotion) || mouse != _lastMouse || hovering)
+        if (_closing || Paused || _cfg.GetCVar(CCVars.ReducedMotion) || mouse != _lastMouse || HoveringControls())
             _lastInput = PositionSeconds;
 
         _lastMouse = mouse;
@@ -210,6 +208,18 @@ internal sealed partial class CMUWelcomeCinematic : Control
         _controls.Modulate = Color.White.WithAlpha(_chrome);
         // Keep the skip button discoverable even when watching without the mouse.
         _actions.Modulate = Color.White.WithAlpha(0.55f + 0.45f * _chrome);
+    }
+
+    private bool HoveringControls()
+    {
+        // The origin of an unlaid-out panel can coincide with an absent pointer.
+        for (var hovered = UserInterfaceManager.CurrentlyHovered; hovered != null; hovered = hovered.Parent)
+        {
+            if (hovered == _controls || hovered == _actions)
+                return true;
+        }
+
+        return false;
     }
 
     private void UpdateAudio(bool play)

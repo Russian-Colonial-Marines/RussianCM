@@ -1,6 +1,8 @@
 using System;
 using Content.Client.Lobby.UI;
 using Content.Client.CMU14.Interface;
+using Content.Client.CMU14.Yautja.Lobby;
+using Content.Client.GameTicking.Managers;
 using Content.Client.Stylesheets;
 using Content.Shared.CCVar;
 using JetBrains.Annotations;
@@ -79,6 +81,8 @@ public sealed partial class JoinRoundWindow : DefaultWindow
         Title = Loc.GetString("cmu-lobby-join-round-window-title");
         RobustXamlLoader.Load(this);
         IoCManager.InjectDependencies(this);
+        Ticker = _systems.GetEntitySystem<ClientGameTicker>();
+        Hunt = _systems.GetEntitySystem<YautjaHuntLobbySystem>();
 
         // The button alternates left and right down the list, and that is doing work rather than
         // decoration: four identical rows read as a table you scan past, whereas a zig-zag makes
