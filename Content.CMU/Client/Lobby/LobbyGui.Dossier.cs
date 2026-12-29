@@ -4,6 +4,23 @@ namespace Content.Client.Lobby.UI;
 
 public sealed partial class LobbyGui
 {
+    // Opening the editor unsets readiness. Gun Game's join action spawns the player directly.
+    internal bool CanChooseWelcomeRole => DefaultState.Visible && !Lineup.IsGunGame && _ticker != null &&
+        (_ticker.IsGameStarted
+            ? JoinRoundButton.Visible && !JoinRoundButton.Disabled && !_ticker.DisallowedLateJoin
+            : ReadyButton.Visible && !_ticker.AreWeReady && !CharacterPreview.CharacterSetupButton.Disabled);
+
+    internal void ChooseWelcomeRole()
+    {
+        if (!CanChooseWelcomeRole)
+            return;
+
+        if (_ticker!.IsGameStarted)
+            RequestBriefJoin?.Invoke();
+        else
+            OpenDossier(false);
+    }
+
     private void RevealFile()
     {
         CharacterSetupState.Children.OfType<CharacterSetupGui>().FirstOrDefault()?.ProfileEditor.ScanPortrait();

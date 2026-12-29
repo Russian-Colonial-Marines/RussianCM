@@ -1,6 +1,7 @@
 using Content.Client._RMC14.LinkAccount;
 using Content.Client._RMC14.Roadmap;
 using Content.Client.Changelog;
+using Content.Client.CMU14.Lobby; // CMU14: RuCM welcome film
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Systems.EscapeMenu;
 using Content.Client.UserInterface.Systems.Guidebook;
@@ -44,6 +45,12 @@ namespace Content.Client.Info
             var rulesButton = NewLinkButton(Loc.GetString("server-info-rules-button"));
             rulesButton.OnPressed += args => new RulesAndInfoWindow().Open();
             buttons.AddChild(rulesButton);
+
+            // CMU14 Begin: the classic sidebar and the desktop links window share this banner.
+            var introduction = NewLinkButton(Loc.GetString("cmu-welcome-replay"));
+            introduction.OnPressed += _ => UserInterfaceManager.GetUIController<CMUWelcomeUIController>().Play();
+            buttons.AddChild(introduction);
+            // CMU14 End
 
             AddInfoButton("server-info-discord-button", CCVars.InfoLinksDiscord);
             AddInfoButton("server-info-website-button", CCVars.InfoLinksWebsite);

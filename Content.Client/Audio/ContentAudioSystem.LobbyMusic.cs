@@ -107,7 +107,7 @@ public sealed partial class ContentAudioSystem
         {
             _audio.SetVolume(
                 _lobbySoundtrackInfo.MusicStreamEntityUid,
-                _lobbySoundtrackParams.Volume + SharedAudioSystem.GainToVolume(_configManager.GetCVar(CCVars.LobbyMusicVolume))
+                _lobbySoundtrackParams.Volume + SharedAudioSystem.GainToVolume(volume) + _welcomeOffset // CMU14
             );
         }
     }
@@ -182,7 +182,7 @@ public sealed partial class ContentAudioSystem
             new ResolvedPathSpecifier(soundtrackFilename),
             Filter.Local(),
             false,
-            _lobbySoundtrackParams.AddVolume(_lobbySoundtrackParams.Volume + SharedAudioSystem.GainToVolume(_configManager.GetCVar(CCVars.LobbyMusicVolume)))
+            _lobbySoundtrackParams.AddVolume(_lobbySoundtrackParams.Volume + SharedAudioSystem.GainToVolume(_configManager.GetCVar(CCVars.LobbyMusicVolume)) + _welcomeOffset) // CMU14
         );
         if (playResult == null)
         {

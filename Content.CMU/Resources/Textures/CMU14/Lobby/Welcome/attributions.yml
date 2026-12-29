@@ -1,0 +1,12 @@
+- files:
+  - approach.webp
+  - signal.webp
+  - gate.webp
+  - patrol.webp
+  - rescue.webp
+  - crew.webp
+  - dawn.webp
+  - shuttle.webp
+  license: CC-BY-SA-3.0
+  copyright: Original RuCM welcome sequence, generated for RussianCM with OpenAI ImageGen.
+  source: https://github.com/Russian-Colonial-Marines/RussianCM

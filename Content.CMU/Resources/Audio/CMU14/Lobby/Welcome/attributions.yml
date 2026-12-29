@@ -1,0 +1,12 @@
+- files: [frontier.ogg]
+  license: CC-BY-SA-3.0
+  copyright: >-
+    RussianCM welcome sequence. Original Russian script and synthetic narration
+    made with OpenAI Sound. Edited with the project's Mohawk landing sound
+    by pointparkcinema, unfa's radar ping, RussianCM's habitat and flyover,
+    a thud by philRacoIndie and footsteps by NachtmahrTV (all CC0).
+    Includes radio static from CM-SS13 and rain from Citadel Station 13
+    (both CC-BY-SA-3.0). Original credits and links in the attributions for
+    CMU14/Dropships/Mohawk, Effects/Shuttle, CMU14/Colony/Soundscapes,
+    Effects/Footsteps, _RMC14/Effects and Effects/Weather.
+  source: https://github.com/Russian-Colonial-Marines/RussianCM
