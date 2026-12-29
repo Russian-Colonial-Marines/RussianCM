@@ -21,6 +21,7 @@ namespace Content.IntegrationTests.CMU14.Lobby;
 public sealed class CMUOperationFleetTest
 {
     [TestCase("Daybreak")]
+    [TestCase("CMUGoldenArrow")]
     [TestCase("Riptide")]
     [TestCase("USSBush")]
     public async Task AlternativeCarrierHasAUsableTransportPad(string carrier)

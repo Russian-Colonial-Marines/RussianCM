@@ -1,0 +1,15 @@
+- type: gameMap
+  id: CMUGoldenArrow
+  mapName: USS Golden Arrow
+  allegiance: Neutral
+  pveShip: true
+  mapPath: /Maps/CMU14/Ships/GoldenArrow/GoldenArrow.yml
+  minPlayers: 0
+  maxRandomOffset: 0
+  randomRotation: false
+  stations:
+    CMUGoldenArrow:
+      stationProto: StandardUNMCWarship
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: USS Golden Arrow

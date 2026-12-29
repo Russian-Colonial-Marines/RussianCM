@@ -1,0 +1,25 @@
+- type: cameraNetwork
+  id: CMUSurveillanceCameraGoldenArrow
+  name: cmu-camera-network-golden-arrow
+  configurable: true
+
+- type: entity
+  parent: RMCSurveillanceCameraAlmayer
+  id: CMUSurveillanceCameraGoldenArrow
+  suffix: USS Golden Arrow
+  components:
+  - type: SurveillanceCamera
+    setupAvailableNetworks:
+    - CMUSurveillanceCameraGoldenArrow
+  - type: CameraNetworkMember
+    networks: [CMUSurveillanceCameraGoldenArrow]
+    sourceKinds: Rmc
+
+- type: entity
+  parent: RMCMonitorCameraAlmayer
+  id: CMUMonitorCameraGoldenArrow
+  suffix: USS Golden Arrow
+  components:
+  - type: CameraNetworkReceiver
+    networks: [CMUSurveillanceCameraGoldenArrow]
+    supportedSources: Rmc

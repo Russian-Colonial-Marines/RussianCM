@@ -1,0 +1,169 @@
+# Ship conversion respawns the matching prototype. Keep the link ID and reader together.
+# Command includes FTL and medical access on both sides.
+
+# CM13's synthetic-only locker uses a separate credential from command and the computer core.
+- type: accessLevel
+  id: CMUAccessGoldenArrowSynth
+  name: cmu-access-golden-arrow-synth
+  accessGroup: Golden Arrow
+
+- type: entity
+  parent: CMAirlockMedical
+  id: CMUGoldenArrowMedicalOffice
+  name: medical office
+  suffix: Golden Arrow, GOVFOR
+  components:
+  - type: AccessReader
+    access: [[AU14AccessGovforMedical], [AU14AccessGovforFTL]]
+
+- type: entity
+  parent: CMUGoldenArrowMedicalOffice
+  id: CMUGoldenArrowMedicalOfficeOpfor
+  suffix: Golden Arrow, OPFOR
+  components:
+  - type: AccessReader
+    access: [[AU14AccessOpforMedical], [AU14AccessOpforFTL]]
+
+- type: entity
+  parent: CMAirlockGlassMedical
+  id: CMUGoldenArrowMedicalGlass
+  name: medical airlock
+  suffix: Golden Arrow, GOVFOR
+  components:
+  - type: AccessReader
+    access: [[AU14AccessGovforMedical], [AU14AccessGovforCommand]]
+
+- type: entity
+  parent: CMUGoldenArrowMedicalGlass
+  id: CMUGoldenArrowMedicalGlassOpfor
+  suffix: Golden Arrow, OPFOR
+  components:
+  - type: AccessReader
+    access: [[AU14AccessOpforMedical], [AU14AccessOpforCommand]]
+
+- type: entity
+  parent: CMAirlockSecure
+  id: CMUGoldenArrowCommanderOffice
+  name: platoon commander’s office
+  suffix: Golden Arrow, GOVFOR
+  components:
+  - type: AccessReader
+    access: [[AU14AccessGovforCommand], [AU14AccessGovforFTL]]
+
+- type: entity
+  parent: CMUGoldenArrowCommanderOffice
+  id: CMUGoldenArrowCommanderOfficeOpfor
+  suffix: Golden Arrow, OPFOR
+  components:
+  - type: AccessReader
+    access: [[AU14AccessOpforCommand], [AU14AccessOpforFTL]]
+
+- type: entity
+  parent: CMAirlockSecure
+  id: CMUGoldenArrowCommanderQuarters
+  name: platoon commander’s quarters
+  suffix: Golden Arrow, GOVFOR
+  components:
+  - type: AccessReader
+    access: [[AU14AccessGovforCommand], [AU14AccessGovforFTL]]
+
+- type: entity
+  parent: CMUGoldenArrowCommanderQuarters
+  id: CMUGoldenArrowCommanderQuartersOpfor
+  suffix: Golden Arrow, OPFOR
+  components:
+  - type: AccessReader
+    access: [[AU14AccessOpforCommand], [AU14AccessOpforFTL]]
+
+- type: entity
+  parent: CMAirlockSecure
+  id: CMUGoldenArrowCore
+  name: secure computer core airlock
+  suffix: Golden Arrow, GOVFOR
+  components:
+  - type: AccessReader
+    access: [[CMUAccessGovforCommandingOfficer], [RMCAccessSynth]]
+
+- type: entity
+  parent: CMUGoldenArrowCore
+  id: CMUGoldenArrowCoreOpfor
+  suffix: Golden Arrow, OPFOR
+  components:
+  - type: AccessReader
+    access: [[CMUAccessOpforCommandingOfficer], [RMCAccessSynth]]
+
+- type: entity
+  parent: RMCPodDoorButton
+  id: CMUGoldenArrowAssemblyButton
+  name: assembly room shutters
+  suffix: Golden Arrow, GOVFOR
+  components:
+  - type: RMCDoorButton
+    id: CMUGoldenArrow_briefingdoor
+  - type: AccessReader
+    access: [[AU14AccessGovforCommand], [AU14AccessGovforFTL]]
+
+- type: entity
+  parent: CMUGoldenArrowAssemblyButton
+  id: CMUGoldenArrowAssemblyButtonOpfor
+  suffix: Golden Arrow, OPFOR
+  components:
+  - type: AccessReader
+    access: [[AU14AccessOpforCommand], [AU14AccessOpforFTL]]
+
+- type: entity
+  parent: RMCPodDoorButtonBigRed
+  id: CMUGoldenArrowPrivacyButton
+  name: commander’s privacy shutters
+  suffix: Golden Arrow, GOVFOR
+  components:
+  - type: RMCDoorButton
+    id: CMUGoldenArrow_platco-privacy
+  - type: AccessReader
+    access: [[AU14AccessGovforCommand], [AU14AccessGovforFTL]]
+
+- type: entity
+  parent: CMUGoldenArrowPrivacyButton
+  id: CMUGoldenArrowPrivacyButtonOpfor
+  suffix: Golden Arrow, OPFOR
+  components:
+  - type: AccessReader
+    access: [[AU14AccessOpforCommand], [AU14AccessOpforFTL]]
+
+- type: entity
+  parent: RMCPodDoorButtonBigRed
+  id: CMUGoldenArrowReadyBayButton
+  name: ready bay blast door
+  suffix: Golden Arrow, GOVFOR
+  components:
+  - type: RMCDoorButton
+    id: CMUGoldenArrow_squadblastdoor
+  - type: AccessReader
+    access: [[AU14AccessGovforCommand], [AU14AccessGovforFTL]]
+
+- type: entity
+  parent: CMUGoldenArrowReadyBayButton
+  id: CMUGoldenArrowReadyBayButtonOpfor
+  suffix: Golden Arrow, OPFOR
+  components:
+  - type: AccessReader
+    access: [[AU14AccessOpforCommand], [AU14AccessOpforFTL]]
+
+- type: entity
+  parent: RMCPodDoorButton
+  id: CMUGoldenArrowSynthButton
+  name: synthetic storage door control
+  suffix: Golden Arrow, GOVFOR
+  components:
+  - type: RMCDoorButton
+    id: CMUGoldenArrow_synthbay
+  - type: AccessReader
+    access: [[CMUAccessGoldenArrowSynth, AU14AccessGovfor]]
+
+- type: entity
+  parent: CMUGoldenArrowSynthButton
+  id: CMUGoldenArrowSynthButtonOpfor
+  suffix: Golden Arrow, OPFOR
+  components:
+  - type: AccessReader
+    access: [[CMUAccessGoldenArrowSynth, AU14AccessOpfor]]
