@@ -2028,6 +2028,7 @@
     - /Maps/CMU14/Dropships/ud_6.yml
   possibleships:
       - USSBushRedux
+      - USCSSRedNeck
   techTree: CMUIntelTechTree_UA
 
 - type: platoon
@@ -2772,4 +2773,5 @@
     - /Maps/CMU14/Dropships/ud_6.yml
   possibleships:
       - USSBushRedux
+      - USCSSRedNeck
   techTree: CMUIntelTechTree_Other
