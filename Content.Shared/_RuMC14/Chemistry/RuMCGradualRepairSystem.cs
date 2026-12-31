@@ -26,7 +26,7 @@ public sealed partial class RuMCGradualRepairSystem : EntitySystem
     /// </summary>
     public void AddRepair(EntityUid target, float level, FixedPoint2 quantity, bool structural)
     {
-        if (_net.IsClient)
+        if (_net.IsClient || !NeedsRepair(target, structural))
             return;
 
         var settings = ProtoMan.Index(Settings);
@@ -59,9 +59,21 @@ public sealed partial class RuMCGradualRepairSystem : EntitySystem
             var amount = FixedPoint2.Min(repair.Remaining, settings.RepairPerInterval);
             repair.Remaining -= amount;
 
-            if (!TryRepair(uid, amount, repair.Structural) || repair.Remaining <= FixedPoint2.Zero)
+            if (!TryRepair(uid, amount, repair.Structural) || repair.Remaining <= FixedPoint2.Zero ||
+                !NeedsRepair(uid, repair.Structural))
                 RemCompDeferred(uid, repair);
         }
+    }
+
+    // Contact repair cannot be banked on an intact target for the next attack.
+    private bool NeedsRepair(EntityUid target, bool structural)
+    {
+        if (structural)
+            return _damageable.GetAllDamage(target).DamageDict.TryGetValue(StructuralType, out var value) && value > 0;
+
+        var groups = _damageable.GetDamagePerGroup(target);
+        return groups.TryGetValue(BruteGroup, out var brute) && brute > 0 ||
+               groups.TryGetValue(BurnGroup, out var burn) && burn > 0;
     }
 
     private bool TryRepair(EntityUid target, FixedPoint2 amount, bool structural)
