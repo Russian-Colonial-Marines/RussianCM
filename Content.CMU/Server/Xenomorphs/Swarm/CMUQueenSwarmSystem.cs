@@ -15,6 +15,7 @@ using Content.Shared._RMC14.Xenonids.Hive;
 using Content.Shared._RMC14.Xenonids.Parasite;
 using Content.Shared._RMC14.Xenonids.Weeds;
 using Content.Shared.Actions;
+using Content.Shared._RMC14.Xenonids.JoinXeno;
 using Content.Shared.CMU14.Xenomorphs.Swarm;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs;
@@ -54,7 +55,7 @@ public sealed partial class CMUQueenSwarmSystem : EntitySystem
         SubscribeLocalEvent<CMUQueenSwarmComponent, CMUFollowSwarmActionEvent>(OnFollow);
         SubscribeLocalEvent<CMUSwarmLesserComponent, MobStateChangedEvent>(OnLesserState);
         SubscribeLocalEvent<CMUSwarmLesserComponent, MapInitEvent>(OnLesserInit);
-        SubscribeLocalEvent<CMUSwarmLesserComponent, ComponentStartup>(OnLesserStartup);
+        SubscribeLocalEvent<CMUSwarmLesserComponent, ComponentInit>(OnLesserInitComponents);
         SubscribeLocalEvent<CMUSwarmControllerComponent, ComponentShutdown>(OnControllerShutdown);
     }
 
@@ -209,18 +210,17 @@ public sealed partial class CMUQueenSwarmSystem : EntitySystem
         controller.Cursor = 0;
     }
 
-    private void OnLesserStartup(Entity<CMUSwarmLesserComponent> ent, ref ComponentStartup args)
+    private void OnLesserInitComponents(Entity<CMUSwarmLesserComponent> ent, ref ComponentInit args)
     {
-        // Remove the player-only input optimization before MapInit can disable NPC movement.
+        RemComp<GhostRoleComponent>(ent);
+        RemComp<GhostTakeoverAvailableComponent>(ent);
+        RemComp<LarvaQueueableComponent>(ent);
         RemComp<RMCActiveInputMoverComponent>(ent);
     }
 
     private void OnLesserInit(Entity<CMUSwarmLesserComponent> ent, ref MapInitEvent args)
     {
-        // Reuse the player lesser's anatomy and visuals without offering a ghost takeover
-        // or applying its off-weeds attrition to long-distance swarm orders.
-        RemComp<GhostRoleComponent>(ent);
-        RemComp<GhostTakeoverAvailableComponent>(ent);
+        // Long-distance orders must not apply the playable lesser's off-weeds attrition.
         RemComp<DamageOffWeedsComponent>(ent);
         // Expendable AI losses must not flood hive chat with player death announcements.
         RemComp<XenoAnnounceDeathComponent>(ent);
@@ -332,10 +332,16 @@ public sealed partial class CMUQueenSwarmSystem : EntitySystem
                     CancelWork(member, agent);
                     if (traversal?.Route != null)
                         ClearTraversal(member, traversal);
-                    controller.AssignedTargets[hostile] = controller.AssignedTargets.GetValueOrDefault(hostile) + 1;
+                    var slot = controller.AssignedTargets.GetValueOrDefault(hostile);
+                    controller.AssignedTargets[hostile] = slot + 1;
                     var target = BlockingBarricade(member, hostile) ?? hostile;
-                    MoveTo(member, new EntityCoordinates(target, Vector2.Zero), target == hostile ? 0.2f : 0.6f);
-                    EnsureComp<NPCMeleeCombatComponent>(member).Target = target;
+                    var melee = EnsureComp<NPCMeleeCombatComponent>(member);
+                    melee.Target = target;
+                    melee.ExternalSteering = true;
+                    if (target != hostile)
+                        MoveTo(member, new EntityCoordinates(target, Vector2.Zero), 0.6f);
+                    else
+                        ApproachPrey(member, target, slot);
                     continue;
                 }
                 ThinkOrder(member, agent, targetAnchor, controller, i);
@@ -344,7 +350,11 @@ public sealed partial class CMUQueenSwarmSystem : EntitySystem
             if (end >= count)
             {
                 controller.Cursor = 0;
-                controller.NextThink = _timing.CurTime + controller.ThinkInterval;
+                var interval = controller.ThinkInterval;
+                // Refresh occupied melee slots as prey moves. Keep idle work and sight scans sparse.
+                if (controller.AssignedTargets.Count > 0 && interval > TimeSpan.FromMilliseconds(150))
+                    interval = TimeSpan.FromMilliseconds(150);
+                controller.NextThink = _timing.CurTime + interval;
             }
         }
     }

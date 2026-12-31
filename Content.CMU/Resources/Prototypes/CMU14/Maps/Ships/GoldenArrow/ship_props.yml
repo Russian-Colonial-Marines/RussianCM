@@ -1,0 +1,114 @@
+# Item and scenery equivalents for the CM-SS13 PvE Golden Arrow.
+- type: entity
+  parent: BaseItem
+  id: CMUGoldenArrowFacePaintGreen
+  name: green face paint
+  suffix: Prop
+  components:
+  - type: Item
+    size: Tiny
+  - type: Sprite
+    sprite: _RMC14/Objects/Misc/paint.rsi
+    state: green_camo
+
+- type: entity
+  parent: CMUGoldenArrowFacePaintGreen
+  id: CMUGoldenArrowFacePaintBrown
+  name: brown face paint
+  components:
+  - type: Sprite
+    state: brown_camo
+
+- type: entity
+  parent: CMUGoldenArrowFacePaintGreen
+  id: CMUGoldenArrowFacePaintBlack
+  name: black face paint
+  components:
+  - type: Sprite
+    state: black_camo
+
+- type: entity
+  parent: CMUGoldenArrowFacePaintGreen
+  id: CMUGoldenArrowSunscreen
+  name: USCM issue sunscreen
+  description: A stick of SPF 50 sunscreen.
+  components:
+  - type: Sprite
+    state: lipstick
+
+- type: entity
+  parent: BaseItem
+  id: CMUGoldenArrowChaffCase
+  name: RR-247 chaff case
+  description: A case for a dropship's radar countermeasures.
+  suffix: Prop
+  components:
+  - type: Sprite
+    sprite: _RMC14/Structures/almayer_props.rsi
+    state: chaff_launcher
+  - type: Item
+    size: Normal
+
+- type: entity
+  parent: BaseItem
+  id: CMUGoldenArrowToyAPC
+  name: toy APC
+  description: A limited edition model of an armored personnel carrier.
+  components:
+  - type: Item
+    size: Tiny
+  - type: Sprite
+    sprite: _RMC14/Structures/Tyrargo_Vehicles/tyrargo_apc.rsi
+    state: apc
+    scale: 0.2, 0.2
+    noRot: true
+
+- type: entity
+  id: CMUGoldenArrowLadderProp
+  name: ladder
+  description: A sturdy metal ladder.
+  suffix: Decorative
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _RMC14/Structures/ladder.rsi
+    state: ladder11
+    drawdepth: WallTops
+
+- type: entity
+  id: CMUGoldenArrowSadarDisplay
+  name: deactivated SADAR
+  description: A rocket launcher mounted for display. The firing mechanism has been removed.
+  suffix: Decorative
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _RMC14/Objects/Weapons/Guns/RocketLaunchers/m5atl/m5atl_icon.rsi
+    state: icon
+    drawdepth: WallTops
+  - type: Clickable
+
+- type: stack
+  parent: BaseTileStack
+  id: CMUCatwalkMesh
+  name: cmu-stack-catwalk-mesh
+  spawn: CMUCatwalkMeshTile
+  maxCount: 60
+  icon: /Textures/_RMC14/Tiles/almayer/catwalk_tile.png
+
+- type: entity
+  parent: FloorTileItemBase
+  id: CMUCatwalkMeshTile
+  name: catwalk mesh
+  components:
+  - type: Sprite
+    layers:
+    - texture: _RMC14/Tiles/almayer/catwalk_tile.png
+  - type: Stack
+    stackType: CMUCatwalkMesh
+  - type: FloorTile
+    outputs:
+    - Plating
+    - CMUBosenmoriFloorCatwalkPlating

@@ -48,7 +48,13 @@ public sealed class CMUOperationState : EuiStateBase
     public List<CMUOperator> OfflineGms = new();
     public bool CanAppoint;
     public bool CanDraft;
+    public Dictionary<string, string> Ships = new();
     public string EffectiveGovShip = "", EffectiveOpShip = "";
+    public string GovforShip => Choice(Govfor, EffectiveGovShip);
+    public string OpforShip => Choice(Opfor, EffectiveOpShip);
+
+    private static string Choice(string unit, string ship) => unit.Length == 0 ? "" : ship.Length == 0 ? "-" : ship;
+
     public List<CMUDraftPoint> Points = new();
     public CMUOperationFleet GovFleet = new(), OpFleet = new();
     public Dictionary<string, List<string>> VehicleParts = new();
@@ -61,7 +67,7 @@ public sealed class CMUOperationState : EuiStateBase
     public List<CMUMapDraftInfo> Drafts = new();
     public bool Lobby;
     public bool Pve;
-    public string Govfor = "", Opfor = "", Planet = "", GovforShip = "", OpforShip = "";
+    public string Govfor = "", Opfor = "", Planet = "";
     public CMUEventSetupState? Events;
     public bool OpenEvents;
     public bool Paused;

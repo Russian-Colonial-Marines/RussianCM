@@ -110,6 +110,7 @@ public sealed partial class CMUTacticalReconstructionSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        InitializeSpawnMaps();
         SubscribeNetworkEvent<CMUReconPreloadRequest>(OnPreload);
         SubscribeLocalEvent<CMUTacticalReconstructionComponent, GetVerbsEvent<AlternativeVerb>>(OnVerb);
         RegisterInterface<CMUTacticalReconstructionComponent>(Key);
@@ -275,7 +276,17 @@ public sealed partial class CMUTacticalReconstructionSystem : EntitySystem
             survey = Create(retained);
             return true;
         }
-        if (!TryMapLayout(root, out var networkUid, out var min, out var maps)) return false;
+        if (!TryMapLayout(root, out var networkUid, out var min, out var maps) ||
+            !TryCreateAtlas(root, networkUid, min, maps, request.Actor, out var atlas))
+            return false;
+        survey = Create(atlas);
+        return true;
+    }
+
+    private bool TryCreateAtlas(EntityUid root, EntityUid networkUid, int min, EntityUid?[] maps,
+        EntityUid? actor, out Atlas atlas)
+    {
+        atlas = default!;
         var low = new Vector2(float.PositiveInfinity);
         var high = new Vector2(float.NegativeInfinity);
         foreach (var uid in maps)
@@ -303,7 +314,7 @@ public sealed partial class CMUTacticalReconstructionSystem : EntitySystem
         if (!CMUReconGeometry.ValidDimensions(width, height, maps.Length))
             return false;
 
-        if (!_atlases.TryGetValue(root, out var atlas))
+        if (!_atlases.TryGetValue(root, out atlas!))
         {
             var count = width * height * maps.Length;
             atlas = new Atlas
@@ -315,10 +326,12 @@ public sealed partial class CMUTacticalReconstructionSystem : EntitySystem
                 Chunks = new CMUReconChunk?[count / (chunk * chunk)],
                 EmptyChunks = new byte[(count / (chunk * chunk) + 7) / 8],
             };
-            var actorLevel = Array.IndexOf(maps, Transform(request.Actor).MapUid);
-            var focus = (_transform.GetWorldPosition(request.Actor) - (Vector2) origin) / chunk;
+            var actorLevel = actor is { } viewer ? Array.IndexOf(maps, Transform(viewer).MapUid) : 0;
+            var focus = actor is { } uid ? (_transform.GetWorldPosition(uid) - (Vector2) origin) / chunk
+                : new Vector2(width, height) / (2 * chunk);
+            var across = atlas.Across;
             var nearby = Enumerable.Range(0, atlas.PerLevel).OrderBy(i =>
-                Math.Abs(i % atlas.Across - focus.X) + Math.Abs(i / atlas.Across - focus.Y)).ToArray();
+                Math.Abs(i % across - focus.X) + Math.Abs(i / across - focus.Y)).ToArray();
             foreach (var level in Enumerable.Range(0, maps.Length).OrderBy(i => Math.Abs(i - Math.Max(0, actorLevel))))
                 foreach (var i in nearby)
                 {
@@ -336,7 +349,6 @@ public sealed partial class CMUTacticalReconstructionSystem : EntitySystem
                 }
             _atlases[root] = atlas;
         }
-        survey = Create(atlas);
         return true;
     }
 
@@ -566,6 +578,7 @@ public sealed partial class CMUTacticalReconstructionSystem : EntitySystem
             patch.CanOrder = canOrder;
             _ui.ServerSendUiMessage(key.Console, UiKey(key.Console), patch, key.Actor);
         }
+        UpdateSpawnMaps();
         UpdatePreloads();
         SendContacts();
         foreach (var key in _atlases.Keys.Where(k => !_atlases[k].Maps.Any(m => m is { } uid && !TerminatingOrDeleted(uid))).ToArray())

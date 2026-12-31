@@ -35,6 +35,7 @@ public sealed partial class CMURunnerCombatSystem
             var best = float.PositiveInfinity;
             // A shallow recess often opens up before a fragile caste gets
             // there. Check the approach to the last sighting as well.
+            var posts = NearbyPosts(uid, here);
             var advance = world.Position - threat.Position;
             var nextSight = threat.Offset(Bearing(advance) * MathF.Min(advance.Length() * 0.8f, 3f));
             foreach (var (poly, travel) in ReachableFloor(here, layer, mask))
@@ -42,7 +43,7 @@ public sealed partial class CMURunnerCombatSystem
                 if (travel > (fragile ? 6f : 4.5f) || travel >= best || poly.Box.Width < 0.5f || poly.Box.Height < 0.5f) continue;
                 var point = _xform.ToMapCoordinates(poly.Coordinates);
                 var distance = Vector2.Distance(point.Position, threat.Position);
-                var cost = travel + MathF.Abs(distance - 3) * 0.35f;
+                var cost = travel + MathF.Abs(distance - 3) * 0.35f + Crowding(posts, poly.Coordinates.Position);
                 if (cost >= best || distance < 1.1f || CoverFromThreats(brain, threat, point) < 3 ||
                     !_steering.CanMoveStraightTo(uid, point)) continue;
                 if (fragile)
@@ -201,6 +202,8 @@ public sealed partial class CMURunnerCombatSystem
         var delta = here.Position - enemy.Position;
         var gap = delta.Length();
         var ranged = firingDistance > 0;
+        if ((!ranged || gap <= reach + .25f) && TrySurround(uid, brain, target, velocity, reach))
+            return;
         if (!ranged && brain.SupportingMarine != null && gap <= reach + 0.4f &&
             HeldThrough(target, now + TimeSpan.FromSeconds(0.3)) &&
             ShelteredStrike(uid, brain, target, here, enemy, reach, now))
@@ -214,7 +217,7 @@ public sealed partial class CMURunnerCombatSystem
             (!TryComp<CMUCasteCombatComponent>(uid, out var form) ||
              form.Stance == CasteStance.DefendWeeds ||
              form.Stance == CasteStance.Skirmish && !form.PressMelee ||
-             form.Opener?.Id is "ActionXenoVomitBile" or "ActionXenoToxicSpit" or "ActionXenoVenatorCorrosiveSpit" or
+             form.Opener?.Id is "CMUActionXenoFireSweep" or "ActionXenoToxicSpit" or "ActionXenoVenatorCorrosiveSpit" or
                  "ActionXenoDeployTraps" or "ActionXenoSpit" ||
              brain.BrokePair && form.Preparation?.Id == "ActionXenoSpikeShield" ||
              form.Attacks.ContainsKey("CMUActionXenoBullGore")) &&
@@ -272,7 +275,9 @@ public sealed partial class CMURunnerCombatSystem
         var lead = velocity * Math.Clamp((gap - radius) / sprint, chasing ? 0.15f : 0.06f, 0.24f);
         var predicted = enemy.Offset(lead);
         var best = float.PositiveInfinity;
-        var anchor = _xform.GetMoverCoordinates(uid).EntityId;
+        var local = _xform.GetMoverCoordinates(uid);
+        var posts = NearbyPosts(uid, local);
+        var anchor = local.EntityId;
         for (var i = 0; i < 16; i++)
         {
             var theta = i * MathF.Tau / 16;
@@ -327,10 +332,11 @@ public sealed partial class CMURunnerCombatSystem
                 if (CoverAt(partner, halfway) < 3)
                     cost += 0.8f;
             }
+            var destination = _xform.ToCoordinates(anchor, point);
+            cost += Crowding(posts, destination.Position) * .5f;
             if (cost >= best || !_steering.CanMoveStraightTo(uid, point) ||
                 !_interaction.InRangeUnobstructed(point, enemy, radius + 1.5f, predicate: e => e == uid || e == target))
                 continue;
-            var destination = _xform.ToCoordinates(anchor, point);
             if (_path.GetPoly(destination) is not {} floor || !floor.IsValid()) continue;
             best = cost;
             brain.CombatPosition = destination;
@@ -414,7 +420,7 @@ public sealed partial class CMURunnerCombatSystem
         TryComp<CMUCasteCombatComponent>(uid, out var caste);
         var lesser = caste?.Preparation?.Id == "ActionLesserDronePlantWeeds";
         var reaper = caste?.Opener?.Id == "ActionXenoRapture";
-        var heatshield = caste?.Opener?.Id == "ActionXenoVomitBile";
+        var heatshield = caste?.Opener?.Id == "CMUActionXenoFireSweep";
         var closeFighter = heatshield || caste?.Opener?.Id is "ActionXenoAcidBall" or
             "ActionXenoDeployTraps" or "ActionXenoLunge" or
             "ActionXenoTremor" or "ActionXenoSpit" ||
@@ -429,6 +435,10 @@ public sealed partial class CMURunnerCombatSystem
         var partner = alternate ?? (brain.SupportingMarine == null ? enemy : brain.SupportPosition);
         var toLead = enemy.Position - here.Position;
         var gap = toLead.Length();
+        if (!passing && alternate == null && reach <= 2 && brain.Target is {} target &&
+            !TerminatingOrDeleted(target) && _xform.GetMapCoordinates(target) == enemy &&
+            TrySurround(uid, brain, target, velocity, reach))
+            return true;
         // Keep the short cut through the end of a swing cooldown.
         // The caller still tests attack reach on every decision.
         if (brain.CombatPosition is {} current && now < brain.NextPositionReview &&
@@ -531,7 +541,9 @@ public sealed partial class CMURunnerCombatSystem
                         kit.StartedResinWalker && kit.WeedAnchor != null;
         var best = float.PositiveInfinity;
         EntityCoordinates? goal = null;
-        var grid = _xform.GetMoverCoordinates(uid).EntityId;
+        var local = _xform.GetMoverCoordinates(uid);
+        var posts = NearbyPosts(uid, local);
+        var grid = local.EntityId;
         for (var i = 0; i < 24; i++)
         {
             var angle = i * MathF.Tau / 24;
@@ -629,6 +641,7 @@ public sealed partial class CMURunnerCombatSystem
             if (CoverAt(partner, here.Offset(step)) < 3)
                 cost += 2f;
             var destination = _xform.ToCoordinates(grid, point);
+            cost += Crowding(posts, destination.Position) * .5f;
             if (holdWeeds && cost < best && _weeds.GetWeedsOnFloor(_xform.ToCoordinates(grid, here.Offset(step))) == null)
                 cost += 2.5f;
             if (cost >= best || _path.GetPoly(destination) is not {} floor || !floor.IsValid() ||
@@ -718,6 +731,9 @@ public sealed partial class CMURunnerCombatSystem
         var there = _xform.GetMapCoordinates(target);
         var toTarget = there.Position - here.Position;
         var distance = toTarget.Length();
+        if (stopRange <= 1.8f && _melee.TryGetWeapon(uid, out _, out var weapon) &&
+            TrySurround(uid, brain, target, velocity, _range.GetUserLightAttackRange(uid, target, weapon)))
+            return;
         if (stopRange <= 1.8f && distance > stopRange + 0.7f && (brain.SupportingMarine != null || velocity.LengthSquared() > 0.6f))
         {
             var forward = Bearing(toTarget);
@@ -822,6 +838,7 @@ public sealed partial class CMURunnerCombatSystem
             brain.PassBearing = bearing;
             if (weapon.NextAttack <= now)
                 Slash(uid, brain, marine, weaponId, weapon);
+            TrySurround(uid, brain, marine, marineVelocity, reach);
             return true;
         }
 

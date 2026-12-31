@@ -63,9 +63,13 @@ public sealed partial class CMUEventAccessSystem
         var forces = EntityManager.System<PlatoonSpawnRuleSystem>();
         var selected = gov ? forces.SelectedGovforPlatoon?.ID ?? planet?.DefaultGovforPlatoon :
             forces.SelectedOpforPlatoon?.ID ?? planet?.DefaultOpforPlatoon;
-        var paths = prototype.CompatibleDropships.Concat(prototype.CompatibleFighters).Select(p => p.ToString()).ToHashSet();
-        if (unit != selected || (gov ? forces.GovforOff : forces.OpforOff) || fleet.Aircraft.Any(id => !paths.Contains(id)))
+        var paths = prototype.CompatibleDropships.Concat(prototype.CompatibleFighters)
+            .Where(path => CMUOperationAircraft.Allowed(planet?.MapId, path)).Select(p => p.ToString()).ToHashSet();
+        if (unit != selected || (gov ? forces.GovforOff : forces.OpforOff) ||
+            fleet.CustomAircraft && fleet.Aircraft.Any(id => !paths.Contains(id)))
             return false;
+        if (!fleet.CustomAircraft)
+            fleet.Aircraft.Clear();
         fleet.Revision++;
         if (gov)
             GovFleet = fleet;

@@ -236,9 +236,6 @@ public sealed partial class CMURunnerCombatSystem
                                                   FollowThroughTackle(kit):
                 return brain.SupportingMarine == null || HasComp<StunnedComponent>(target) ||
                        brain.Exchange is ExchangeDecision.Finish or ExchangeDecision.Withdraw;
-            case "ActionXenoVomitBile":
-                // Unlit bile only adds stacks. Save it for the burning spray.
-                return brain.SupportingMarine == null || _flames.IsOnFire((uid, null));
             case "ActionXenoAcidBall":
                 // A stationary channel gives both pursuers time to fire.
                 // Use the mobile spray and spit while the partner has sight.
@@ -303,6 +300,7 @@ public sealed partial class CMURunnerCombatSystem
             return false;
         return action switch
         {
+            "CMUActionXenoFireSweep" => _heatshield.CanSweepTarget(uid, _xform.GetMoverCoordinates(target)),
             // Avoid a long bombardment at close range or throwing the focus target
             // out of claw reach in the middle of a pass.
             "ActionXenoBombard" => !TryComp<CMURunnerCombatComponent>(uid, out var artillery) ||
@@ -376,7 +374,8 @@ public sealed partial class CMURunnerCombatSystem
             {
                 if (brain.Decision != RunnerDecision.FollowingUp)
                     StartAttackManeuver(uid, brain, RunnerDecision.FollowingUp);
-                Move(uid, new EntityCoordinates(target, Vector2.Zero), MathF.Max(0.25f, range - 0.18f));
+                if (range > 2 || !TrySurround(uid, brain, target, _physics.GetMapLinearVelocity(target), range))
+                    Move(uid, new EntityCoordinates(target, Vector2.Zero), MathF.Max(0.25f, range - 0.18f));
                 return true;
             }
         }

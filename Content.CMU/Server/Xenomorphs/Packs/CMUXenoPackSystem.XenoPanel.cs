@@ -95,6 +95,16 @@ public sealed partial class CMUXenoPackSystem
             state.Selected = selected;
             var hive = Exists(pack.Hive) ? MetaData(pack.Hive).EntityName : "—";
             state.Summary = $"#{pack.Number}  ·  {hive}  ·  {order}";
+            Vector2 At(Vector2i p) => _transform.ToMapCoordinates(Cell(pack.Grid, p)).Position;
+            if (pack.Zone is {} zone)
+            {
+                var plan = zone.Construction;
+                state.Zone = new CMUXenoZoneView((int) Transform(pack.Grid).MapID, At(zone.Center),
+                    zone.Radius, zone.Layout, plan != null, zone.Patrol,
+                    zone.Sources.Where(id => Exists(id)).Select(id => _transform.GetWorldPosition(id)).ToList(),
+                    plan?.Planned.Where(p => !plan.Built.Contains(p)).Select(At).ToList() ?? [],
+                    plan?.Planned.Where(plan.Built.Contains).Select(At).ToList() ?? []);
+            }
             if (pack.Site is {} site)
                 state.Summary += "  ·  " + Loc.GetString("cmu-xeno-resin-progress",
                     ("built", site.Planned.Count(site.Built.Contains)), ("total", site.Planned.Count));
@@ -103,8 +113,7 @@ public sealed partial class CMUXenoPackSystem
                 var brain = Comp<CMURunnerCombatComponent>(uid);
                 var ally = Comp<CMUCasteCoordinationComponent>(uid);
                 var march = Comp<CMUXenoMarchComponent>(uid);
-                Vector2 At(Vector2i p) => _transform.ToMapCoordinates(Cell(pack.Grid, p)).Position;
-                var target = brain.Target is {} enemy && Exists(enemy) && Transform(enemy).MapID == Transform(uid).MapID
+                var target = (ally.VehicleTarget ?? brain.Target) is {} enemy && Exists(enemy) && Transform(enemy).MapID == Transform(uid).MapID
                     ? _transform.GetWorldPosition(enemy) : (Vector2?) null;
                 var alive = Comp<MobStateComponent>(uid).CurrentState == MobState.Alive;
                 var decision = CMUXenoPanelText.Label(Loc, alive ? brain.Decision.ToString() : "Critical");
@@ -118,7 +127,11 @@ public sealed partial class CMUXenoPackSystem
                     string.Join("    ", brain.AbilityUses.Take(6).Select(k => $"{k.Key} ×{k.Value}"));
                 state.Members.Add(new CMUSquadMemberView(GetNetEntity(uid), name, (int) Transform(uid).MapID,
                     _transform.GetWorldPosition(uid), target, pack.Order == CMUXenoOrder.Release ? null : At(pack.Goal),
-                    march.Panel is {} panel ? At(panel) : null, march.Route.Skip(march.Cursor).Take(40).Select(At).ToList(),
+                    march.Panel is {} panel ? At(panel) : ally.ReturnRoute?.Shelter is {} refuge
+                        ? _transform.ToMapCoordinates(refuge).Position : null,
+                    ally.Withdrawing && ally.ReturnRoute is {} route
+                        ? route.Steps.Skip(route.Next).Take(40).Select(p => _transform.ToMapCoordinates(p).Position).ToList()
+                        : march.Route.Skip(march.Cursor).Take(40).Select(At).ToList(),
                     [], summary, detail, alive, ally.Withdrawing || !alive));
             }
         }
@@ -141,7 +154,12 @@ public sealed partial class CMUXenoPackSystem
         if (request.Order != CMUXenoOrder.Deploy && (selected != request.Pack || group == null)) return invalid;
         var grid = group?.Key.Grid ?? default;
         var tile = default(Vector2i);
-        if (request.Order is not (CMUXenoOrder.Release or CMUXenoOrder.Dismiss))
+        if (request.Order is CMUXenoOrder.ClearZone or CMUXenoOrder.FallBack)
+        {
+            if (group!.Key.Zone == null) return Loc.GetString("cmu-xeno-zone-missing");
+            tile = group.Key.Zone.Center;
+        }
+        else if (request.Order is not (CMUXenoOrder.Release or CMUXenoOrder.Dismiss))
         {
             MapCoordinates point;
             if (request.Here && player.AttachedEntity is {} body && Exists(body))
@@ -182,11 +200,13 @@ public sealed partial class CMUXenoPackSystem
             if (request.Order == CMUXenoOrder.Fortify &&
                 !members.Any(u => Comp<CMUXenoMarchComponent>(u).Builder))
                 return Loc.GetString("cmu-xeno-no-builders");
-            if (!OrderPack(group!.Key, members, request.Order, tile, request.Layout))
+            if (!OrderPack(group!.Key, members, request.Order, tile, request.Layout, request.Radius, request.BuildZone, request.Patrol))
                 return Loc.GetString("cmu-xeno-no-plan");
         }
+        var details = request.Order == CMUXenoOrder.SetZone && group!.Key.Zone is {} zone
+            ? $" radius={zone.Radius} build={zone.Construction != null} layout={zone.Layout} patrol={zone.Patrol}" : "";
         _packLog.Add(LogType.AdminCommands, LogImpact.Medium,
-            $"{player.Name} issued {request.Order} to xeno pack {request.Pack} at {grid} {tile}");
+            $"{player.Name} issued {request.Order} to xeno pack {request.Pack} at {grid} {tile}{details}");
         return Loc.GetString("cmu-xeno-applied", ("count", members.Count));
     }
 }

@@ -33,6 +33,7 @@
     - /Maps/CMU14/Dropships/ud_6.yml
   possibleships:
       - USSBushRedux
+      - CMUGoldenArrow
   techTree: CMUIntelTechTree_UA
 
 - type: platoon

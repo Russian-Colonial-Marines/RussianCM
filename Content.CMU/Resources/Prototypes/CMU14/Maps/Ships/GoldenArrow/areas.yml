@@ -1,0 +1,127 @@
+# Room names and boundaries adapted from CM-SS13 PvE.
+# https://github.com/cmss13-devs/cmss13-pve/blob/7a524697c428cd16522dde401a7897899fc93f33/code/game/area/golden_arrow.dm
+- type: entity
+  parent: RMCAreaGA
+  id: CMUAreaGoldenArrow
+  name: USS Golden Arrow
+  components:
+  - type: Area
+    powerNet: GoldenArrow
+  - type: CMUDestroyLeapAllowed
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowAIInterface
+  name: Human AI Interface
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowAssembly
+  name: Assembly Room
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowCargoLiftLower
+  name: Cargo Elevator Lower Level
+  components:
+  - type: Area
+    alwaysPowered: true
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowCargoLiftUpper
+  name: Cargo Elevator Upper Level
+  components:
+  - type: Area
+    alwaysPowered: true
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowCryo
+  name: Cryo Cells
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowDorms
+  name: Dorms
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowEngineering
+  name: Engineering
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowHangar
+  name: Hangar
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowLowerCargo
+  name: Lower Cargo Bays
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowMedical
+  name: Medical
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowMotorPool
+  name: Motor Pool
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowCommand
+  name: Platoon Commander's Rooms
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowArmory
+  name: Platoon Armory
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowPrep
+  name: Platoon Prep
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowPrepHallway
+  name: Prep Hallway
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowSharedOffice
+  name: Shared Office
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowSupply
+  name: Supply
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowSupplyDrop
+  name: Supply Drop Bay
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowSyntheticStorage
+  name: Synthetic Storage Closet
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowVehicleLiftTwo
+  name: Vehicle Elevator Two Upper
+  components:
+  - type: Area
+    alwaysPowered: true
+
+- type: entity
+  parent: CMUAreaGoldenArrow
+  id: CMUAreaGoldenArrowVehicleLiftOne
+  name: Vehicle Elevator One Upper
+  components:
+  - type: Area
+    alwaysPowered: true

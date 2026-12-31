@@ -2,6 +2,7 @@
   id: Riptide
   mapName: USS Riptide (USCM)
   allegiance: Neutral
+  pveShip: true
   mapPath: /Maps/CMU14/Ships/Legacy/USSRiptide.yml
   minPlayers: 0
   maxPlayers: 75

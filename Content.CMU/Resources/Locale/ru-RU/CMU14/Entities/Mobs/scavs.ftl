@@ -39,6 +39,7 @@ cmu-expedition-sniper-identity = снайпер диких
 cmu-expedition-variant-sniper = Снайпер с M42A, штатной прицельной стрельбой и запасным пистолетом
 cmu-expedition-ai-vision-status = Обзор={ $sight } осветительные ракеты={ $flares } ослепляющие выстрелы={ $flashShots } попытки установки сошек={ $bipods }
 cmu-expedition-ai-perception-status = Восприятие: проверки обзора { $checks }/{ $limit }, записи о контактах { $contacts }, поиск { $searching }, осталось искать { $remaining } с
+cmu-expedition-ai-decision-status = Отряд — { $phase } ({ $cause }) · Задача — { $duty } · Действие — { $owner } ({ $reason }) · Штурм — { $assault }
 cmu-expedition-ai-logistics-status = Экипировка={ $outfit } снабжение={ $decision } передано={ $shared } получено={ $received } открыто ящиков={ $crates }
 cmu-expedition-contact-steady-1 = Контакт. Держите дистанцию друг от друга и контролируйте свои сектора.
 cmu-expedition-contact-steady-2 = Вижу противника. Действуйте спокойно и расчётливо.

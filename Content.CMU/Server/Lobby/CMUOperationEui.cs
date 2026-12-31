@@ -4,6 +4,7 @@ using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
 using Content.Server.EUI;
 using Content.Server.GameTicking;
+using Content.Server.CMU14.TacticalMap.Reconstruction;
 using Content.Server.CMU14.Round;
 using Content.Shared.Administration;
 using Content.Shared.CMU14.util;
@@ -11,6 +12,7 @@ using Robust.Shared.Prototypes;
 using Content.Shared.CMU14.Lobby;
 using Content.Shared.Database;
 using Content.Shared.Eui;
+using Content.Shared.Maps;
 using Robust.Server.Player;
 using Robust.Shared.Console;
 using Robust.Shared.Timing;
@@ -49,6 +51,7 @@ public sealed partial class CMUOperationEui : BaseEui
     public bool OpenEvents { get; init; }
     private string _feedback = "";
     private TimeSpan _next;
+    private TimeSpan _nextSpawnMap;
     private AdminManager Admins => (AdminManager) _admins;
     private bool Allowed => _admins.HasAdminFlag(Player, AdminFlags.Admin | AdminFlags.Round);
 
@@ -75,6 +78,7 @@ public sealed partial class CMUOperationEui : BaseEui
 
     public override void Closed()
     {
+        _systems.GetEntitySystem<CMUTacticalReconstructionSystem>().CloseSpawnMap(this);
         _admins.OnPermsChanged -= OnPermissions;
         _access.Changed -= OnChanged;
         _slots.Changed -= OnChanged;
@@ -116,8 +120,8 @@ public sealed partial class CMUOperationEui : BaseEui
         Planet = _round.GetSelectedPlanetId() ?? "",
         Govfor = _platoons.GovforOff ? "" : _platoons.SelectedGovforPlatoon?.ID ?? _round.GetSelectedPlanet()?.DefaultGovforPlatoon ?? "",
         Opfor = _platoons.OpforOff ? "" : _platoons.SelectedOpforPlatoon?.ID ?? _round.GetSelectedPlanet()?.DefaultOpforPlatoon ?? "",
-        GovforShip = _platoons.GovforGround ? "-" : _round.GetSelectedGovforShip() ?? "",
-        OpforShip = _platoons.OpforGround ? "-" : _round.GetSelectedOpforShip() ?? "",
+        Ships = _access.PveLobby ? _prototypes.EnumeratePrototypes<GameMapPrototype>()
+            .Where(map => map.PveShip).ToDictionary(map => map.ID, map => map.MapName) : new(),
         EffectiveGovShip = _round.ResolveGovforShip(_ticker.Preset) ?? "",
         EffectiveOpShip = _round.ResolveOpforShip(_ticker.Preset) ?? "",
         Points = _drafts.CanEdit(Player) ? _drafts.SelectedPoints() : new(),
@@ -136,10 +140,9 @@ public sealed partial class CMUOperationEui : BaseEui
         platoon = null;
         if (unit == "")
             return ship == "";
-        return unit is { Length: <= 128 } && ship is { Length: <= 128 } &&
-            _prototypes.TryIndex(unit, out platoon) && (ship is "" or "-" ||
-                _prototypes.EnumeratePrototypes<PlatoonPrototype>().Any(p => p.PossibleShips.Contains(ship)) &&
-                _prototypes.HasIndex<Content.Shared.Maps.GameMapPrototype>(ship));
+        return unit is { Length: <= 128 } && ship is { Length: > 0 and <= 128 } &&
+            _prototypes.TryIndex(unit, out platoon) && (ship == "-" ||
+                _prototypes.TryIndex<GameMapPrototype>(ship, out var map) && map.PveShip);
     }
 
     public override void HandleMessage(EuiMessageBase msg)
@@ -150,6 +153,24 @@ public sealed partial class CMUOperationEui : BaseEui
         if (!Allowed)
         {
             Close();
+            return;
+        }
+        if (msg is CMUSpawnMapRequest spawn)
+        {
+            var recon = _systems.GetEntitySystem<CMUTacticalReconstructionSystem>();
+            if (spawn.Destination == CMUDeployment.Default)
+            {
+                recon.CloseSpawnMap(this);
+                return;
+            }
+            if (spawn.Tile == null && _timing.RealTime < _nextSpawnMap)
+            {
+                SendMessage(new CMUSpawnMapReply(spawn.Id));
+                return;
+            }
+            if (spawn.Tile == null)
+                _nextSpawnMap = _timing.RealTime + TimeSpan.FromSeconds(1);
+            SendMessage(recon.RequestSpawnMap(this, spawn));
             return;
         }
         if (msg is CMUEventSetupMessage events)
@@ -244,8 +265,17 @@ public sealed partial class CMUOperationEui : BaseEui
         }
 
         if (changed)
+        {
+            var detail = request.Action switch
+            {
+                CMUOperationAction.SetForces => $", planet {request.Planet}, govfor {request.Govfor}/{request.GovforShip}, opfor {request.Opfor}/{request.OpforShip}",
+                CMUOperationAction.SetFleet when request.Fleet is { } fleet =>
+                    $", side {(request.GovSide ? "govfor" : "opfor")}, custom {fleet.CustomAircraft}, aircraft [{string.Join(", ", fleet.Aircraft)}]",
+                _ => "",
+            };
             _logs.Add(LogType.AdminCommands, LogImpact.High,
-                $"{Player.Name} used GM action {request.Action}, account {request.Player}, standing {request.Standing}, ghost role {request.GhostRole}, revision {_access.Revision}, seconds {request.Seconds}");
+                $"{Player.Name} used GM action {request.Action}, account {request.Player}, standing {request.Standing}, ghost role {request.GhostRole}, revision {_access.Revision}, seconds {request.Seconds}{detail}");
+        }
         if (_feedback.Length == 0)
             _feedback = Loc.GetString(changed ? "cmu-operation-saved" : "cmu-operation-invalid");
         StateDirty();

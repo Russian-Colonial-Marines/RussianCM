@@ -24,6 +24,8 @@ public sealed partial class CMUReconstructionControl
     public CMUReconInk Ink { get; set; } = CMUReconInk.Yellow;
     public Action<Vector2[], int, CMUReconInk>? OnStroke;
     public Action<Vector2, int>? OnTextPoint;
+    public Action<Vector2i>? OnTileSelected;
+    public Vector2i? SelectedTile;
 
     public static Color InkColor(CMUReconInk ink) => Color.FromHex(ink switch
     {
@@ -170,7 +172,12 @@ public sealed partial class CMUReconstructionControl
         _pressedContact = null;
         _pressedXeno = null;
         _queenEyePress = false;
-        if (!_rotating && args.Function == EngineKeyFunctions.UIClick && TextEnabled && Scene is { } scene)
+        if (!_rotating && args.Function == EngineKeyFunctions.UIClick && OnTileSelected != null)
+        {
+            if (TryDrawingPoint(args.RelativePosition, out var hit))
+                OnTileSelected(new Vector2i((int) MathF.Floor(hit.X), (int) MathF.Floor(hit.Y)));
+        }
+        else if (!_rotating && args.Function == EngineKeyFunctions.UIClick && TextEnabled && Scene is { } scene)
         {
             if (TryDrawingPoint(args.RelativePosition, out var point)) OnTextPoint?.Invoke(point, scene.MinDepth + _selectedLevel);
         }

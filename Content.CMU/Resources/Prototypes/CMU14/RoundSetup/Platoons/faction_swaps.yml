@@ -2,6 +2,24 @@
 - type: factionSwapSet
   id: OpforShipSwaps
   swaps:
+    # Golden Arrow crew starts and linked controls
+    AU14SpawnPointGOVFORPlatCo: AU14SpawnPointopforPlatCo
+    AU14SpawnPointGOVFORPlatOp: AU14SpawnPointopforPlatOp
+    AU14SpawnPointGOVFORSectionSergeant: AU14SpawnPointopforSectionSergeant
+    AU14SpawnPointGOVFORSquadSergeant: AU14SpawnPointopforSquadSergeant
+    AU14SpawnPointGOVFORPlatoonCorpsman: AU14SpawnPointopforPlatoonCorpsman
+    AU14SpawnPointGOVFORSquadRifleman: AU14SpawnPointopforSquadRifleman
+    AU14SpawnPointGOVFORSquadAutomaticRifleman: AU14SpawnPointopforSquadAutomaticRifleman
+    SpawnPointLatejoingovfor: SpawnPointLatejoinopfor
+    CMUGoldenArrowMedicalOffice: CMUGoldenArrowMedicalOfficeOpfor
+    CMUGoldenArrowMedicalGlass: CMUGoldenArrowMedicalGlassOpfor
+    CMUGoldenArrowCommanderOffice: CMUGoldenArrowCommanderOfficeOpfor
+    CMUGoldenArrowCommanderQuarters: CMUGoldenArrowCommanderQuartersOpfor
+    CMUGoldenArrowCore: CMUGoldenArrowCoreOpfor
+    CMUGoldenArrowAssemblyButton: CMUGoldenArrowAssemblyButtonOpfor
+    CMUGoldenArrowPrivacyButton: CMUGoldenArrowPrivacyButtonOpfor
+    CMUGoldenArrowReadyBayButton: CMUGoldenArrowReadyBayButtonOpfor
+    CMUGoldenArrowSynthButton: CMUGoldenArrowSynthButtonOpfor
     CMUVendorChemistryGovfor: CMUVendorChemistryOpfor
     ANPRC117GRadio: ANPRC117GRadioOPFOR
     AU14TabletGovfor: AU14TabletOpfor

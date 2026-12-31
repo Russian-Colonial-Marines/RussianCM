@@ -48,6 +48,7 @@ public sealed partial class CMURunnerCombatSystem
 
         var (layer, mask) = _physics.GetHardCollision(uid);
         var best = float.PositiveInfinity;
+        var posts = NearbyPosts(uid, start);
         EntityCoordinates? first = null;
         foreach (var (poly, cost) in ReachableFloor(start, layer, mask))
         {
@@ -56,7 +57,7 @@ public sealed partial class CMURunnerCombatSystem
             var step = poly.Coordinates;
             var point = _xform.ToMapCoordinates(step);
             var distance = Vector2.Distance(step.Position, start.Position);
-            var score = distance + Vector2.Distance(point.Position, threat.Position) * 0.45f;
+            var score = distance + Vector2.Distance(point.Position, threat.Position) * 0.45f + Crowding(posts, step.Position);
             if (distance is < 0.5f or > 3.7f || score >= best ||
                 Unavailable(step.Position) ||
                 CoverFromThreats(brain, threat, point) < 3 || !_steering.CanMoveStraightTo(uid, point))
@@ -420,6 +421,8 @@ public sealed partial class CMURunnerCombatSystem
                  !HeldThrough(partner, now + TimeSpan.FromSeconds(0.4)) &&
                  ShelteredStrike(uid, brain, target, here, threat, reach, now))
             brain.PlanReason = "Stay in claw range behind the wall";
+        else if (clear && TrySurround(uid, brain, target, _physics.GetMapLinearVelocity(target), reach))
+            return true;
         else if (stunned && gap < reach - 0.2f)
             _steering.Unregister(uid);
         else
@@ -455,6 +458,8 @@ public sealed partial class CMURunnerCombatSystem
         {
             brain.Decision = RunnerDecision.Pressing;
             brain.PlanReason = "Strike before the marine gets up";
+            if (TrySurround(uid, brain, target, _physics.GetMapLinearVelocity(target), reach))
+                return true;
             if (gap < reach - 0.18f)
                 _steering.Unregister(uid);
             else
@@ -488,7 +493,8 @@ public sealed partial class CMURunnerCombatSystem
             return false;
         brain.Decision = RunnerDecision.ClosingToStrike;
         brain.PlanReason = clear ? "Close on the survivor" : "Check the last sighting";
-        Move(uid, clear ? _xform.GetMoverCoordinates(target) : brain.LastSeen!.Value, 0.45f, immediate: true);
+        if (!clear || !TrySurround(uid, brain, target, _physics.GetMapLinearVelocity(target), reach))
+            Move(uid, clear ? _xform.GetMoverCoordinates(target) : brain.LastSeen!.Value, 0.45f, immediate: true);
         return true;
     }
 

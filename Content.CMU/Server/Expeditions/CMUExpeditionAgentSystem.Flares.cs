@@ -144,6 +144,11 @@ public sealed partial class CMUExpeditionAgentSystem
             DelaySquadFlares(uid, agent, now + TimeSpan.FromSeconds(thrown ? 30 : 5));
             return true;
         }
+        // Preparing a flare blocks FollowSquadDuty. Leave the old travel order
+        // queued until the squad has regrouped instead of lighting its route.
+        if (agent.SquadPhase == "withdraw" && agent.DutyPoint != null && !agent.HoldPosition && agent.AssaultDestination == null)
+            return false;
+
         if (now < agent.NextFlare || agent.UtilityCleanupItem != null || agent.Action != null || agent.PendingWeapon != null || agent.Treatment != null ||
             agent.WorkItem != null || agent.PreparingWork || agent.ScavengeTarget != null || agent.RushTarget != null ||
             agent.LastDamage >= agent.RetreatDamage || now - agent.LastHit < TimeSpan.FromSeconds(0.75) ||

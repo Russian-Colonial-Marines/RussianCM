@@ -1,7 +1,8 @@
 - type: gameMap
   id: USSBush
-  mapName: USSBush
+  mapName: USS George Bush (legacy)
   allegiance: Neutral
+  pveShip: true
   mapPath: /Maps/CMU14/Ships/Legacy/USSBush.yml
   mapsBelow:
   - /Maps/CMU14/Ships/Legacy/USSBush_below.yml

@@ -1,0 +1,3 @@
+cmu-recon-reset = Сбросить вид
+cmu-recon-loading = Загрузка карты…
+cmu-recon-progress = Загрузка карты · { $percent }%

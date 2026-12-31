@@ -380,6 +380,8 @@ public sealed partial class CMUReconstructionControl : Control
         handle.DrawTextureRect(_render.Target.Texture, PixelSizeBox);
         DrawFrame(handle, scene);
         if (ShowLabels) DrawLabels(handle, scene);
+        if (SelectedTile is { } tile)
+            DrawMarker(handle, tile - scene.Origin, InkColor(CMUReconInk.Green), Loc.GetString("cmu-op-spawn-pin"));
         foreach (var order in Orders)
         {
             // Shared strokes are level-independent overlays; the hotspot zone shows on every level view.

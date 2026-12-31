@@ -8,7 +8,9 @@
 
 1. В лобби откройте «Операция PvE» командой `cmu-operation`. В разделе «Панель ведущего» администратор может назначить ведущего.
 2. В разделе «Подготовка» выберите планету, взводы, корабли и технику. При необходимости сохраните черновик карты и выберите «На этот раунд».
+   Обеим сторонам доступны USS George Bush в двух версиях, USS Riptide, USCSS Daybreak, USS Golden Arrow и USCSS RedNeck. Нажмите «Применить карту и состав сил».
 3. В разделе «Роли и комплекты» задайте доступ, комплекты и места появления. Можно вставить [пример состава](squad.tsv) через буфер обмена.
+   Чтобы указать место вручную, нажмите «Выбрать точку появления на тактической карте», отметьте свободную клетку основного уровня и нажмите «Выбрать эту клетку». После смены карты выберите точку заново.
 4. Опубликуйте состав. Игроки выбирают приоритеты в разделе ролей персонажа на вкладке PvE и подтверждают готовность в лобби.
 5. Запустите таймер. Управлять отрядами ИИ можно через `cmu-squads`.
 
@@ -43,10 +45,14 @@ preferences for other modes stay intact. Normal eligibility still applies.
 Unassigned players remain in the lobby. Late join lists only open, eligible roles with a free place.
 Reservations are checked again on late join. Ghost roles and admin-created characters are separate.
 
+With `cmu.game.pve_lobby` enabled, internal bleeding drains a quarter of the usual blood per tick.
+External bleeding and treatment are unchanged.
+
 ## Prepare the operation
 
 1. In **Setup**, choose the planet and any platoons. Choose **None** to omit either side.
-   Leave the carrier on automatic, choose a ship, or select **No ship** for ground deployment.
+   Each active side can use the USS George Bush, its legacy version, the USS Riptide,
+   the USCSS Daybreak, the USS Golden Arrow or the USCSS RedNeck. Select **No ship** for ground deployment.
    Choose **Apply map & units**. **Aircraft & vehicles** controls starting dropships, fighters,
    lift vehicles and equipment separately per side. Choosing custom aircraft with none checked
    disables aircraft spawns for that side. Changing a platoon resets its supply choices.
@@ -77,12 +83,51 @@ Reservations are checked again on late join. Ghost roles and admin-created chara
    Pack items need storage space. The slot filter checks clothing flags. Items that do not fit or cannot
    be carried may be discarded at spawn.
    In **Languages**, grant up to 16 additional languages or replace the normal starting set.
-   In **Spawn**, select a marked point from a selected draft, normal deployment, planet world coordinates
-   or carrier grid coordinates.
+   In **Spawn**, choose **Planet**, **GOVFOR ship** or **OPFOR ship** and open **Pick spawn on Tactical Reconstruction**.
+   Scroll to zoom, drag with the right mouse button to pan, then click an open tile and choose **Use this tile**.
+   The preview shows the main level of the applied map, including the selected saved draft. Pick again if you
+   change maps. You can also keep normal deployment, select a marked point, or enter coordinates manually
+   (world coordinates for the planet, grid coordinates for a ship).
    Missing grids, space and blocked tiles fall back to normal spawning and report an admin alert.
 6. Use **Save role** for each job. In **Review & start**, check the roster, then choose
    **Publish to players**. A PvE roster needs at least one role. **Reload published** discards local
    changes. Start the timer when players are ready.
+
+## Add a ship to the PvE menu
+
+For an existing carrier, add `pveShip: true` to its `gameMap` prototype. Both sides use
+this list. Leave `possibleships` in `platoons.yml` alone unless changing platoon defaults.
+
+For a new carrier, save the map under `Content.CMU/Resources/Maps/CMU14/Ships/`.
+For example, a map saved as `Kestrel/kestrel.yml` can use the following prototype in
+`Content.CMU/Resources/Prototypes/CMU14/Maps/Ships/Kestrel/kestrel.yml`.
+
+```yaml
+- type: gameMap
+  id: CMUUSSKestrel
+  mapName: USS Kestrel
+  pveShip: true
+  mapPath: /Maps/CMU14/Ships/Kestrel/kestrel.yml
+  minPlayers: 0
+  maxRandomOffset: 0
+  randomRotation: false
+  stations:
+    CMUUSSKestrel:
+      stationProto: StandardUNMCWarship
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'USS Kestrel'
+```
+
+Use a unique `CMU` ID. The key under `stations` must match the main grid’s `BecomesStation.id`
+in the saved map. The key can differ from the prototype ID, as on
+[Riptide](../../../Content.CMU/Resources/Prototypes/CMU14/Maps/Ships/Legacy/USSRiptideStandard.yml).
+For multiple decks, see [the Bush](../../../Content.CMU/Resources/Prototypes/CMU14/Maps/Ships/USSBush/USSBushRedux.yml).
+
+Place spawn points including `SpawnPointLatejoin`, and one `dropshipdestshipmarker` per transport bay.
+Check clearance for the intended aircraft. Bake the grid’s atmosphere with `fixgridatmos` before saving
+and check that spawn tiles have air. Run `dotnet run --project Content.YAMLLinter -c Tools` from the repo root.
+The ship appears by `mapName` when the server loads the updated content.
 
 ## Save a map and mark spawns
 

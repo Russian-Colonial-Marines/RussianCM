@@ -1,13 +1,16 @@
 using System.Numerics;
 using Content.Server.CMU14.Xenomorphs.Lurker;
 using Content.Server.CMU14.Xenomorphs.Swarm;
+using Content.Server.Ghost.Roles.Components;
 using Content.Server.NPC.Components;
 using Content.Server.NPC.Pathfinding;
 using Content.Server.NPC.Systems;
 using Content.Server._RMC14.Weapons.Melee;
+using Content.Shared._RMC14.Atmos;
 using Content.Shared._RMC14.Input;
 using Content.Shared._RMC14.Marines;
 using Content.Shared._RMC14.Xenonids.AcidSlash;
+using Content.Shared._RMC14.Xenonids.JoinXeno;
 using Content.Shared._RMC14.Xenonids.Leap;
 using Content.Shared._RMC14.Xenonids.Projectile.Bone;
 using Content.Shared._RMC14.Xenonids.Projectile.Spit;
@@ -17,6 +20,7 @@ using Content.Shared.Actions.Components;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Examine;
+using Content.Shared.GameTicking;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
@@ -55,7 +59,9 @@ public sealed partial class CMURunnerCombatSystem : EntitySystem
     public override void Initialize()
     {
         SubscribeLocalEvent<CMURunnerCombatComponent, RefreshMovementSpeedModifiersEvent>(OnSpeed);
-        SubscribeLocalEvent<CMURunnerCombatComponent, ComponentStartup>(OnStartup);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => ClearTraces());
+        SubscribeLocalEvent<OnFireComponent, ComponentShutdown>(OnBurnEnded);
+        SubscribeLocalEvent<CMURunnerCombatComponent, ComponentInit>(OnNpcInit);
         SubscribeLocalEvent<CMUCasteCombatComponent, MapInitEvent>(OnCasteMapInit);
         SubscribeLocalEvent<CMURunnerCombatComponent, DamageChangedEvent>(OnInjured);
         SubscribeLocalEvent<MarineComponent, DamageChangedEvent>(OnMarineHurt);
@@ -70,9 +76,15 @@ public sealed partial class CMURunnerCombatSystem : EntitySystem
             args.ModifySpeed(0.28f, 0.28f);
     }
 
-    // The playable caste removes its mover on map init when there is no session attached.
-    private void OnStartup(Entity<CMURunnerCombatComponent> ent, ref ComponentStartup args) =>
+    // Strip the playable parent's join hooks before component startup can
+    // register a role or offer this NPC to the hive's larva queue.
+    private void OnNpcInit(Entity<CMURunnerCombatComponent> ent, ref ComponentInit args)
+    {
+        RemComp<GhostRoleComponent>(ent);
+        RemComp<GhostTakeoverAvailableComponent>(ent);
+        RemComp<LarvaQueueableComponent>(ent);
         RemComp<RMCActiveInputMoverComponent>(ent);
+    }
 
     private void OnCasteMapInit(Entity<CMUCasteCombatComponent> ent, ref MapInitEvent args)
     {
@@ -93,14 +105,15 @@ public sealed partial class CMURunnerCombatSystem : EntitySystem
 
     private void OnInjured(Entity<CMURunnerCombatComponent> ent, ref DamageChangedEvent args)
     {
-        if (!args.DamageIncreased || args.Origin is not {} attacker || !HasComp<MarineComponent>(attacker))
-            return;
+        if (!args.DamageIncreased) return;
+        var amount = args.DamageDelta?.GetTotal().Float() ?? 0;
+        ent.Comp.TraceIncoming += amount;
+        if (args.Origin is not {} attacker || !HasComp<MarineComponent>(attacker)) return;
         if (ent.Comp.Target == null && CanHunt(ent, attacker))
         {
             ent.Comp.Target = attacker;
             ent.Comp.LastSeen = _xform.GetMoverCoordinates(attacker);
             ent.Comp.SeenAt = _time.CurTime;
-            ent.Comp.NextThink = _time.CurTime;
         }
         else if (ent.Comp.Target is {} target && attacker != target)
         {
@@ -108,15 +121,23 @@ public sealed partial class CMURunnerCombatSystem : EntitySystem
             ent.Comp.SupportPosition = _xform.GetMapCoordinates(attacker);
             ent.Comp.SupportSeenUntil = _time.CurTime + TimeSpan.FromSeconds(2.5);
         }
-        var amount = args.DamageDelta?.GetTotal().Float() ?? 0;
         RecordDamage(ent.Comp.IncomingHits, _time.CurTime, amount);
         if (!ent.Comp.IncomingByMarine.TryGetValue(attacker, out var source))
             ent.Comp.IncomingByMarine[attacker] = source = new();
+        // Interrupt a wait for the first hit of each burst, including crossfire.
+        // Sustained damage still accumulates, but does not force a think per pellet.
+        var alert = source.Count == 0 || _time.CurTime - source[^1].Time >= TimeSpan.FromMilliseconds(100);
+        if (alert)
+        {
+            ent.Comp.NextThink = _time.CurTime;
+            ent.Comp.NextPositionReview = default;
+        }
         RecordDamage(source, _time.CurTime, amount);
         ent.Comp.TookHit = true;
         if (TryComp<CMUCasteCoordinationComponent>(ent.Owner, out var member))
         {
             member.LastRifleHit = _time.CurTime;
+            if (alert) member.CheckPassage = default;
             if (amount > 0)
             {
                 RememberRifle(ent.Owner, member, attacker, _time.CurTime);
@@ -141,10 +162,12 @@ public sealed partial class CMURunnerCombatSystem : EntitySystem
             RecordContact(attacker, marine.Owner, raider);
         if (raider?.VolleyTarget == marine.Owner && !brain.Slashing && _time.CurTime <= raider.VolleyUntil)
             raider.VolleyHit = true;
-        MarineDamaged?.Invoke(attacker, marine.Owner, args.DamageDelta?.GetTotal().Float() ?? 0);
+        var amount = args.DamageDelta?.GetTotal().Float() ?? 0;
+        brain.TraceOutgoing += amount;
+        MarineDamaged?.Invoke(attacker, marine.Owner, amount);
         if (!brain.OutgoingHits.TryGetValue(marine.Owner, out var hits))
             brain.OutgoingHits[marine.Owner] = hits = new();
-        RecordDamage(hits, _time.CurTime, args.DamageDelta?.GetTotal().Float() ?? 0);
+        RecordDamage(hits, _time.CurTime, amount);
         if (brain.Slashing && brain.Target == marine.Owner)
         {
             brain.LastClaw = (marine.Owner, _time.CurTime, args.DamageDelta?.GetTotal().Float() ?? 0);
@@ -164,12 +187,22 @@ public sealed partial class CMURunnerCombatSystem : EntitySystem
     public override void Update(float frameTime)
     {
         var now = _time.CurTime;
+        // Read everyone's intentions before any fighter splits off, spends
+        // its opener or changes focus. Processing order must not split a push.
+        var fronts = EntityQueryEnumerator<CMURunnerCombatComponent, CMUCasteCoordinationComponent>();
+        while (fronts.MoveNext(out var fighter, out var plan, out var front))
+            if ((plan.Target != null || front.BreachTarget != null) && !HasComp<ActorComponent>(fighter))
+                AssessBreach(fighter, plan, front, now);
+
         var query = EntityQueryEnumerator<CMURunnerCombatComponent>();
         while (query.MoveNext(out var uid, out var brain))
         {
             if (HasComp<ActorComponent>(uid))
                 continue;
-            if (!_mob.IsAlive(uid))
+            var alive = _mob.IsAlive(uid);
+            if (brain.TraceAlive != alive || alive && now >= brain.NextTrace)
+                TraceDecision(uid, brain, now, alive);
+            if (!alive)
             {
                 if (TryComp<CMUCasteCoordinationComponent>(uid, out var fallen))
                 {
@@ -188,6 +221,7 @@ public sealed partial class CMURunnerCombatSystem : EntitySystem
                 }
                 continue;
             }
+            if (RespondToFire(uid, brain, now)) continue;
             if (brain.SupportingMarine != null || brain.BrokePair)
             {
                 while (brain.RecentMovement.TryPeek(out var sample) && now - sample.Time > TimeSpan.FromSeconds(0.35))
@@ -203,7 +237,16 @@ public sealed partial class CMURunnerCombatSystem : EntitySystem
                 AdvanceManeuver(uid, brain, now);
             if (TryComp<CMUCasteCoordinationComponent>(uid, out var ally))
             {
-                if (TryComp<Xenomorphs.Packs.CMUXenoMarchComponent>(uid, out var march) &&
+                if (TryComp<Xenomorphs.Packs.CMUAdminXenoComponent>(uid, out var admin) && admin.Pack.Zone is {} zone)
+                    ChooseZoneRecovery(uid, brain, ally, admin, zone, now);
+                if (now < ally.YieldUntil && !ally.Withdrawing && !brain.TookHit &&
+                    TryComp<NPCSteeringComponent>(uid, out var yieldStep) && yieldStep.Status == SteeringStatus.Moving)
+                    continue;
+                if (ClearPassage(uid, brain, ally, now) || RecoverAdvance(uid, brain, ally, now)) continue;
+                if (admin?.Pack.Order != Content.Shared.CMU14.Expeditions.CMUXenoOrder.FallBack &&
+                    EngageVehicle(uid, brain, ally, now)) continue;
+                if (ally.ScatterStep == null && (ally.Burst is not {} burst || now - burst.Time > TimeSpan.FromSeconds(.7)) &&
+                    TryComp<Xenomorphs.Packs.CMUXenoMarchComponent>(uid, out var march) &&
                     MarchToSector(uid, brain, ally, march, now))
                     continue;
                 if (ally.RecoverySearch is {} report)
@@ -220,7 +263,8 @@ public sealed partial class CMURunnerCombatSystem : EntitySystem
                 if (ally.OfferVolley) OfferAssault(uid, ally, now);
                 CoverBrokenAssault(uid, brain, ally, now);
                 SwipeInPassing(uid, brain, ally, now);
-                if (RunWeedTactics(uid, brain, ally, now) ||
+                if (BreakFiringLane(uid, brain, ally, now) ||
+                    RunWeedTactics(uid, brain, ally, now) ||
                     ally.Strike is { Assault: {} push } strike && ExploitVolley(uid, brain, ally, strike, push, now) ||
                     CoordinateFront(uid, brain, ally, now) ||
                     AdvanceStrike(uid, brain, ally, now))
@@ -229,7 +273,7 @@ public sealed partial class CMURunnerCombatSystem : EntitySystem
                     continue;
                 ReviewCoverWait(uid, brain, ally, now);
             }
-            if (now < brain.NextThink)
+            if (now < brain.NextThink && !ContactChanged(uid, brain, now))
                 continue;
             brain.NextThink = now + TimeSpan.FromSeconds(ally == null ? 0.15 : 0.1);
             Think(uid, brain, now);
@@ -281,6 +325,7 @@ public sealed partial class CMURunnerCombatSystem : EntitySystem
         brain.IncomingHits.Clear();
         brain.IncomingByMarine.Clear();
         brain.Target = null;
+        brain.SurroundTarget = null;
         brain.SupportingMarine = null;
         brain.ScreenedExit = null;
         if (TryComp<CMUCasteCombatComponent>(uid, out var kit))
@@ -312,6 +357,28 @@ public sealed partial class CMURunnerCombatSystem : EntitySystem
             _speed.RefreshMovementSpeedModifiers(uid);
         brain.TookHit = false;
         brain.PassHits = 0;
+    }
+
+    // Only interrupt the wait on a change. Think still owns the decision to
+    // strike, keep cover, or disengage and all normal weapon/action checks.
+    private bool ContactChanged(EntityUid uid, CMURunnerCombatComponent brain, TimeSpan now)
+    {
+        if (brain.Target is not {} target)
+            return false;
+        if (TerminatingOrDeleted(target) || !CanHunt(uid, target))
+            return true;
+        if (brain.LastSeen is not {} last || now - brain.SeenAt > TimeSpan.FromMilliseconds(500) ||
+            !last.IsValid(EntityManager) || _xform.GetMoverCoordinates(target) == last)
+            return false;
+        var here = _xform.GetMapCoordinates(uid);
+        var there = _xform.GetMapCoordinates(target);
+        if (!here.InRange(there, 3f) || !_melee.TryGetWeapon(uid, out _, out var weapon) || weapon.NextAttack > now)
+            return false;
+        var reach = _range.GetUserLightAttackRange(uid, target, weapon);
+        if (here.InRange(_xform.ToMapCoordinates(last), reach) || !_interaction.InRangeUnobstructed(uid, target, reach))
+            return false;
+        brain.NextPositionReview = default;
+        return true;
     }
 
     private void Think(EntityUid uid, CMURunnerCombatComponent brain, TimeSpan now)
@@ -423,7 +490,8 @@ public sealed partial class CMURunnerCombatSystem : EntitySystem
             !_interaction.InRangeUnobstructed(uid, target, brain.BrokePair ? 6f : 3.5f))
             brain.TackleTarget = null;
         var split = ShareContact(uid, brain, target, here, now, out var keep);
-        if (brain.TackleTarget == null && brain.SupportingMarine is {} second &&
+        if ((!TryComp<CMUCasteCoordinationComponent>(uid, out var team) || team.BreachTarget != target) &&
+            brain.TackleTarget == null && brain.SupportingMarine is {} second &&
             (split || !keep && PreferContact(uid, target, second, here)))
         {
             var oldSighting = _interaction.InRangeUnobstructed(uid, target, 12)
@@ -489,6 +557,8 @@ public sealed partial class CMURunnerCombatSystem : EntitySystem
         if (brain.RestingInCover && (observed || brain.TookHit || !brain.Disengaging ||
             !_weeds.IsOnWeeds(uid) || brain.SupportingMarine != null))
             LeaveRest(uid, brain);
+        if (visible && PressBreach(uid, brain, target, offset, marineVelocity, now))
+            return;
         if (visible && CoordinateEntry(uid, brain, target, offset, now))
             return;
         if (visible && BreakCrossfire(uid, brain, target, offset.Length(), now))
@@ -632,10 +702,11 @@ public sealed partial class CMURunnerCombatSystem : EntitySystem
         if (_melee.TryGetWeapon(uid, out var weaponUid, out var weapon) &&
             offset.Length() <= _range.GetUserLightAttackRange(uid, target, weapon))
         {
-            _steering.Unregister(uid);
             brain.Decision = RunnerDecision.Pressing;
-            if (weapon.NextAttack > now) return;
-            Slash(uid, brain, target, weaponUid, weapon);
+            if (weapon.NextAttack <= now)
+                Slash(uid, brain, target, weaponUid, weapon);
+            if (!TrySurround(uid, brain, target, marineVelocity, _range.GetUserLightAttackRange(uid, target, weapon)))
+                _steering.Unregister(uid);
             return;
         }
         if (TryComp<XenoLeapComponent>(uid, out var leap) && offset.Length() <= (float) leap.Range &&

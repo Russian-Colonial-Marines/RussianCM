@@ -1,0 +1,72 @@
+# Two-stop lifts for deck sections on one grid. Match the IDs on a pair of southwest
+# markers, their call buttons and the CMUElevatorRail gates at each landing.
+- type: entity
+  parent: MarkerBase
+  id: CMUDeckLiftLanding
+  name: deck lift landing
+  components:
+  - type: Sprite
+    state: blue
+  - type: CMUDeckLiftLanding
+    id: ""
+
+- type: entity
+  id: CMUDeckLiftCall
+  name: lift call button
+  description: Calls the lift to this deck.
+  placement:
+    mode: SnapgridCenter
+    snap:
+    - Wallmount
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _RMC14/Objects/door_button.rsi
+    state: doorctrl
+    drawdepth: SmallObjects
+  - type: WallMount
+    arc: 360
+  - type: Clickable
+  - type: InteractionOutline
+  - type: CMUDeckLiftCall
+    landing: ""
+
+- type: entity
+  id: CMUDeckLiftControl
+  name: deck lift control
+  description: Sends the lift to the other deck. Park vehicles fully inside the gates before departure.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _RMC14/Structures/Machines/computer.rsi
+    state: elevator_handrail
+    drawdepth: HighFloorObjects
+  - type: Clickable
+  - type: InteractionOutline
+  - type: CMUDeckLift
+    lower: ""
+    upper: ""
+    size: 7, 5
+
+- type: entity
+  parent: MarkerBase
+  id: CMUVehicleBarrier
+  name: vehicle barrier
+  components:
+  - type: Sprite
+    state: red
+  - type: CMUVehicleBarrier
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      barrier:
+        shape: !type:PhysShapeAabb
+          bounds: -0.49,-0.49,0.49,0.49
+        layer:
+        - Impassable
+        hard: true

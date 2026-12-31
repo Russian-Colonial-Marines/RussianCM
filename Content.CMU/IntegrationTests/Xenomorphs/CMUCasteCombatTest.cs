@@ -10,9 +10,12 @@ using Content.Shared._RMC14.Xenonids.Burrow;
 using Content.Shared._RMC14.Xenonids.Collision;
 using Content.Shared._RMC14.Xenonids.Construction.DeployedTraps;
 using Content.Shared._RMC14.Xenonids.Energy;
-using Content.Shared._RMC14.Xenonids.Heatshield;
 using Content.Shared._RMC14.Xenonids.Hedgehog;
 using Content.Shared._RMC14.Xenonids.Hive;
+using Content.Shared._RMC14.Atmos;
+using Content.Shared._RMC14.Map;
+using Content.Shared._RMC14.Xenonids.Heatshield;
+using Content.Shared._RMC14.Xenonids.Crest;
 using Content.Shared._RMC14.Xenonids.Melee;
 using Content.Shared._RMC14.Xenonids.Pheromones;
 using Content.Shared._RMC14.Xenonids.Projectile.Spit.Charge;
@@ -671,6 +674,44 @@ public sealed class CMUCasteCombatTest : GameTest
         }
     }
 
+    [TestCase(3, true)]
+    [TestCase(1, false)]
+    public async Task HeatshieldSpendsHeatOnlyWhenSweepReachesMarine(int distance, bool hit)
+    {
+        var map = await Pair.CreateTestMap();
+        var origin = new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f);
+        var aim = new EntityCoordinates(map.Grid.Owner, 0.5f + distance, 0.5f);
+        EntityUid xeno = default;
+        await Server.WaitAssertion(() =>
+        {
+            var maps = Server.System<SharedMapSystem>();
+            for (var x = -2; x <= 5; x++)
+            for (var y = -3; y <= 3; y++)
+                maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, y), map.Tile.Tile);
+        });
+        await Pair.RunSeconds(1);
+        await Server.WaitAssertion(() =>
+        {
+            xeno = SSpawnAtPosition("CMUXenoDefenderHeatshieldNPC", origin);
+            var heat = SEntMan.GetComponent<XenoHeatshieldComponent>(xeno);
+            // With only enough heat for the leading row, a point-blank
+            // target is outside the sweep even though it is inside range.
+#pragma warning disable RA0002 // Arrange the minimum-heat boundary before the real sweep runs.
+            heat.Heat = heat.FireSweepMinHeat;
+#pragma warning restore RA0002
+            var marine = SSpawnAtPosition("CMMobHuman", aim);
+            SEntMan.EnsureComponent<MarineComponent>(marine);
+            SEntMan.GetComponent<CMURunnerCombatComponent>(xeno).Target = marine;
+        });
+        await Pair.RunTicksSync(5);
+        await Server.WaitAssertion(() =>
+        {
+            var brain = SEntMan.GetComponent<CMURunnerCombatComponent>(xeno);
+            Assert.That(brain.AbilityUses.GetValueOrDefault("CMUActionXenoFireSweep"), Is.EqualTo(hit ? 1 : 0), brain.PlanReason);
+            Assert.That(Server.System<RMCMapSystem>().HasAnchoredEntityEnumerator<TileFireComponent>(aim), Is.EqualTo(hit));
+        });
+    }
+
     [TestCase(8f, true, true)]
     [TestCase(8f, false, false)]
     [TestCase(6f, true, false)]
@@ -685,8 +726,9 @@ public sealed class CMUCasteCombatTest : GameTest
     [TestCase(1f, false, true, 4, false, true)]
     [TestCase(1f, false, false, 2, false, true)]
     [TestCase(1.75f, false, false, 4, false, true)]
+    [TestCase(8f, true, true, 0, false, false, true)]
     public async Task HeatshieldNeedsTimeToIgnite(float distance, bool partnerStunned,
-        bool ignite, int stunSeconds = 0, bool partnerDown = false, bool freshTackle = false)
+        bool ignite, int stunSeconds = 0, bool partnerDown = false, bool freshTackle = false, bool absorbing = false)
     {
         EntityUid map = default, xeno = default;
         try
@@ -698,6 +740,13 @@ public sealed class CMUCasteCombatTest : GameTest
                     new ResPath("/Maps/_RMC14/Inserts/Solaris/medbay-v3.yml"), out var insert), Is.True);
                 var grid = insert!.Value.Owner;
                 xeno = SSpawnAtPosition("CMUXenoDefenderHeatshieldNPC", new EntityCoordinates(grid, 9.5f, 16.5f));
+                if (absorbing)
+                {
+#pragma warning disable RA0002 // Start the timing fixture in the middle of absorption.
+                    SEntMan.GetComponent<XenoHeatshieldComponent>(xeno).Absorbing = true;
+#pragma warning restore RA0002
+                    Server.System<XenoCrestSystem>().SetLowered((xeno, SEntMan.GetComponent<XenoCrestComponent>(xeno)), true);
+                }
                 var lead = SSpawnAtPosition("CMMobHuman", new EntityCoordinates(grid, 9.5f + distance, 16.5f));
                 var other = SSpawnAtPosition("CMMobHuman", new EntityCoordinates(grid, 10.5f + distance, 16.5f));
                 SEntMan.EnsureComponent<MarineComponent>(lead);
@@ -733,13 +782,17 @@ public sealed class CMUCasteCombatTest : GameTest
                 Assert.That(brain.SupportingMarine.HasValue, Is.EqualTo(!partnerDown));
                 Assert.That(brain.AbilityUses.GetValueOrDefault("ActionXenoSelfImmolate"), Is.EqualTo(ignite ? 1 : 0),
                     $"{brain.Decision} {brain.PlanReason} with {brain.LandedSlashes} swipes");
-                // The Heatshield has Absorb instead of Toggle Crest. Check the actual ignition channel.
+                Assert.That(brain.AbilityUses.GetValueOrDefault("CMUActionXenoAbsorb"), Is.EqualTo(absorbing && ignite ? 1 : 0));
                 var igniting = SEntMan.TryGetComponent<DoAfterComponent>(xeno, out var actions) &&
                                actions.DoAfters.Values.Any(d => d.Args.Event is XenoSelfImmolateDoAfterEvent &&
                                                                 !d.Cancelled && !d.Completed);
                 Assert.That(igniting, Is.EqualTo(ignite));
                 if (ignite)
+                {
                     Assert.That(SEntMan.GetComponent<XenoHeatshieldComponent>(xeno).Absorbing, Is.False);
+                    Assert.That(SEntMan.GetComponent<XenoCrestComponent>(xeno).Lowered, Is.False);
+                    Assert.That(SEntMan.HasComponent<ActiveDoAfterComponent>(xeno), Is.True);
+                }
             });
         }
         finally
