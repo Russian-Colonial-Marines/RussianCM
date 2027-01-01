@@ -155,7 +155,7 @@ public abstract partial class SharedXenoHiveSystem : EntitySystem
         ent.Comp.Unlocks.Clear();
         ent.Comp.AnnouncementsLeft.Clear();
 
-        foreach (var prototype in _prototypes.EnumeratePrototypes<EntityPrototype>())
+        foreach (var prototype in CMUEnumerateHiveCastes(ent)) // CMU14: only this hive's evolution tree
         {
             if (!prototype.TryComp(out XenoComponent? xeno, _compFactory))
                 continue;
