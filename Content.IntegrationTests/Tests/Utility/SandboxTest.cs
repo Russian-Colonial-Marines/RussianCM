@@ -12,6 +12,19 @@ namespace Content.IntegrationTests.Tests.Utility;
 
 public sealed class SandboxTest
 {
+    // CMU14 Start
+    // The launcher redirects the pinned 297.0.6 engine to 297.0.9, which marks
+    // IContentRoot as NotContentImplementable. The older local checker misses this.
+    [Test]
+    public void ClientAssembliesUseEngineContentRoots()
+    {
+        var assemblies = new[] { typeof(Shared.Entry.EntryPoint).Assembly, typeof(Client.Entry.EntryPoint).Assembly };
+        var customRoots = assemblies.SelectMany(assembly => assembly.GetTypes())
+            .Where(type => typeof(IContentRoot).IsAssignableFrom(type));
+        Assert.That(customRoots, Is.Empty, "Use the engine's MemoryContentRoot for virtual files.");
+    }
+    // CMU14 End
+
     [Test]
     public async Task Test()
     {
