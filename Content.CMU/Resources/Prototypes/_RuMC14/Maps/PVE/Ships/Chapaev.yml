@@ -1,0 +1,19 @@
+- type: gameMap
+  id: SSVChapaev
+  mapName: SSV Chapaev
+  allegiance: UPP
+  mapPath: /Maps/RUCM14/PVE/ssv.yml
+  zLevelsComponentOverrides:
+  - type: ZBuildableMap
+    enabled: false
+  minPlayers: 0
+  pveShip: true
+  maxPlayers: 75
+  maxRandomOffset: 0
+  randomRotation: false
+  stations:
+    USSBushRedux:
+      stationProto: StandardUNMCWarship
+      components:
+        - type: StationNameSetup
+          mapNameTemplate: 'SSV Chapaev'
