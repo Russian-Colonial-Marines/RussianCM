@@ -21,10 +21,14 @@ void fragment()
     highp vec2 center_uv = worldUv(face_luminous);
     if (center_uv.x < 0.0 || center_uv.y < 0.0 || center_uv.x > 1.0 || center_uv.y > 1.0)
         discard;
-    highp vec2 tap = worldUv(face_luminous + normal * 0.046875) - center_uv;
+    // Probe whole RSI rows. A half-texel tap can alternate between the housing
+    // and a one-pixel tube as the camera moves relative to its snapped sprite.
+    highp vec2 tap = worldUv(face_luminous + normal / 32.0) - center_uv;
     highp vec3 live = texture2D(emission_texture, center_uv).rgb;
     live = max(live, texture2D(emission_texture, center_uv + tap).rgb);
     live = max(live, texture2D(emission_texture, center_uv - tap).rgb);
+    live = max(live, texture2D(emission_texture, center_uv + 2.0 * tap).rgb);
+    live = max(live, texture2D(emission_texture, center_uv - 2.0 * tap).rgb);
     if (max(max(live.r, live.g), live.b) < 0.001)
         discard;
     highp vec2 route = face_origin - face_luminous;

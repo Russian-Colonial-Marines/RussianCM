@@ -5,52 +5,56 @@
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
     HorizontalExpand="True"
     VerticalExpand="True">
-    <!-- CMU14: include the admin player list and footer, not only the conversation log. -->
+    <!-- CMU14: filter the queue separately from the selected conversation and player actions. -->
     <cmu:CmuCrtDisplayPanel MenuSurface="True" StyleClasses="BackgroundDark CmuHudSurface" HorizontalExpand="True" VerticalExpand="True">
-        <SplitContainer Orientation="Vertical" ResizeMode="NotResizable" HorizontalExpand="True" VerticalExpand="True">
-            <!-- The MinWidths matter as much as the window's MinSize. This divider is draggable, and
-                 SplitContainer defaults to SplitResizeMode.RespectChildrenMinSize, which clamps it
-                 against each child's DesiredSize - so without a floor here the chat pane can be
-                 dragged down to nothing even in a full-size window, measuring its message labels
-                 narrower than a single word and tripping the engine's word-wrap assert. -->
+        <BoxContainer Orientation="Vertical" SeparationOverride="4" Margin="4">
+            <WrapContainer Name="CMUQueueBar" SeparationOverride="2" CrossSeparationOverride="2" Visible="False">
+                <Button Name="CMUAll" HorizontalExpand="True" />
+                <Button Name="CMUActive" HorizontalExpand="True" />
+                <Button Name="CMUUnassigned" HorizontalExpand="True" ToolTip="{Loc cmu-triage-unassigned-hint}" />
+                <Button Name="CMUWaiting" HorizontalExpand="True" ToolTip="{Loc cmu-triage-waiting-hint}" />
+                <Button Name="CMUPlayerTurn" HorizontalExpand="True" ToolTip="{Loc cmu-triage-player-hint}" />
+                <Button Name="CMUMine" HorizontalExpand="True" />
+                <Button Name="CMUUnread" HorizontalExpand="True" />
+                <Button Name="CMUClosed" HorizontalExpand="True" />
+                <Button Name="CMUReset" Text="{Loc cmu-triage-reset}" />
+            </WrapContainer>
+            <!-- Keep a minimum width on both sides of the draggable split. A message cannot wrap below one word. -->
             <SplitContainer Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
-                <cc:PlayerListControl Access="Public" Name="ChannelSelector" HorizontalExpand="True" VerticalExpand="True" SizeFlagsStretchRatio="2" MinWidth="200" />
-                <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" SizeFlagsStretchRatio="2" MinWidth="360">
+                <cc:PlayerListControl Access="Public" Name="ChannelSelector" HorizontalExpand="True" VerticalExpand="True" SizeFlagsStretchRatio="2" MinWidth="220" />
+                <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" SizeFlagsStretchRatio="3" MinWidth="420">
+                    <Label Name="CMUAccount" ClipText="True" Margin="6 2" />
+                    <Label Name="CMUTicketStatusLabel" ClipText="True" Margin="6 0" />
+                    <Label Name="CMUHandoffNote" ClipText="True" Visible="False" Margin="6 0" />
                     <BoxContainer Access="Public" Name="BwoinkArea" VerticalExpand="True" HorizontalExpand="True" />
                 </BoxContainer>
             </SplitContainer>
-            <!-- CMU14 Tickets Begin: wrapper so the ticket controls get their own row; SplitContainer takes two children -->
-            <BoxContainer Orientation="Vertical">
-            <!-- AHelp ticket status, acknowledge, claim and close. Not in the player actions row, which they overflowed. -->
-            <BoxContainer Visible="False" Name="CMUTicketRow" Orientation="Horizontal" SetHeight="30">
-                <Label Name="CMUTicketStatusLabel" ClipText="True" HorizontalExpand="True" MinWidth="120" Margin="4 0" VAlign="Center" />
-                <Button Name="CMUTicketAcknowledge" Text="{Loc 'cmu-ahelp-ticket-acknowledge'}" ToolTip="{Loc 'cmu-ahelp-ticket-acknowledge-tooltip'}" StyleClasses="OpenRight" />
-                <Button Name="CMUTicketClaim" Text="{Loc 'cmu-ahelp-ticket-claim'}" StyleClasses="OpenBoth" />
-                <Button Name="CMUTicketClose" Text="{Loc 'cmu-ahelp-ticket-close'}" StyleClasses="OpenLeft" />
-            </BoxContainer>
-            <BoxContainer Visible="False" Name="CMUStaffRow" Orientation="Horizontal" SetHeight="30">
-                <Label Name="CMUViewers" HorizontalExpand="True" ClipText="True" Margin="4 0" />
-                <Button Name="CMUResponses" Text="{Loc 'cmu-ahelp-responses'}" />
-                <Button Name="CMUTotals" Text="{Loc 'cmu-ahelp-scores'}" />
-            </BoxContainer>
-            <!-- CMU14 End -->
-            <BoxContainer Orientation="Horizontal" SetHeight="30" >
-                <CheckBox Name="AdminOnly" Access="Public" Text="{Loc 'admin-ahelp-admin-only'}" ToolTip="{Loc 'admin-ahelp-admin-only-tooltip'}" />
-                <Control HorizontalExpand="True" MinWidth="5" />
-                <CheckBox Name="PlaySound" Access="Public" Text="{Loc 'admin-bwoink-play-sound'}" Pressed="True" />
-                <Control HorizontalExpand="True" MinWidth="5" />
-                <Button Visible="True" Name="PopOut" Access="Public" Text="{Loc 'admin-logs-pop-out'}" StyleClasses="OpenBoth" HorizontalAlignment="Left" />
+            <BoxContainer Visible="False" Name="CMUTicketRow" SeparationOverride="3">
+                <Button Name="CMUTicketAcknowledge" Text="{Loc cmu-ahelp-ticket-acknowledge}" ToolTip="{Loc cmu-ahelp-ticket-acknowledge-tooltip}" />
+                <Button Name="CMUTicketClaim" Text="{Loc cmu-ahelp-ticket-claim}" />
+                <Button Name="CMUHandoff" Text="{Loc cmu-ahelp-delegate}" />
                 <Control HorizontalExpand="True" />
-                <Button Visible="False" Name="PlayerLogs" Text="{Loc 'admin-player-actions-logs'}" StyleClasses="OpenRight" />
-                <Button Visible="False" Access="Public" Name="Notes" Text="{Loc 'admin-player-actions-notes'}" StyleClasses="OpenBoth" />
-                <controls:ConfirmButton Visible="False" Name="Kick" Text="{Loc 'admin-player-actions-kick'}" ConfirmationText="{Loc 'admin-player-actions-confirm'}" StyleClasses="OpenBoth" />
-                <Button Visible="False" Name="Ban" Text="{Loc 'admin-player-actions-ban'}" StyleClasses="OpenBoth" />
-                <controls:ConfirmButton Visible="False" Name="Respawn" Text="{Loc 'admin-player-actions-respawn'}" ConfirmationText="{Loc 'admin-player-actions-confirm'}" StyleClasses="OpenBoth" />
-                <Button Visible="False" Name="Follow" Text="{Loc 'admin-player-actions-follow'}" StyleClasses="OpenLeft" />
+                <Button Name="CMUContext" Text="{Loc cmu-ahelp-review}" />
+                <Button Name="CMUIncident" Text="{Loc cmu-ahelp-incident-open}" />
+                <Button Name="CMUTicketClose" Text="{Loc cmu-ahelp-ticket-close}" />
             </BoxContainer>
-            <!-- CMU14 Tickets Begin -->
+            <BoxContainer Visible="False" Name="CMUStaffRow" SeparationOverride="3">
+                <Label Name="CMUViewers" HorizontalExpand="True" ClipText="True" Margin="4 0" VAlign="Center" />
+                <Button Name="CMUResponses" Text="{Loc cmu-ahelp-responses}" />
+                <Button Name="CMUTotals" Text="{Loc cmu-ahelp-scores}" />
+                <Button Name="PopOut" Access="Public" Text="{Loc admin-logs-pop-out}" />
             </BoxContainer>
-            <!-- CMU14 End -->
-        </SplitContainer>
+            <BoxContainer Name="CMUPlayerActions" Visible="False" SeparationOverride="3">
+                <Button Name="CMUProfile" Text="{Loc cmu-triage-profile}" />
+                <Button Visible="False" Name="PlayerLogs" Text="{Loc cmu-ahelp-player-logs}" />
+                <Button Name="CMUIncidentLogs" Text="{Loc cmu-ahelp-incident-logs}" ToolTip="{Loc cmu-ahelp-incident-logs-hint}" />
+                <Button Visible="False" Access="Public" Name="Notes" Text="{Loc admin-player-actions-notes}" />
+                <Control HorizontalExpand="True" />
+                <controls:ConfirmButton Visible="False" Name="Kick" Text="{Loc admin-player-actions-kick}" ConfirmationText="{Loc admin-player-actions-confirm}" />
+                <Button Visible="False" Name="Ban" Text="{Loc admin-player-actions-ban}" />
+                <controls:ConfirmButton Visible="False" Name="Respawn" Text="{Loc admin-player-actions-respawn}" ConfirmationText="{Loc admin-player-actions-confirm}" />
+                <Button Visible="False" Name="Follow" Text="{Loc admin-player-actions-follow}" />
+            </BoxContainer>
+        </BoxContainer>
     </cmu:CmuCrtDisplayPanel>
 </Control>

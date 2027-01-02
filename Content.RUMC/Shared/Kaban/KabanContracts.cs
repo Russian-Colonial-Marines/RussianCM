@@ -26,6 +26,7 @@ public enum KabanAction : byte
 {
     Refresh, Purchase, Nominate, Approve, Reject, Arm, Disarm, CancelRequest,
     ApproveVoice, RejectPrivilege, SetProduct, CorrectBalance, ApproveDiscord, GrantVoice,
+    RefundPurchase, RetryDiscord,
 }
 
 [Serializable, NetSerializable]
@@ -53,7 +54,13 @@ public sealed record KabanItemView(Guid Id, string Kind, string Description, lon
     int Multiplier = 0, bool Flexible = false, string[]? Jobs = null, string Detail = "", int Position = 0, string OwnerName = "");
 
 [Serializable, NetSerializable]
-public sealed record KabanHistoryView(Guid Id, long At, string Description, long Amount);
+public sealed record KabanHistoryView(Guid Id, long At, string Description, long Amount, long BalanceAfter = -1,
+    Guid Actor = default, Guid Target = default, string Action = "", Guid Purchase = default, string Product = "");
+
+[Serializable, NetSerializable]
+public sealed record KabanCaseView(Guid Id, Guid UserId, string Product, int Price, long At, string Status,
+    string Description, string Detail, bool Attention, bool CanRefund, bool CanRetry, bool CanApprove,
+    int Attempts = 0, string Error = "", long LeaseUntil = 0);
 
 [Serializable, NetSerializable]
 public sealed record KabanAwardView(Guid Id, Guid Recipient, Guid Initiator, int Amount,
@@ -65,6 +72,7 @@ public sealed record KabanWalletView(Guid UserId, long Balance, long Earned);
 [Serializable, NetSerializable]
 public sealed class KabanState : EuiStateBase
 {
+    public const int CasePageSize = 20;
     public long Balance;
     public long Earned;
     public Guid Viewer;
@@ -82,6 +90,16 @@ public sealed class KabanState : EuiStateBase
     public Dictionary<string, string> Jobs = new();
     public Dictionary<Guid, string> Accounts = new();
     public List<KabanWalletView> Wallets = [];
+    public List<KabanCaseView> Cases = [];
+    public int CaseCount;
+    public int CaseOffset;
+    public int OpenCount;
+    public int AttentionCount;
+    public int WalletCount;
+    public long Circulation;
+    public bool DiscordReady;
+    public string CaseFilter = "";
+    public string CaseSearch = "";
     public List<KabanForceOption> ForceOptions = [];
     public bool ForcingEnabled;
 }

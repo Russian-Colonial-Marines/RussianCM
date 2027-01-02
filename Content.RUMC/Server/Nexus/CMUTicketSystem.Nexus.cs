@@ -20,6 +20,7 @@ public sealed partial class CMUTicketSystem
         var open = 0;
         var mine = 0;
         var waiting = 0;
+        var details = 0;
         var closed = 0;
         foreach (var ticket in _tickets.Values)
         {
@@ -33,18 +34,20 @@ public sealed partial class CMUTicketSystem
                 open++;
             if (ticket.ClaimedBy == actor)
                 mine++;
+            if (ticket.WaitingForPlayer)
+                details++;
             if (NexusActivity(ticket).WaitingSince != null)
                 waiting++;
         }
 
-        return new { active = _tickets.Count - closed, open, mine, waiting, closed };
+        return new { active = _tickets.Count - closed, open, mine, waiting, details, closed };
     }
 
     internal (int Total, CMUTicketInfo[] Tickets)? GetNexusTicketPage(NetUserId actor, string? filter, int offset, int limit)
     {
         if (filter == null)
             return (TicketCount, GetTicketPage(offset, limit));
-        if (filter is not ("active" or "waiting" or "open" or "mine" or "closed"))
+        if (filter is not ("active" or "waiting" or "details" or "open" or "mine" or "closed"))
             return null;
 
         var filtered = _tickets.Values.Where(ticket => filter switch
@@ -52,6 +55,7 @@ public sealed partial class CMUTicketSystem
             "open" => ticket.Status == CMUTicketStatus.Open,
             "mine" => ticket.Status == CMUTicketStatus.Claimed && ticket.ClaimedBy == actor,
             "waiting" => ticket.Status != CMUTicketStatus.Closed && NexusActivity(ticket).WaitingSince != null,
+            "details" => ticket.Status != CMUTicketStatus.Closed && ticket.WaitingForPlayer,
             "closed" => ticket.Status == CMUTicketStatus.Closed,
             _ => ticket.Status != CMUTicketStatus.Closed,
         }).ToArray();
@@ -67,16 +71,7 @@ public sealed partial class CMUTicketSystem
         if (!_tickets.TryGetValue(player, out var ticket) || ticket.Status != CMUTicketStatus.Closed)
             return CMUTicketActionResult.NoTicket;
 
-        ticket = ticket with
-        {
-            Status = CMUTicketStatus.Open,
-            ClosedAt = null,
-            ClosedByName = null,
-            CloseReason = null,
-            ClaimedBy = null,
-            ClaimedByName = null,
-        };
-        _tickets[player] = ticket;
+        ticket = ReopenTicket(ticket);
         var notice = Loc.GetString("rumc-nexus-reopened", ("id", ticket.Id));
         AdminEcho(player, notice, adminName);
         SendToPlayer(player, notice);
@@ -87,9 +82,9 @@ public sealed partial class CMUTicketSystem
     }
 
     public CMUTicketActionResult NexusAssign(NetUserId player, NetUserId staffId, string staffName,
-        NetUserId assignee, string assigneeName)
+        NetUserId assignee, string assigneeName, string note = "")
     {
-        var result = TryClaim(player, assignee, assigneeName, staffName);
+        var result = TryClaim(player, assignee, assigneeName, staffName, note);
         if (result == CMUTicketActionResult.Success)
         {
             var ticket = _tickets[player];

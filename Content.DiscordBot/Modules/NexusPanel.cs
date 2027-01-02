@@ -10,7 +10,8 @@ internal sealed record NexusView(string Route, string Title, string Query = "", 
     NexusView? Back = null, Guid? Instance = null, int Round = 0, Guid? Player = null, int Ticket = 0,
     string? Account = null, bool Details = false, string[]? Cursors = null,
     string? Version = null, DateTimeOffset? OpenedAt = null, NexusSelection? Selected = null,
-    bool? Online = null, string? ActorKey = null, bool Characters = false, bool RoundHistory = false)
+    bool? Online = null, string? ActorKey = null, bool Characters = false, bool RoundHistory = false,
+    ulong? TicketRevision = null, int? Incident = null, string? Members = null)
 {
     internal static NexusView Home => new("panel", "Мой Nexus");
     internal static NexusView Profile => new("profile/self", "Личный профиль");
@@ -18,6 +19,7 @@ internal sealed record NexusView(string Route, string Title, string Query = "", 
     {
         "open" => "Свободные обращения",
         "waiting" => "Ждут ответа",
+        "details" => "Ждём уточнения от игрока",
         "mine" => "В работе у меня",
         "closed" => "Закрытые обращения",
         _ => "Активные обращения",
@@ -40,10 +42,12 @@ internal sealed record NexusSelection(int Id, string Kind);
 internal sealed record NexusStep(NexusView View, string Action = "open", string Text = "",
     int NoteId = 0, DateTimeOffset? Revision = null, bool Confirm = false, string? Role = null,
     string? RoleName = null, int? Minutes = null, string? Version = null, string? ExistingPenalty = null,
-    bool GovforTraining = false)
+    bool GovforTraining = false, string? Outcome = null, string? Handoff = null, int OtherId = 0,
+    ulong? OtherRevision = null, string? OtherName = null, string? OtherMembers = null)
 {
     internal bool UsesForm => !Confirm && (Action.StartsWith("case-", StringComparison.Ordinal) ||
         Action is "player-reply" or "project-search" or "public-search" or "find" or "log-search" or "reply" or "comment" or "close"
+        or "ask" or "link" or "unlink" or "incident-note" or "incident-close" or "personal-archive" or "player-supplement"
         or "reopen" or "assign" or "add-note" or "edit-note" or "archive-note" or "role-search"
         or "server-ban" or "role-ban" or "edit-ban" or "pardon" or "ticket-number" or "metrics-range" or "penalty-lookup");
     internal bool Writes => Confirm || Action is "claim" or "release" or "acknowledge";

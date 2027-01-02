@@ -1,0 +1,69 @@
+cmu-triage-all = Все { $n }
+cmu-triage-active = Открыты { $n }
+cmu-triage-unassigned = Свободны { $n }
+cmu-triage-unassigned-hint = Открытые обращения без исполнителя.
+cmu-triage-waiting = Ждут нас { $n }
+cmu-triage-waiting-hint = Игрок написал после последнего ответа. Подтверждение получения не считается ответом.
+cmu-triage-player = Ждём игрока { $n }
+cmu-triage-player-hint = Администратор запросил уточнение. Игрок пока не ответил.
+cmu-triage-mine = Мои { $n }
+cmu-triage-unread = Новые { $n }
+cmu-triage-resolved = Закрыты { $n }
+cmu-triage-reset = Сброс
+cmu-triage-search = Игрок, #номер, текст переписки
+cmu-triage-search-hint = Поиск по нику, персонажу, роли, UUID, номеру обращения (#123) и доступной истории переписки.
+cmu-triage-profile = Досье
+cmu-triage-none = Выберите игрока в списке
+cmu-triage-offline = Вышел
+cmu-triage-online = В сети
+cmu-triage-requested = Ждём игрока
+cmu-triage-age = Ждёт { $minutes } мин
+cmu-triage-closed = Закрыто
+cmu-triage-own = Моё
+cmu-triage-open = Свободно
+cmu-triage-group = Инц. { $id }
+cmu-ahelp-compose-reply = Игроку
+cmu-ahelp-compose-private = Админам
+cmu-ahelp-compose-private-hint = Внутренний комментарий. Игрок его не увидит.
+cmu-ahelp-compose-note = Комментарий для администрации…
+cmu-ahelp-compose-ask = Уточнить
+cmu-ahelp-compose-ask-hint = После отправки обращение будет ждать ответа игрока.
+cmu-ahelp-compose-sound-hint = Срочное сообщение откроет окно у игрока. После отправки вернётся обычный режим.
+cmu-ahelp-sound-normal = Обычно
+cmu-ahelp-sound-silent = Тихо
+cmu-ahelp-sound-urgent = Срочно
+cmu-ahelp-delegate = Передать
+cmu-ahelp-delegate-hint = Выберите администратора и напишите, что уже проверили и что осталось сделать. Этот комментарий видит только администрация.
+cmu-ahelp-choose-staff = Выберите администратора
+cmu-ahelp-return-queue = Вернуть в общую очередь
+cmu-ahelp-delegate-note = Что нужно проверить дальше?
+cmu-ahelp-delegation = При передаче · { $note }
+cmu-ahelp-review = Контекст
+cmu-ahelp-review-time = Раунд №{ $round } · Событие около { $event } · Обращение { $sent }
+cmu-ahelp-review-damage = Последние случаи получения урона к моменту обращения
+cmu-ahelp-incident-logs = Логи события
+cmu-ahelp-incident-logs-hint = Открыть логи игрока за 30 секунд до и после указанного момента.
+cmu-ahelp-resolution = Категория итога
+cmu-ahelp-resolution-choose = Выберите итог
+cmu-ahelp-incident-open = Инцидент
+cmu-ahelp-group-title = Инцидент №{ $id }
+cmu-ahelp-group-help = Здесь можно связать обращения об одном событии. Переписки остаются отдельными. Выберите участника для перехода в его чат.
+cmu-ahelp-group-choose = Выберите обращение для объединения
+cmu-ahelp-group-link = Объединить обращения
+cmu-ahelp-group-add = Будут добавлены · { $names }
+cmu-ahelp-group-empty = Других открытых обращений для объединения нет.
+cmu-ahelp-group-note = Общая заметка для администрации…
+cmu-ahelp-group-save = Добавить заметку
+cmu-ahelp-group-unlink = Отделить обращение №{ $id }
+cmu-ahelp-group-decide = Подготовить общий итог
+cmu-ahelp-group-result = Один и тот же текст получат все указанные выше игроки.
+cmu-ahelp-group-close = Закрыть все указанные обращения ({ $count })
+
+cmu-ahelp-resolution-review = Обращение изменилось. Выберите итог заново.
+cmu-ahelp-player-logs = Логи игрока
+
+cmu-ahelp-review-body =
+    На момент обращения · { $character } · { $job }
+    Фракция · { $team } · Отряд · { $squad }
+    Состояние · { $state }
+    Место · { $place }

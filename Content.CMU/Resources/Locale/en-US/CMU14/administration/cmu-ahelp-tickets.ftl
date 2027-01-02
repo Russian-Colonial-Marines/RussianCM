@@ -14,7 +14,7 @@ cmu-ahelp-ticket-player-claimed = An admin is now handling your ticket.
 cmu-ahelp-ticket-player-claimed-named = {$admin} is now handling your ticket.
 cmu-ahelp-ticket-player-closed = Your ticket has been closed: {$reason}
 cmu-ahelp-ticket-acknowledge-anonymous = An admin
-cmu-ahelp-ticket-acknowledge-text = Your ahelp has been seen but not read, and will be addressed as soon as an admin can put proper attention to it. Please remember that our administrator team works as volunteers, and have respect for their time.
+cmu-ahelp-ticket-acknowledge-text = I have your report. You can keep playing and send any additional details here.
 
 cmu-ahelp-ticket-history-too-long = (message too long to restore)
 cmu-ahelp-ticket-discord-system = Ticket
@@ -30,7 +30,7 @@ cmu-ahelp-ticket-error-already-answered = An admin already answered this ticket.
 
 # Admin AHelp window.
 cmu-ahelp-ticket-acknowledge = Acknowledge
-cmu-ahelp-ticket-acknowledge-tooltip = Send the player the standard "seen, will be handled" reply and claim the ticket.
+cmu-ahelp-ticket-acknowledge-tooltip = Claim this ticket and let the player know you received it.
 cmu-ahelp-ticket-claim = Claim
 cmu-ahelp-ticket-take-over = Take over
 cmu-ahelp-ticket-unclaim = Unclaim

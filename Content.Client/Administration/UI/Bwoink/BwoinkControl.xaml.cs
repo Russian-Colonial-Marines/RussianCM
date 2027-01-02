@@ -50,16 +50,18 @@ namespace Content.Client.Administration.UI.Bwoink
             _adminManager.AdminStatusUpdated += UpdateButtons;
             UpdateButtons();
 
-            AdminOnly.OnToggled += args => PlaySound.Disabled = args.Pressed;
+            CMUInitQueue(); // CMU14: filter by progress and keep the current conversation open.
 
             ChannelSelector.OnSelectionChanged += sel =>
             {
+                Kick.IsConfirming = Respawn.IsConfirming = false; // CMU14: confirmations are account specific.
                 _currentPlayer = sel;
                 // CMU14: report explicit selections only, never history replay.
                 if (sel != null && _cmuTickets?.GetTicket(sel.SessionId) is { } viewed)
                     _cmuTickets.Viewed(viewed);
                 SwitchToChannel(sel?.SessionId);
-                ChannelSelector.PlayerListContainer.DirtyList();
+                if (sel != null) // CMU14: selecting a conversation clears the unread filter.
+                    ChannelSelector.PopulateList(ChannelSelector.PlayerInfo);
             };
 
             ChannelSelector.OverrideText += (info, text) =>
@@ -112,34 +114,32 @@ namespace Content.Client.Administration.UI.Bwoink
 
             ChannelSelector.Comparison = (a, b) =>
             {
-                var ach = AHelpHelper.EnsurePanel(a.SessionId);
-                var bch = AHelpHelper.EnsurePanel(b.SessionId);
+                // CMU14: sorting must not create an editor and history for every connected account.
+                AHelpHelper.TryGetChannel(a.SessionId, out var ach);
+                AHelpHelper.TryGetChannel(b.SessionId, out var bch);
 
                 // CMU14: unresolved tickets stay above even pinned closed conversations.
                 var active = CMUHasActiveTicket(a.SessionId);
                 if (active != CMUHasActiveTicket(b.SessionId))
                     return active ? -1 : 1;
 
-                // Pinned players first
+                // CMU14: an older unanswered message takes precedence even after assignment.
+                var priority = CMUCompareTickets(_cmuTickets?.GetTicket(a.SessionId), _cmuTickets?.GetTicket(b.SessionId));
+                if (priority != 0)
+                    return priority;
+
                 if (a.IsPinned != b.IsPinned)
                     return a.IsPinned ? -1 : 1;
 
-                // CMU14 Tickets Begin: then open tickets nobody has claimed
-                var aWaiting = CMUIsTicketWaiting(a.SessionId);
-                var bWaiting = CMUIsTicketWaiting(b.SessionId);
-                if (aWaiting != bWaiting)
-                    return aWaiting ? -1 : 1;
-                // CMU14 End
-
                 // Then, any chat with unread messages.
-                var aUnread = ach.Unread > 0;
-                var bUnread = bch.Unread > 0;
+                var aUnread = ach?.Unread > 0;
+                var bUnread = bch?.Unread > 0;
                 if (aUnread != bUnread)
                     return aUnread ? -1 : 1;
 
                 // Then, any chat with recent messages from the current round
-                var aRecent = a.ActiveThisRound && ach.LastMessage != DateTime.MinValue;
-                var bRecent = b.ActiveThisRound && bch.LastMessage != DateTime.MinValue;
+                var aRecent = a.ActiveThisRound && ach != null && ach.LastMessage != DateTime.MinValue;
+                var bRecent = b.ActiveThisRound && bch != null && bch.LastMessage != DateTime.MinValue;
                 if (aRecent != bRecent)
                     return aRecent ? -1 : 1;
 
@@ -174,7 +174,7 @@ namespace Content.Client.Administration.UI.Bwoink
                 }
 
                 // Finally, sort by the most recent message.
-                return bch.LastMessage.CompareTo(ach.LastMessage);
+                return Nullable.Compare(bch?.LastMessage, ach?.LastMessage);
             };
 
             PlayerLogs.OnPressed += _ =>
@@ -228,7 +228,6 @@ namespace Content.Client.Administration.UI.Bwoink
             if (!disposing)
                 return;
 
-            _adminManager.AdminStatusUpdated -= UpdateButtons;
             CMUShutdownTickets(); // CMU14: AHelp ticket controls
         }
 
@@ -251,6 +250,7 @@ namespace Content.Client.Administration.UI.Bwoink
             var data = new PlayerListData(info);
             if (!ChannelSelector.PlayerListContainer.Data.Contains(data))
             {
+                CMUAll.Pressed = true; // CMU14: a direct player action can open a different queue.
                 ChannelSelector.StopFiltering();
             }
 
@@ -261,6 +261,7 @@ namespace Content.Client.Administration.UI.Bwoink
         public void UpdateButtons()
         {
             var disabled = _currentPlayer == null;
+            CMUUpdateAccount(); // CMU14: show the target even when it left the queue.
 
             PlayerLogs.Visible = _adminManager.HasFlag(AdminFlags.Logs);
             PlayerLogs.Disabled = !PlayerLogs.Visible || disabled;
@@ -272,13 +273,13 @@ namespace Content.Client.Administration.UI.Bwoink
             Ban.Disabled = !Ban.Visible || disabled;
 
             Kick.Visible = _adminManager.CanCommand("kick");
-            Kick.Disabled = !Kick.Visible || disabled;
+            Kick.Disabled = !Kick.Visible || _currentPlayer?.Connected != true; // CMU14
 
             Respawn.Visible = _adminManager.CanCommand("respawn");
-            Respawn.Disabled = !Respawn.Visible || disabled;
+            Respawn.Disabled = !Respawn.Visible || _currentPlayer?.Connected != true; // CMU14
 
             Follow.Visible = _adminManager.CanCommand("follow");
-            Follow.Disabled = !Follow.Visible || disabled;
+            Follow.Disabled = !Follow.Visible || _currentPlayer is not { Connected: true, NetEntity: not null }; // CMU14
 
             CMUUpdateTicketControls(); // CMU14: AHelp ticket controls
         }
@@ -316,14 +317,14 @@ namespace Content.Client.Administration.UI.Bwoink
 
         private void SwitchToChannel(NetUserId? ch)
         {
-            UpdateButtons();
-
             AHelpHelper.HideAllPanels();
             if (ch != null)
             {
                 var panel = AHelpHelper.EnsurePanel(ch.Value);
                 panel.Visible = true;
             }
+
+            UpdateButtons(); // CMU14: initialize staff controls after the new channel exists.
         }
 
         public void PopulateList()

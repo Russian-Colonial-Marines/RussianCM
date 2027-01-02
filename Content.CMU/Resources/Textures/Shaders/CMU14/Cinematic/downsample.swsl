@@ -40,6 +40,14 @@ void fragment()
     highp float radius = shrink ? 5.0 / 3.0 : 1.2;
     highp float centre = shrink ? 10.0 : 6.0;
     highp float side = shrink ? 3.0 : 5.0;
+    // The second bloom level reads the outer seed field directly. At 4:1,
+    // a pair of adjacent output pixels must give every input row equal weight.
+    if (target_size.x * source_pixel.x < 0.375)
+    {
+        radius = 2.0;
+        centre = 8.0;
+        side = 4.0;
+    }
     highp vec2 dx = vec2(radius, 0.0);
     highp vec2 dy = vec2(0.0, radius);
     highp vec3 sum = gather(uv, vec2(0.0)) * (centre * centre);

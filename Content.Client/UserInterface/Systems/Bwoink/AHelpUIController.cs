@@ -63,6 +63,7 @@ public sealed partial class AHelpUIController: UIController, IOnSystemChanged<Bw
 
         SubscribeNetworkEvent<BwoinkDiscordRelayUpdated>(DiscordRelayUpdated);
         SubscribeNetworkEvent<BwoinkPlayerTypingUpdated>(PeopleTypingUpdated);
+        SubscribeNetworkEvent<Content.Shared.CMU14.HelpRelay.AHelp.CMUPersonalTicketEvent>(OnPersonalTicket); // CMU14
 
         _adminManager.AdminStatusUpdated += OnAdminStatusUpdated;
         _config.OnValueChanged(CCVars.AHelpSound, v => _aHelpSound = v, true);
@@ -116,6 +117,7 @@ public sealed partial class AHelpUIController: UIController, IOnSystemChanged<Bw
 
         DebugTools.Assert(_bwoinkSystem != null);
         _bwoinkSystem!.OnBwoinkTextMessageRecieved -= ReceivedBwoink;
+        ClearAHelpSession(); // CMU14: never carry history or notifications into another session
         _bwoinkSystem = null;
     }
 
@@ -152,13 +154,15 @@ public sealed partial class AHelpUIController: UIController, IOnSystemChanged<Bw
 
         EnsureUIHelper();
 
-        if (!UIHelper!.IsOpen)
+        if (!UIHelper!.IsOpen && (UIHelper.IsAdmin || message.TrueSender != localPlayer.UserId)) // CMU14
         {
             UnreadAHelpReceived();
+            if (!UIHelper.IsAdmin && !message.Urgent && message.PlaySound) // CMU14
+                ShowAHelpNotice();
         }
 
+        CMURecordBwoink(message); // CMU14: index the incoming line before refreshing the queue
         UIHelper!.Receive(message);
-        CMURecordBwoink(message); // CMU14: mirror for AHelp ticket history replay
     }
 
     private void DiscordRelayUpdated(BwoinkDiscordRelayUpdated args, EntitySessionEventArgs session)
@@ -184,10 +188,10 @@ public sealed partial class AHelpUIController: UIController, IOnSystemChanged<Bw
         UIHelper = isAdmin ? new AdminAHelpUIHandler(ownerUserId) : new UserAHelpUIHandler(ownerUserId);
         UIHelper.DiscordRelayChanged(_discordRelayActive);
 
-        UIHelper.SendMessageAction = (userId, textMessage, playSound, adminOnly) => _bwoinkSystem?.Send(userId, textMessage, playSound, adminOnly);
+        UIHelper.SendMessageAction = SendAHelp; // CMU14: incident time and optional follow-up
         UIHelper.InputTextChanged += (channel, text) => _bwoinkSystem?.SendInputTextUpdated(channel, text.Length > 0);
         UIHelper.OnClose += () => { SetAHelpPressed(false); };
-        UIHelper.OnOpen +=  () => { SetAHelpPressed(true); };
+        UIHelper.OnOpen += () => { HideAHelpNotice(); SetAHelpPressed(true); }; // CMU14
         SetAHelpPressed(UIHelper.IsOpen);
         CMUOnUIHelperCreated(); // CMU14: refill a rebuilt admin handler from AHelp ticket history
     }
@@ -285,9 +289,8 @@ public sealed partial class AHelpUIController: UIController, IOnSystemChanged<Bw
     // RMC14
     private void UpdateUnreadState()
     {
-        var isAdmin = CMUHasAhelp(); // CMU14: in-game admins
         var isMentor = _staffHelp.IsMentor;
-        var red = isAdmin && _hasUnreadAHelp || isMentor && _hasUnreadMHelp;
+        var red = _hasUnreadAHelp || isMentor && _hasUnreadMHelp; // CMU14: silent replies to players
 
         if (red)
         {
@@ -432,6 +435,8 @@ public sealed partial class AdminAHelpUIHandler : IAHelpUIHandler
         {
             ClydeWindow.RequestClosed -= OnRequestClosed;
             ClydeWindow.Dispose();
+            ClydeWindow = null; // CMU14
+            WindowRoot = null; // CMU14
             // Need to detach controls because we can't reattach them directly back to the window.
             // but orphan panels first so -they- can get readded when the window is opened again
             if (Control != null)
@@ -523,7 +528,7 @@ public sealed partial class AdminAHelpUIHandler : IAHelpUIHandler
         if (_activePanelMap.TryGetValue(channelId, out var existingPanel))
             return existingPanel;
 
-        _activePanelMap[channelId] = existingPanel = new BwoinkPanel(text => SendMessageAction?.Invoke(channelId, text, Control?.PlaySound.Pressed ?? true, Control?.AdminOnly.Pressed ?? false));
+        _activePanelMap[channelId] = existingPanel = new BwoinkPanel(text => Control?.SendStaffMessage(channelId, text)); // CMU14
         existingPanel.InputTextChanged += text => InputTextChanged?.Invoke(channelId, text);
         existingPanel.Visible = false;
         if (!Control!.BwoinkArea.Children.Contains(existingPanel))
@@ -541,7 +546,7 @@ public sealed partial class AdminAHelpUIHandler : IAHelpUIHandler
 
     public void Dispose()
     {
-        Window?.Close();
+        Close(); // CMU14: also release a detached admin window on permission changes
         Window = null;
         Control?.CMUShutdownTickets(); // CMU14: AHelp tickets
         Control = null;
@@ -568,7 +573,8 @@ public sealed partial class UserAHelpUIHandler : IAHelpUIHandler
         DebugTools.Assert(message.UserId == _ownerId);
         EnsureInit(_discordRelayActive);
         _chatPanel!.ReceiveLine(message);
-        _window!.OpenCentered();
+        if (message.Urgent && !IsOpen) // CMU14: routine messages must not interrupt combat
+            _window!.OpenCentered();
     }
 
     public void Close()
@@ -645,12 +651,12 @@ public sealed partial class UserAHelpUIHandler : IAHelpUIHandler
             VerticalExpand = true,
             StyleClasses = { StyleNano.StyleClassCrtScreenPanel }
         };
-        rootPanel.AddChild(_chatPanel);
+        rootPanel.AddChild(BuildPersonalPanel(_chatPanel)); // CMU14
         _window.Contents.AddChild(rootPanel);
         CrtLobbyTheme.ApplyWindow(_window, includeChat: true, useCrtTypography: false);
 
         var introMessage = new SharedBwoinkSystem.BwoinkTextMessage( _ownerId, SharedBwoinkSystem.SystemUserId, BuildIntroText());
-        Receive(introMessage);
+        _chatPanel.ReceiveLine(introMessage, countUnread: false); // CMU14: keep hidden chats closed
         return true;
     }
 

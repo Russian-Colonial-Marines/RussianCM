@@ -24,7 +24,7 @@ cmu-ahelp-ticket-player-closed = Ваше обращение закрыто: {$r
 
 cmu-ahelp-ticket-acknowledge-anonymous = Администратор
 
-cmu-ahelp-ticket-acknowledge-text = Ваше обращение замечено, но ещё не прочитано. Администратор займётся им, как только сможет уделить ему достаточно внимания. Помните, что наша администрация работает на добровольной основе, и уважайте её время.
+cmu-ahelp-ticket-acknowledge-text = Обращение у меня. Можете продолжать играть. Если появятся подробности, напишите сюда.
 
 cmu-ahelp-ticket-history-too-long = (сообщение слишком длинное для восстановления)
 
@@ -46,17 +46,17 @@ cmu-ahelp-ticket-error-acknowledge-claimed = Это обращение уже в
 
 cmu-ahelp-ticket-error-already-answered = Администратор уже ответил на это обращение.
 
-cmu-ahelp-ticket-acknowledge = Подтвердить получение
+cmu-ahelp-ticket-acknowledge = Подтвердить
 
-cmu-ahelp-ticket-acknowledge-tooltip = Отправить игроку стандартный ответ «обращение замечено, ожидайте» и взять обращение в работу.
+cmu-ahelp-ticket-acknowledge-tooltip = Взять обращение и отправить игроку короткое подтверждение.
 
-cmu-ahelp-ticket-claim = Взять в работу
+cmu-ahelp-ticket-claim = Взять
 
 cmu-ahelp-ticket-take-over = Перенять
 
 cmu-ahelp-ticket-unclaim = Освободить
 
-cmu-ahelp-ticket-close = Закрыть обращение
+cmu-ahelp-ticket-close = Закрыть
 
 cmu-ahelp-ticket-status-none = Нет обращения
 
@@ -85,3 +85,23 @@ cmu-ahelp-ticket-close-window-prompt = Причина, которую увиди
 cmu-ahelp-ticket-close-window-placeholder = Что было сделано или почему обращение закрывается
 
 cmu-ahelp-ticket-close-window-confirm = Закрыть обращение
+
+cmu-ahelp-watched = (Под наблюдением)
+cmu-ahelp-resolved = Вопрос решён.
+cmu-ahelp-responses = Шаблоны
+cmu-ahelp-scores = Итоги раунда
+cmu-ahelp-score-heading = Обращения за этот раунд
+cmu-ahelp-score = { $name } — закрыто { $closed } · взято в работу { $claims }
+cmu-ahelp-seen = Открывали · { $names }
+cmu-ahelp-label-handling = Взято в работу
+cmu-ahelp-label-ic = Решить в игре
+cmu-ahelp-label-mentor = Направить к ментору
+cmu-ahelp-label-details = Уточнить детали
+cmu-ahelp-label-unrelated = Вне полномочий администрации
+cmu-ahelp-label-thanks = Поблагодарить за обращение
+cmu-ahelp-reply-handling = Я разбираюсь в ситуации. Пока идёт проверка, можете продолжать играть.
+cmu-ahelp-reply-ic = Судя по описанию, эту ситуацию стоит решить в рамках отыгрыша. Если вы подозреваете нарушение правил, расскажите, что произошло.
+cmu-ahelp-reply-mentor = С этим вопросом по игре поможет ментор. Нажмите «Менторы» и опишите, с чем возникли сложности.
+cmu-ahelp-reply-details = Кто участвовал в ситуации, где и примерно когда это произошло? Любые подробности помогут.
+cmu-ahelp-reply-unrelated = Администрация раунда не может решить этот вопрос. Пожалуйста, обратитесь в подходящий канал поддержки или обратной связи.
+cmu-ahelp-reply-thanks = Спасибо за обращение! Мы рассмотрели его. Подробности разбирательства с другим игроком мы не всегда можем раскрыть.

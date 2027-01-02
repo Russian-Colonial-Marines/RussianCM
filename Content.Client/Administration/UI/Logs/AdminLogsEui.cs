@@ -57,6 +57,7 @@ public sealed partial class AdminLogsEui : BaseEui
 
     private AdminLogsControl LogsControl { get; }
 
+    private DateTime? _cmuIncidentTime; // CMU14: initial round selection resets the log clock.
     private bool FirstState { get; set; } = true;
 
     private void OnRequestClosed(WindowRequestClosedEventArgs args)
@@ -220,6 +221,12 @@ public sealed partial class AdminLogsEui : BaseEui
 
         FirstState = false;
         LogsControl.SetRoundSpinBox(s.RoundId);
+        // CMU14: wait until the initial round selection before jumping to an AHelp.
+        if (_cmuIncidentTime is { } center)
+        {
+            LogsControl.Around(center);
+            return;
+        }
         RequestLogs();
     }
 
@@ -269,6 +276,14 @@ public sealed partial class AdminLogsEui : BaseEui
                 }
 
                 // CMU14: a preselection can also arrive after the first page.
+                if (setLogFilter.CMUIncidentTime is { } center)
+                {
+                    if (FirstState)
+                        _cmuIncidentTime = center;
+                    else
+                        LogsControl.Around(center);
+                    break;
+                }
                 if (!FirstState)
                     RequestLogs();
                 break;

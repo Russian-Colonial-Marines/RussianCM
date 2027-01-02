@@ -17,13 +17,14 @@ namespace Content.Client._RuCM.Kaban;
 /// <summary>Account storefront. Prices, availability and purchase results always come from the server.</summary>
 public sealed partial class KabanWindow : DefaultWindow
 {
-    private static readonly Color Background = Color.FromHex("#10151D");
-    private static readonly Color Surface = Color.FromHex("#19222E");
-    private static readonly Color Edge = Color.FromHex("#344254");
-    private static readonly Color Ink = Color.FromHex("#EAF0F7");
-    private static readonly Color Muted = Color.FromHex("#AAB9CB");
-    private static readonly Color Gold = Color.FromHex("#F1C46B");
-    private static readonly Color Warning = Color.FromHex("#E9A287");
+    private static readonly Color Background = Color.FromHex("#0D131B");
+    private static readonly Color Surface = Color.FromHex("#182332");
+    private static readonly Color Edge = Color.FromHex("#334457");
+    private static readonly Color Ink = Color.FromHex("#F0F5FA");
+    private static readonly Color Muted = Color.FromHex("#ACBED0");
+    private static readonly Color Gold = Color.FromHex("#FFCE70");
+    private static readonly Color Positive = Color.FromHex("#78E1BC");
+    private static readonly Color Warning = Color.FromHex("#FFAC91");
     private readonly Action<KabanRequest> _send;
     private readonly BoxContainer _page = Column();
     private readonly BoxContainer _nav = Column();
@@ -59,16 +60,16 @@ public sealed partial class KabanWindow : DefaultWindow
         var screen = Panel(Background);
         screen.VerticalExpand = true;
         var root = Column();
-        root.Margin = new Thickness(14);
+        root.Margin = new Thickness(6);
         root.VerticalExpand = true;
         screen.AddChild(root);
         Contents.AddChild(screen);
 
         var header = Row();
-        header.AddChild(Icon("wallet", 48));
+        header.AddChild(Icon("wallet", 44));
         var brand = Column();
         brand.SeparationOverride = 0;
-        Heading(brand, L("store-title"));
+        Text(brand, L("store-title"), Gold, 19, true);
         Text(brand, L("store-subtitle"), Muted);
         header.AddChild(brand);
         _balance.HorizontalExpand = false;
@@ -80,14 +81,15 @@ public sealed partial class KabanWindow : DefaultWindow
         root.AddChild(_feedbackPanel);
 
         var body = Row();
-        body.SeparationOverride = 16;
+        body.SeparationOverride = 12;
         body.VerticalExpand = true;
-        var navScroll = new ScrollContainer { HScrollEnabled = false, MinWidth = 174, MaxWidth = 174 };
+        var navScroll = new ScrollContainer { HScrollEnabled = false, MinWidth = 176, MaxWidth = 176 };
+        _nav.SeparationOverride = 6;
         navScroll.AddChild(_nav);
         body.AddChild(navScroll);
         var workspace = Column();
         workspace.VerticalExpand = true;
-        _page.Margin = new Thickness(0, 0, 10, 0);
+        _page.Margin = new Thickness(0, 0, 8, 0);
         _scroll.AddChild(_page);
         _scroll.OnResized += ResizeCatalog;
         workspace.AddChild(_scroll);
@@ -109,25 +111,29 @@ public sealed partial class KabanWindow : DefaultWindow
         },
     };
 
-    private static PanelContainer Divider() => new()
+    private static PanelContainer Divider(Color? tint = null, int height = 1) => new()
     {
-        MinHeight = 1, PanelOverride = new StyleBoxFlat { BackgroundColor = Edge },
+        MinHeight = height, PanelOverride = new StyleBoxFlat { BackgroundColor = tint ?? Edge },
     };
 
-    private static RichTextLabel Text(BoxContainer box, string value, Color? color = null)
+    private static RichTextLabel Text(BoxContainer box, string value, Color? color = null, int size = 0, bool bold = false)
     {
         var label = new RichTextLabel { HorizontalExpand = true, LineHeightScale = 1.15f };
-        label.SetMessage(FormattedMessage.FromUnformatted(value), color ?? Muted);
+        var message = FormattedMessage.FromUnformatted(value);
+        if (size > 0)
+        {
+            var escaped = FormattedMessage.EscapeText(value);
+            if (bold)
+                escaped = "[bold]" + escaped + "[/bold]";
+            message = FormattedMessage.FromMarkupPermissive($"[font size={size}]{escaped}[/font]");
+        }
+        label.SetMessage(message, color ?? Muted);
         box.AddChild(label);
         return label;
     }
 
     private static void Heading(BoxContainer box, string title)
-    {
-        var label = Text(box, title, Ink);
-        label.SetMessage(FormattedMessage.FromMarkupPermissive("[font size=18][bold]"
-            + FormattedMessage.EscapeText(title) + "[/bold][/font]"), Ink);
-    }
+        => Text(box, title, Ink, 18, true);
 
     private static BoxContainer Card(BoxContainer parent, string title = "", string help = "", Color? accent = null)
     {
@@ -178,7 +184,11 @@ public sealed partial class KabanWindow : DefaultWindow
         {
             "wallet" or "shop" => "/Textures/_RuCM/Kaban/coin.png",
             "voice" => "/Textures/Interface/Actions/voice-mask.rsi/icon.png",
-            "map" or "force" or "forcing" => "/Textures/Interface/Actions/pai-map.rsi/icon.png",
+            "map" or "force" or "forcing" => "/Textures/CMU14/Interface/Icons/book.svg.192dpi.png",
+            "mode" => "/Textures/CMU14/Interface/Icons/dice-one.svg.192dpi.png",
+            "full" => "/Textures/CMU14/Interface/Icons/box.svg.192dpi.png",
+            "credit" => "/Textures/CMU14/Interface/Icons/circle-plus.svg.192dpi.png",
+            "debit" => "/Textures/CMU14/Interface/Icons/circle-minus.svg.192dpi.png",
             "token" or "priorities" or "priority3" or "priority5" => "/Textures/Interface/students-cap.svg.192dpi.png",
             "inventory" or "pack3" or "pack5" => "/Textures/Interface/inventory.svg.192dpi.png",
             "history" => "/Textures/Interface/VerbIcons/clock.svg.192dpi.png",
@@ -216,11 +226,30 @@ public sealed partial class KabanWindow : DefaultWindow
     public void Update(KabanState view)
     {
         QualifyJobNames(view);
-        _view = view;
-        if (_pending != null && view.Response == _pending.Operation && view.Result != "cmu-kaban-storage-unavailable")
+        if (_view.Manager && !view.Manager || _view.Senior && !view.Senior)
         {
+            ClearAdminDraft(KabanAction.CorrectBalance);
+            ClearAdminDraft(KabanAction.SetProduct);
+            ClearAdminDraft(KabanAction.GrantVoice);
+            _settingsProduct = null;
+            _adminTab = "balance";
+            if (_section == "admin" && !view.Manager)
+                _section = "wallet";
+        }
+        _view = view;
+        if (_pending != null && view.Response == _pending.Operation
+            && view.Result is not ("cmu-kaban-storage-unavailable" or "cmu-kaban-busy"))
+        {
+            // A rejected order keeps its draft for correction. Never keep its confirmation.
+            if (view.Result == "cmu-kaban-ok")
+            {
+                ClearAdminDraft(_pending.Action);
+                _checkout = null;
+                _purchaseText = "";
+                _purchaseCategory = "";
+            }
+            _purchaseConfirmed = false;
             _pending = null;
-            _checkout = null;
         }
         if (_checkout != null)
         {
@@ -231,13 +260,14 @@ public sealed partial class KabanWindow : DefaultWindow
         }
         _feedbackPanel.Visible = view.Result.Length > 0;
         _feedback.SetMessage(FormattedMessage.FromUnformatted(view.Result.Length > 0 ? Loc.GetString(view.Result) : ""),
-            view.Result == "cmu-kaban-ok" ? Gold : Warning);
+            view.Result == "cmu-kaban-ok" ? Positive : Warning);
         Render();
     }
 
     private void Submit(KabanRequest request)
     {
         if (_pending != null) return;
+        _feedbackPanel.Visible = false;
         _pending = request;
         _send(request);
         Render();
@@ -246,6 +276,9 @@ public sealed partial class KabanWindow : DefaultWindow
     private void Navigate(string section)
     {
         _section = section;
+        if (section == "admin")
+            _adminTab = "balance";
+        _feedbackPanel.Visible = false;
         _checkout = null;
         Render();
         _scroll.SetScrollValue(default);
@@ -254,26 +287,38 @@ public sealed partial class KabanWindow : DefaultWindow
     private void Render()
     {
         _balance.RemoveAllChildren();
-        if (_view.Products.Count > 0) _balance.AddChild(Currency(_view.Balance, 23));
-        else Text(_balance, L("store-loading"));
+        if (_view.Products.Count > 0)
+        {
+            _balance.AddChild(Currency(_view.Balance, 21));
+            _balance.AddChild(new Label
+            {
+                Text = L("currency"), FontOverride = UiFont(12, true), FontColorOverride = Gold,
+                VerticalAlignment = VAlignment.Center,
+            });
+        }
+        else if (_view.Result.Length == 0)
+            Text(_balance, L("store-loading"));
         _nav.RemoveAllChildren();
-        Text(_nav, L("store-navigation"), Muted);
+        Text(_nav, L("store-navigation"), Muted, 13, true);
         foreach (var section in new[] { "shop", "inventory", "wallet", "priorities", "forcing", "history", "admin" })
         {
             if (section == "admin" && !_view.Manager) continue;
-            var row = Row();
-            row.SeparationOverride = 7;
-            row.AddChild(Icon(section, 20, section == "shop" || section == "wallet" ? null : Muted));
-            var button = (StoreButton) Button(row, L("nav-" + section), () => Navigate(section));
-            button.Selected = section == _section;
+            if (section is "priorities" or "admin")
+                _nav.AddChild(Divider());
+            var selected = section == _section;
+            var button = (StoreButton) Button(_nav, L("nav-" + section), () => Navigate(section), disabled: _pending != null);
+            button.Selected = selected;
             button.Name = "Nav-" + section;
             button.Label.FontOverride = UiFont(12);
-            button.Label.Align = Label.AlignMode.Left;
-            _nav.AddChild(row);
+            button.TextAlign = Label.AlignMode.Left;
+            button.Label.Margin = new Thickness(27, 0, 0, 0);
+            var icon = Icon(section, 18, section is "shop" or "wallet" ? null : selected ? Gold : Muted);
+            icon.HorizontalAlignment = HAlignment.Left;
+            icon.MouseFilter = MouseFilterMode.Ignore;
+            button.AddChild(icon);
         }
         _nav.AddChild(Divider());
-        Button(_nav, L("refresh"), () => _send(new KabanRequest { Action = KabanAction.Refresh }));
-        Text(_nav, L("store-nav-help"));
+        Button(_nav, L("refresh"), () => _send(new KabanRequest { Action = KabanAction.Refresh }), disabled: _pending != null);
         _page.RemoveAllChildren();
         _actions.RemoveAllChildren();
         _grid = null;
@@ -289,7 +334,10 @@ public sealed partial class KabanWindow : DefaultWindow
         }
         if (_view.Products.Count == 0)
         {
-            Card(_page, L("store-loading"), L("unavailable"));
+            if (_view.Result == "cmu-kaban-disabled")
+                Card(_page, L("store-paused"), L("store-nav-help"));
+            else
+                Card(_page, _view.Result.Length == 0 ? L("store-loading") : L("store-unavailable"), L("unavailable"));
             return;
         }
         if (_section == "shop")
@@ -319,19 +367,17 @@ public sealed partial class KabanWindow : DefaultWindow
         {
             if (Label == null) return;
             var disabled = DrawMode == DrawModeEnum.Disabled;
-            var active = _primary || _selected;
             var hover = DrawMode is DrawModeEnum.Hover or DrawModeEnum.Pressed;
             StyleBoxOverride = new StyleBoxFlat
             {
-                BackgroundColor = disabled ? Background : active
-                    ? hover ? Color.FromHex("#F9D994") : Gold
-                    : hover ? Color.FromHex("#334359") : Surface,
-                BorderColor = active && !disabled ? Gold : Edge,
-                BorderThickness = new Thickness(1),
+                BackgroundColor = disabled ? Background : _primary ? hover ? Color.FromHex("#FFE0A6") : Gold
+                    : _selected ? Color.FromHex("#3A3021") : hover ? Color.FromHex("#334359") : Surface,
+                BorderColor = (_primary || _selected) && !disabled ? Gold : Edge,
+                BorderThickness = _selected ? new Thickness(3, 1, 1, 1) : new Thickness(1),
                 ContentMarginLeftOverride = 10, ContentMarginRightOverride = 10,
                 ContentMarginTopOverride = 5, ContentMarginBottomOverride = 5,
             };
-            Label.FontColorOverride = disabled ? Muted.WithAlpha(0.6f) : active ? Background : Ink;
+            Label.FontColorOverride = disabled ? Muted.WithAlpha(0.7f) : _primary ? Background : _selected ? Gold : Ink;
         }
     }
 }

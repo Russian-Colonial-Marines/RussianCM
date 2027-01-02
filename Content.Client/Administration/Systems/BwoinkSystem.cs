@@ -19,11 +19,17 @@ namespace Content.Client.Administration.Systems
             OnBwoinkTextMessageRecieved?.Invoke(this, message);
         }
 
-        public void Send(NetUserId channelId, string text, bool playSound, bool adminOnly)
+        // CMU14 AHelp Begin
+        public void Send(NetUserId channelId, string text, bool playSound, bool adminOnly,
+            bool urgent = false, bool requestDetails = false, int minutesAgo = 0,
+            int reopenTicket = 0, int expectedTicket = 0, ulong reopenRevision = 0)
         {
             // Reuse the channel ID as the 'true sender'.
             // Server will ignore this and if someone makes it not ignore this (which is bad, allows impersonation!!!), that will help.
-            RaiseNetworkEvent(new BwoinkTextMessage(channelId, channelId, text, playSound: playSound, adminOnly: adminOnly));
+            RaiseNetworkEvent(new BwoinkTextMessage(channelId, channelId, text, playSound: playSound,
+                adminOnly: adminOnly, urgent: urgent, requestDetails: requestDetails, minutesAgo: minutesAgo,
+                reopenTicket: reopenTicket, expectedTicket: expectedTicket, reopenRevision: reopenRevision));
+            // CMU14 End
             SendInputTextUpdated(channelId, false);
         }
 

@@ -102,10 +102,8 @@ public sealed partial class KabanSystem : EntitySystem
             _settling = true;
             _ = Settle(settlement);
         }
-        if (Enabled && _ready && _cfg.GetCVar(KabanCVars.Discord) && !_delivering
-            && DateTime.UtcNow >= _nextDiscord && _discord.KabanConnected
-            && ulong.TryParse(_cfg.GetCVar(KabanCVars.DiscordGuild), out var guild)
-            && ulong.TryParse(_cfg.GetCVar(KabanCVars.DiscordBoundaryRole), out var boundary))
+        if (Enabled && _ready && !_delivering && DateTime.UtcNow >= _nextDiscord
+            && DiscordReady(out var guild, out var boundary))
         {
             _delivering = true;
             _nextDiscord = DateTime.UtcNow.AddMinutes(1);
@@ -138,6 +136,15 @@ public sealed partial class KabanSystem : EntitySystem
         }
     }
 
+    private bool DiscordReady(out ulong guild, out ulong boundary)
+    {
+        guild = boundary = 0;
+        return _cfg.GetCVar(KabanCVars.Discord) && _discord.KabanConnected
+            && ulong.TryParse(_cfg.GetCVar(KabanCVars.DiscordGuild), out guild) && guild != 0
+            && ulong.TryParse(_cfg.GetCVar(KabanCVars.DiscordBoundaryRole), out boundary)
+            && boundary != 0 && boundary != guild;
+    }
+
     private KabanPolicy Policy(Guid actor)
     {
         var jobs = KabanJobCatalog.Jobs(ProtoMan, _ticker.CurrentPreset?.ID ?? _ticker.Preset?.ID);
@@ -146,7 +153,8 @@ public sealed partial class KabanSystem : EntitySystem
             _cfg.GetCVar(KabanCVars.Tts), _cfg.GetCVar(KabanCVars.Discord),
             _cfg.GetCVar(KabanCVars.ServerId), _lobby.ToString(),
             !_lottery && _ticker.CanUpdateMap(), jobs.Where(IsCommand).Select(j => j.ID).ToArray(), jobs.Select(j => j.ID).ToArray(),
-            Forcing: ForcingEnabled, ForceOptions: ForcingEnabled ? EntityManager.System<Content.Server.CMU14.Round.AuRoundSystem>().KabanCatalog() : []);
+            Forcing: ForcingEnabled, ForceOptions: ForcingEnabled ? EntityManager.System<Content.Server.CMU14.Round.AuRoundSystem>().KabanCatalog() : [],
+            DiscordReady: DiscordReady(out _, out _));
     }
 
     public static bool IsCommand(JobPrototype job)
@@ -178,10 +186,16 @@ public sealed partial class KabanSystem : EntitySystem
             eui.Result("cmu-kaban-storage-unavailable", request.Operation);
             return;
         }
-        if (_busy.Contains(actor) || _last.TryGetValue(actor, out var last) && DateTime.UtcNow < last.AddMilliseconds(500))
+        var now = DateTime.UtcNow;
+        if (_busy.Contains(actor) || _last.TryGetValue(actor, out var last) && now < last.AddMilliseconds(500))
+        {
+            eui.Result("cmu-kaban-busy", request.Operation);
             return;
-        _last[actor] = DateTime.UtcNow;
+        }
+        _last[actor] = now;
         var policy = Policy(actor);
+        if (policy.Manager)
+            policy = eui.CaseQuery(policy, request);
         // A disarm accepted before the round starts must stop affecting the lottery immediately,
         // even if its database transaction completes during allocation.
         if (request.Action == KabanAction.Disarm && policy.Lobby)
@@ -230,14 +244,24 @@ public sealed partial class KabanSystem : EntitySystem
                 foreach (var voice in voices)
                     _voices[voice.Speaker] = voice;
                 var currentPolicy = Policy(policy.Actor);
+                if (!Enabled || view.Manager && !currentPolicy.Manager || view.Senior && !currentPolicy.Senior)
+                {
+                    // A change in permissions may hide the snapshot, but cannot undo an already committed action.
+                    eui.SetView(new KabanState { Response = request.Operation,
+                        Result = result.Length > 0 ? result : Enabled ? "cmu-kaban-forbidden" : "cmu-kaban-disabled" });
+                    return;
+                }
                 view.PrioritiesEnabled = currentPolicy.Priorities;
                 view.Lobby = currentPolicy.Lobby;
                 view.ForcingEnabled = currentPolicy.Forcing;
                 view.ForceOptions = currentPolicy.ForceOptions?.ToList() ?? [];
                 foreach (var job in KabanJobCatalog.Jobs(ProtoMan, _ticker.CurrentPreset?.ID ?? _ticker.Preset?.ID))
                     view.Jobs[job.ID] = KabanJobCatalog.DisplayName(job);
-                foreach (var session in _players.Sessions)
-                    view.Accounts[session.UserId] = session.Name;
+                if (view.Manager)
+                {
+                    foreach (var session in _players.Sessions)
+                        view.Accounts[session.UserId] = session.Name;
+                }
                 view.Result = result;
                 view.Response = request.Operation;
                 eui.SetView(view);
@@ -371,7 +395,7 @@ public sealed partial class KabanSystem : EntitySystem
         }
         catch (Exception e)
         {
-            _log.Warning($"Kaban Discord delivery deferred; purchase retained in outbox: {e.Message}");
+            _log.Warning($"Kaban Discord queue unavailable ({e.GetType().Name}). Check the delivery queue before retrying.");
         }
         finally
         {
@@ -383,6 +407,11 @@ public sealed partial class KabanSystem : EntitySystem
 public sealed class KabanEui(KabanSystem system) : BaseEui
 {
     private KabanState _view = new();
+    public KabanPolicy CaseQuery(KabanPolicy policy, KabanRequest request)
+        => request.Action == KabanAction.Refresh && request.Product == "cases"
+            ? policy with { CaseFilter = request.Category, CaseSearch = request.Text, CaseOffset = request.Amount }
+            : policy with { CaseFilter = _view.CaseFilter, CaseSearch = _view.CaseSearch, CaseOffset = _view.CaseOffset };
+
     public override EuiStateBase GetNewState() => _view;
     public override void Closed() => system.Remove(this);
     public void SetView(KabanState view)
@@ -394,6 +423,8 @@ public sealed class KabanEui(KabanSystem system) : BaseEui
     }
     public void Result(string key, Guid response)
     {
+        if (_view.Manager && (!system.Enabled || !system.IsManager(_view.Viewer)))
+            _view = new KabanState();
         _view.Result = key;
         _view.Response = response;
         if (!IsShutDown)

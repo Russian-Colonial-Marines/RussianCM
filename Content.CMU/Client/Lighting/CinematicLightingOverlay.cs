@@ -90,7 +90,8 @@ public sealed partial class CinematicLightingOverlay : Overlay
         var active = resources.Frame.Sources.Count > 0 || _system.Quality.SurfaceEffects && _system.Controls.Contacts;
         // BeforeDraw runs synchronously before the first pass. On a failed
         // allocation, leave the native light and scene intact for this viewport.
-        return active && resources.EnsureSize(args.Viewport.Size, args.MapId, args.Viewport.LightRenderTarget.Size);
+        return active && resources.EnsureSize(args.Viewport.Size, args.MapId,
+            args.Viewport.LightRenderTarget.Size, args.Viewport.RenderScale);
     }
 
     protected override bool BeforeDraw(in OverlayDrawArgs args) => Prepare(args, !_system.Quality.Irradiance);

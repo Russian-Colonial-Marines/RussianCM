@@ -6,10 +6,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Content.Server._RuMC14.Nexus.Identity;
 using Content.Server.Administration.Logs;
-using Content.Server.CMU14.HelpRelay.AHelp;
 using Content.Shared.Administration;
 using Content.Shared.Administration.Logs;
-using Content.Shared.CMU14.HelpRelay.AHelp;
 using Content.Shared.Database;
 using Robust.Server.ServerStatus;
 
@@ -151,37 +149,5 @@ public sealed partial class ServerApi
     }
 
     private object CurrentNexusTicketMetrics()
-    {
-        var tickets = _entityManager.System<CMUTicketSystem>();
-        var replies = new List<double>();
-        var closed = new List<double>();
-        var waiting = 0;
-        foreach (var ticket in tickets.NexusTickets)
-        {
-            var activity = tickets.NexusActivity(ticket);
-            if (ticket.ClosedAt is {} ended)
-                closed.Add(Math.Max(0, (ended.ToUniversalTime() - activity.OpenedAt.ToUniversalTime()).TotalSeconds));
-            else if (activity.WaitingSince != null)
-                waiting++;
-            if (activity.FirstReplyAt is {} replied)
-                replies.Add(Math.Max(0, (replied - activity.OpenedAt.ToUniversalTime()).TotalSeconds));
-        }
-
-        replies.Sort();
-        return new
-        {
-            round = _entityManager.System<Content.Server.GameTicking.GameTicker>().RoundId,
-            opened = tickets.TicketCount,
-            answered = tickets.NexusTickets.Count(ticket => ticket.AnsweredBy != null),
-            closed = closed.Count,
-            open = tickets.TicketCount - closed.Count,
-            waiting,
-            replySample = replies.Count,
-            meanFirstResponseSeconds = replies.Count == 0 ? (double?) null : replies.Average(),
-            medianFirstResponseSeconds = replies.Count == 0 ? (double?) null :
-                (replies[(replies.Count - 1) / 2] + replies[replies.Count / 2]) / 2,
-            p95FirstResponseSeconds = replies.Count == 0 ? (double?) null : replies[(int) Math.Ceiling(replies.Count * 0.95) - 1],
-            meanCloseSeconds = closed.Count == 0 ? (double?) null : closed.Average(),
-        };
-    }
+        => _entityManager.System<Content.Server._RuMC14.Nexus.NexusTicketJournal>().CurrentMetrics();
 }

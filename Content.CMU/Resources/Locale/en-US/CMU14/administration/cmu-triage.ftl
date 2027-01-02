@@ -1,0 +1,69 @@
+cmu-triage-all = All { $n }
+cmu-triage-active = Open { $n }
+cmu-triage-unassigned = Unclaimed { $n }
+cmu-triage-unassigned-hint = Open tickets with no assigned admin.
+cmu-triage-waiting = Need reply { $n }
+cmu-triage-waiting-hint = The player wrote since the last reply. Acknowledging receipt does not count as a reply.
+cmu-triage-player = Asked { $n }
+cmu-triage-player-hint = An admin asked for details and the player has not yet responded.
+cmu-triage-mine = Mine { $n }
+cmu-triage-unread = Unread { $n }
+cmu-triage-resolved = Closed { $n }
+cmu-triage-reset = Reset
+cmu-triage-search = Player, #ticket, conversation text
+cmu-triage-search-hint = Search by account, character, job, UUID, ticket number (#123) or available conversation history.
+cmu-triage-profile = Profile
+cmu-triage-none = Select a player
+cmu-triage-offline = Offline
+cmu-triage-online = Online
+cmu-triage-requested = Awaiting player
+cmu-triage-age = Waiting { $minutes } min
+cmu-triage-closed = Closed
+cmu-triage-own = Mine
+cmu-triage-open = Unclaimed
+cmu-triage-group = Inc. { $id }
+cmu-ahelp-compose-reply = Reply
+cmu-ahelp-compose-private = Staff only
+cmu-ahelp-compose-private-hint = Internal comment. The player cannot see it.
+cmu-ahelp-compose-note = Comment visible to staff only…
+cmu-ahelp-compose-ask = Ask
+cmu-ahelp-compose-ask-hint = After you send this reply, the ticket will wait for the player.
+cmu-ahelp-compose-sound-hint = Urgent messages open the player’s window. The next reply defaults to normal.
+cmu-ahelp-sound-normal = Normal
+cmu-ahelp-sound-silent = Silent
+cmu-ahelp-sound-urgent = Urgent
+cmu-ahelp-delegate = Hand off
+cmu-ahelp-delegate-hint = Choose an admin and describe what you checked and what remains. Only staff see this comment.
+cmu-ahelp-choose-staff = Select an admin
+cmu-ahelp-return-queue = Return to queue
+cmu-ahelp-delegate-note = What needs checking next?
+cmu-ahelp-delegation = Handoff · { $note }
+cmu-ahelp-review = Context
+cmu-ahelp-review-time = Round #{ $round } · Event near { $event } · Report { $sent }
+cmu-ahelp-review-damage = Most recent damage before the report
+cmu-ahelp-incident-logs = Event logs
+cmu-ahelp-incident-logs-hint = Open player logs from 30 seconds before to 30 seconds after the reported time.
+cmu-ahelp-resolution = Outcome category
+cmu-ahelp-resolution-choose = Choose an outcome
+cmu-ahelp-incident-open = Incident
+cmu-ahelp-group-title = Incident #{ $id }
+cmu-ahelp-group-help = Link reports of one event. Conversations stay separate. Select a participant to open their chat.
+cmu-ahelp-group-choose = Choose a report to link
+cmu-ahelp-group-link = Link reports
+cmu-ahelp-group-add = Will add · { $names }
+cmu-ahelp-group-empty = No other open reports to link.
+cmu-ahelp-group-note = Shared staff note…
+cmu-ahelp-group-save = Add note
+cmu-ahelp-group-unlink = Detach ticket #{ $id }
+cmu-ahelp-group-decide = Prepare a shared outcome
+cmu-ahelp-group-result = All players listed above will receive the same message.
+cmu-ahelp-group-close = Close all listed tickets ({ $count })
+
+cmu-ahelp-resolution-review = Ticket updated. Select an outcome again.
+cmu-ahelp-player-logs = Player logs
+
+cmu-ahelp-review-body =
+    At submission · { $character } · { $job }
+    Faction · { $team } · Squad · { $squad }
+    Condition · { $state }
+    Location · { $place }

@@ -38,8 +38,25 @@ namespace Content.Shared.Administration
 
             public readonly bool AdminOnly;
 
-            public BwoinkTextMessage(NetUserId userId, NetUserId trueSender, string text, DateTime? sentAt = default, bool playSound = true, bool adminOnly = false)
+            // CMU14 AHelp Begin: request metadata. Only the server can designate an urgent delivery.
+            public readonly bool Urgent;
+            public readonly bool RequestDetails;
+            public readonly int MinutesAgo;
+            public readonly int ReopenTicket;
+            public readonly ulong ReopenRevision;
+            public readonly int ExpectedTicket;
+
+            public BwoinkTextMessage(NetUserId userId, NetUserId trueSender, string text, DateTime? sentAt = default,
+                bool playSound = true, bool adminOnly = false, bool urgent = false, bool requestDetails = false,
+                int minutesAgo = 0, int reopenTicket = 0, int expectedTicket = 0, ulong reopenRevision = 0)
             {
+                Urgent = urgent;
+                RequestDetails = requestDetails;
+                MinutesAgo = minutesAgo;
+                ReopenTicket = reopenTicket;
+                ExpectedTicket = expectedTicket;
+                ReopenRevision = reopenRevision;
+                // CMU14 End
                 SentAt = sentAt ?? DateTime.Now;
                 UserId = userId;
                 TrueSender = trueSender;

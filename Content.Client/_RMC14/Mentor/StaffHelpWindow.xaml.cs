@@ -50,23 +50,22 @@ public sealed partial class StaffHelpWindow : DefaultWindow
         // opposite corners, so they are hard to hit by mistake - which matters when one of them
         // files a report about another player.
         _adminCard = new CmuChoiceCard(
-            "Admin Help",
-            // CMU14: shed sentence, part 2 §7 - ahelp sheds game traffic to Bug Report.
-            "For reporting issues with another player to an admin, or asking about the rules. For problems with the game itself, use Bug Report.",
+            Loc.GetString("cmu-ahelp-choice-admin"), // CMU14
+            Loc.GetString("cmu-ahelp-choice-admin-info"),
             AdminPalette,
             buttonOnLeft: true);
 
         _mentorCard = new CmuChoiceCard(
-            "Mentor Help",
-            "Talk to Mentors about questions you might have about the game mechanics, lore and such. Rule questions should go to Admin Help.",
+            Loc.GetString("cmu-ahelp-choice-mentor"), // CMU14
+            Loc.GetString("cmu-ahelp-choice-mentor-info"),
             MentorPalette,
             buttonOnLeft: false);
 
         // CMU14: bug report card - for problems with the game itself, not players or rules.
         // Copy is final per part 2 §7: dual-mode, get help during the round and report the bug.
         _bugCard = new CmuChoiceCard(
-            "Bug Report",
-            "Game problems: broken mechanics, bad spawns, being stuck in geometry. Get help during the round and report bugs to the developers.",
+            Loc.GetString("cmu-ahelp-choice-bug"), // CMU14
+            Loc.GetString("cmu-ahelp-choice-bug-info"),
             BugReportPalette,
             buttonOnLeft: true);
 

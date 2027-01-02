@@ -33,7 +33,7 @@ internal static class NexusWorkspace
             view = view with { Player = player, Account = Text(data, "account"), Query = $"player={player:D}" };
         }
 
-        if (view.Selected != null && view.Route is "tickets/history" or "tickets/self" or "tickets/archive")
+        if (view.Selected != null && view.Route is "tickets/history" or "tickets/self" or "tickets/self/archive" or "tickets/archive")
             return MessageDetail(view, data);
         if (view.Selected != null)
             return NexusRecords.Detail(view, data, rights);
@@ -54,6 +54,7 @@ internal static class NexusWorkspace
                 break;
             case "tickets/self":
             case "tickets/archive":
+            case "tickets/self/archive":
                 panel.Menu(0, "Прочитать длинное сообщение", LongMessages(view, Property(data, "ticket"), window.Rows));
                 if (view.Route == "tickets/self")
                 {
@@ -61,8 +62,14 @@ internal static class NexusWorkspace
                     if (Property(data, "canWrite").ValueKind == JsonValueKind.True && view.Round >= 0 &&
                         Property(data, "round").ValueKind == JsonValueKind.Number &&
                         view.Version != null && view.ActorKey != null)
+                    {
                         panel.Button(1, view.Ticket == 0 || Text(ticket, "status") == "Closed" ? "Новое обращение" : "Написать",
                             new(view, "player-reply"), ButtonStyle.Primary);
+                        if (Property(ticket, "canSupplement").ValueKind == JsonValueKind.True && view.Ticket > 0)
+                            panel.Button(1, "Дополнить", new(view, "player-supplement"));
+                    }
+                    if (Property(data, "archiveAvailable").ValueKind == JsonValueKind.True)
+                        panel.Button(1, "Мой архив", new(view, "personal-archive"));
                     if (Text(data, "writeBlockedReason") == "server-ban")
                         panel.Button(1, "Перейти к наказаниям", new(new("penalties/self", "Мои наказания", Back: view)));
                 }
@@ -143,7 +150,7 @@ internal static class NexusWorkspace
     }
 
     private static bool Chronological(NexusView view) =>
-        view.Route is "tickets/history" or "tickets/self" or "staff/logs" or "rounds/self" or "staff/notes";
+        view.Route is "tickets/history" or "tickets/self" or "tickets/self/archive" or "staff/logs" or "rounds/self" or "staff/notes";
 
     private static string BackLabel(NexusView back) => back.Route switch
     {
@@ -258,7 +265,10 @@ internal static class NexusWorkspace
             throw new NexusNotice("Обращение изменилось. Проверь очередь.", NexusView.Queue());
 
         return view with { Ticket = id, Player = player, Account = Text(ticket, "playerName"),
-            Version = Text(ticket, "version"),
+            Version = Text(ticket, "version"), ActorKey = view.ActorKey ?? Text(data, "actorKey"),
+            TicketRevision = TicketRevision(ticket),
+            Incident = Int(ticket, "incidentId") is > 0 and var incident ? incident : null,
+            Members = TicketMembers(ticket),
             Online = Property(ticket, "online").ValueKind switch { JsonValueKind.True => true, JsonValueKind.False => false, _ => null },
             OpenedAt = DateTimeOffset.TryParse(Text(ticket, "openedAt"), CultureInfo.InvariantCulture,
                 DateTimeStyles.AssumeUniversal, out var opened) ? opened : null,
@@ -267,7 +277,8 @@ internal static class NexusWorkspace
 
     private static void Queue(NexusPanel panel, NexusView view, JsonElement[] rows, NexusAccess rights, NexusPreferences? preferences)
     {
-        foreach (var (filter, title) in new[] { ("active", "Активные"), ("waiting", "Ждут"), ("open", "Свободные"), ("mine", "Мои") })
+        foreach (var (filter, title) in new[] { ("active", "Активные"), ("waiting", "Ждут"), ("open", "Свободные"),
+                     ("mine", "Мои") })
         {
             var next = NexusView.Queue(filter);
             panel.Button(0, title, new(next), next.Query == view.Query ? ButtonStyle.Primary : ButtonStyle.Secondary);
@@ -291,6 +302,7 @@ internal static class NexusWorkspace
         else if (rights.Penalties)
             tools.Add(("Наказания игрока", new(view, "penalty-lookup")));
         tools.Add(("По номеру обращения", new(view, "ticket-number")));
+        tools.Add(("Ждём игрока", new(NexusView.Queue("details"))));
         tools.Add(("Закрытые обращения", new(NexusView.Queue("closed"))));
         if (rights.Logs)
             tools.Add(("Журнал событий", new(new("staff/logs", "Игровой журнал", $"round={view.Round}",
@@ -319,6 +331,18 @@ internal static class NexusWorkspace
         {
             // CMU14: keep private comments off the player-facing action row.
             panel.Button(0, "Ответить игроку", new(view, "reply"), ButtonStyle.Primary);
+            if (view.TicketRevision != null)
+            {
+                panel.Button(0, "Уточнить", new(view, "ask"));
+                tools.Add(("Объединить с другим обращением", new(view, "link")));
+                if (view.Incident != null)
+                {
+                    tools.Add(("Заметка для всего инцидента", new(view, "incident-note")));
+                    tools.Add(("Отделить от инцидента", new(view, "unlink")));
+                    if (mine && Property(ticket, "canCloseIncident").ValueKind == JsonValueKind.True)
+                        tools.Add(("Закрыть весь инцидент", new(view, "incident-close")));
+                }
+            }
             if (state == "Open")
             {
                 if (Property(ticket, "canAcknowledge").ValueKind == JsonValueKind.True)
@@ -346,7 +370,14 @@ internal static class NexusWorkspace
             var logs = PlayerLogs(view, target);
             panel.Button(1, "События игрока", new(logs));
             if (view.OpenedAt is { } time)
+            {
+                var context = Property(ticket, "context");
+                if (TimeSpan.TryParse(Text(context, "roundTime"), CultureInfo.InvariantCulture, out var now) &&
+                    TimeSpan.TryParse(Text(context, "incidentTime"), CultureInfo.InvariantCulture, out var occurred) &&
+                    now > occurred && occurred >= TimeSpan.Zero && now < TimeSpan.FromDays(1))
+                    tools.Add(("Журнал за ±5 минут от инцидента", new(NexusLogs.LogAt(logs, time - (now - occurred)))));
                 tools.Add(("Журнал за ±5 минут от ахелпа", new(NexusLogs.LogAt(logs, time))));
+            }
         }
         var longMessages = LongMessages(view, ticket, history).ToArray();
         tools.InsertRange(0, longMessages);
@@ -419,6 +450,17 @@ internal static class NexusWorkspace
     }
 
 
+    internal static string TicketMembers(JsonElement ticket)
+    {
+        var members = Property(ticket, "incidentMembers");
+        if (members.ValueKind != JsonValueKind.Array || members.GetArrayLength() == 0)
+            return $"№{Int(ticket, "id")}";
+        return string.Join(", ", members.EnumerateArray().Select(m => $"№{m.GetInt32()}"));
+    }
+
+    internal static ulong? TicketRevision(JsonElement item) =>
+        Property(item, "revision") is { ValueKind: JsonValueKind.Number } value && value.TryGetUInt64(out var n) ? n : null;
+
     internal static int Int(JsonElement item, string key) =>
         Property(item, key) is { ValueKind: JsonValueKind.Number } value && value.TryGetInt32(out var n) ? n : 0;
 
@@ -431,7 +473,7 @@ internal static class NexusWorkspace
             var key = view.Route switch
             {
                 "tickets" => "tickets",
-                "tickets/history" or "tickets/self" => "history",
+                "tickets/history" or "tickets/self" or "tickets/self/archive" => "history",
                 "tickets/archive" => "entries",
                 "staff/find" => "players",
                 "staff/logs" => "records",

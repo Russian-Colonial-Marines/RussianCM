@@ -86,7 +86,7 @@ public sealed class ForumActionsTests
         Assert.That(panels.Take(Admin, modal.CustomId, null, true), Is.Null);
 
         var workflow = new NexusWorkflow(game.Send);
-        var preview = await workflow.Run(Admin, NexusForms.Read(step, "Delta"), "");
+        var preview = await workflow.Run(Admin, NexusForms.Read(step, "Delta", ticketOption: name == "close" ? "1" : ""), "");
         Assert.That(game.Writes, Is.Empty);
         var confirm = preview.Panel.Options.Values.Single(s => s.Confirm);
         await workflow.Run(Admin, confirm, "");

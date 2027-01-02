@@ -27,6 +27,10 @@ public sealed partial class PlayerListControl : BoxContainer
     private List<PlayerInfo> _playerList = new();
     private List<PlayerInfo> _sortedPlayerList = new();
 
+    // CMU14: AHelp can filter tickets while keeping an active conversation open.
+    internal Func<IReadOnlyList<PlayerInfo>, string, IEnumerable<PlayerInfo>>? CMUFilter;
+    internal LineEdit CMUSearch => FilterLineEdit;
+
     public Comparison<PlayerInfo>? Comparison;
     public Func<PlayerInfo, string, string>? OverrideText;
 
@@ -61,6 +65,10 @@ public sealed partial class PlayerListControl : BoxContainer
 
     private void PlayerListNoItemSelected()
     {
+        // CMU14: a claim or reply may move a conversation out of the selected queue.
+        if (CMUFilter != null && _selectedPlayer != null)
+            return;
+
         _selectedPlayer = null;
         OnSelectionChanged?.Invoke(null);
     }
@@ -76,8 +84,8 @@ public sealed partial class PlayerListControl : BoxContainer
         if (args.Event.Function != EngineKeyFunctions.UIClick)
             return;
 
+        _selectedPlayer = selectedPlayer; // CMU14: a selection handler may re-filter the current queue.
         OnSelectionChanged?.Invoke(selectedPlayer);
-        _selectedPlayer = selectedPlayer;
 
         // update label text. Only required if there is some override (e.g. unread bwoink count).
         if (OverrideText != null && args.Button.Children.FirstOrDefault()?.Children?.FirstOrDefault() is Label label)
@@ -107,15 +115,19 @@ public sealed partial class PlayerListControl : BoxContainer
             return;
 
         _sortedPlayerList.Clear();
-        foreach (var info in _playerList)
+        // CMU14: let the AHelp queue apply its search and scope in one pass.
+        if (CMUFilter != null)
+            _sortedPlayerList.AddRange(CMUFilter(_playerList, FilterLineEdit.Text));
+        else
         {
-            var displayName = $"{info.CharacterName} ({info.Username})";
-            if (info.IdentityName != info.CharacterName)
-                displayName += $" [{info.IdentityName}]";
-            if (!string.IsNullOrEmpty(FilterLineEdit.Text)
-                && !displayName.ToLowerInvariant().Contains(FilterLineEdit.Text.Trim().ToLowerInvariant()))
-                continue;
-            _sortedPlayerList.Add(info);
+            foreach (var info in _playerList)
+            {
+                var displayName = $"{info.CharacterName} ({info.Username})";
+                if (info.IdentityName != info.CharacterName)
+                    displayName += $" [{info.IdentityName}]";
+                if (displayName.Contains(FilterLineEdit.Text.Trim(), StringComparison.OrdinalIgnoreCase))
+                    _sortedPlayerList.Add(info);
+            }
         }
 
         if (Comparison != null)
@@ -148,8 +160,9 @@ public sealed partial class PlayerListControl : BoxContainer
             }
         }
 
-        if (_selectedPlayer != null && !_playerList.Contains(_selectedPlayer))
-            _selectedPlayer = null;
+        // CMU14: PlayerInfo equality is by account. Refresh the entity and connection state too.
+        if (_selectedPlayer != null)
+            _selectedPlayer = _playerList.FirstOrDefault(p => p.SessionId == _selectedPlayer.SessionId);
 
         FilterList();
     }

@@ -48,9 +48,12 @@ namespace Content.Client.Administration.UI.Bwoink
             UpdateTypingIndicator();
         }
 
+        // CMU14: preserve the editor contents while an expired follow-up is still selected.
+        internal bool CMUFollowUpExpired { get; set; }
+
         private void Input_OnTextEntered(LineEdit.LineEditEventArgs args)
         {
-            if (string.IsNullOrWhiteSpace(args.Text))
+            if (CMUFollowUpExpired || string.IsNullOrWhiteSpace(args.Text)) // CMU14
                 return;
 
             _messageSender.Invoke(args.Text);

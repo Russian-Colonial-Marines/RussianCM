@@ -13,6 +13,7 @@ public sealed partial class KabanWindow
 {
     private string _category = "all";
     private string _search = "";
+    private bool _affordable;
     private KabanCardGrid? _grid;
     private KabanProductView? _checkout;
     private string _purchaseText = "";
@@ -35,10 +36,9 @@ public sealed partial class KabanWindow
 
     private static string Badge(string id) => id switch
     {
-        "priority3" or "flex3" => "×3",
-        "priority5" or "flex5" => "×5",
-        "pack3" => "3 × ×3",
-        "pack5" => "3 × ×5",
+        "priority3" or "priority5" => L("store-single"),
+        "flex3" or "flex5" => L("flexible"),
+        "pack3" or "pack5" => L("store-pack"),
         "voice" or "discord" => L("permanent"),
         "rename" => L("store-customization"),
         _ => L("store-round"),
@@ -52,7 +52,6 @@ public sealed partial class KabanWindow
 
     private void RenderShop()
     {
-        var hero = Card(_page, L("store-hero"), L("store-hero-help"));
         var tabs = Row();
         tabs.SeparationOverride = 6;
         foreach (var category in new[] { "all", "priorities", "personal", "round" })
@@ -67,23 +66,41 @@ public sealed partial class KabanWindow
             button.Label.FontOverride = UiFont(12);
             button.Name = "StoreCategory-" + category;
         }
-        hero.AddChild(tabs);
-        var search = Input(hero, L("store-search"));
+        _page.AddChild(tabs);
+        var filters = Row();
+        _page.AddChild(filters);
+        var search = Input(filters, L("store-search"));
         search.Name = "ShopSearch";
         search.Text = _search;
+        var affordable = new CheckBox
+        {
+            Name = "ShopAffordable", Text = L("store-affordable"), Pressed = _affordable,
+            ToolTip = L("store-affordable-help"), VerticalAlignment = VAlignment.Center,
+        };
+        affordable.Label.FontOverride = UiFont(12);
+        filters.AddChild(affordable);
+        var count = new Label { FontOverride = UiFont(12), FontColorOverride = Muted, VerticalAlignment = VAlignment.Center };
+        filters.AddChild(count);
         var results = Column();
         _page.AddChild(results);
-        search.OnTextChanged += _ => { _search = search.Text; RenderCatalog(results); };
-        RenderCatalog(results);
+        search.OnTextChanged += _ => { _search = search.Text; RenderCatalog(results, count); };
+        affordable.OnToggled += e => { _affordable = e.Pressed; RenderCatalog(results, count); };
+        RenderCatalog(results, count);
     }
 
-    private void RenderCatalog(BoxContainer results)
+    private void RenderCatalog(BoxContainer results, Label count)
     {
         results.RemoveAllChildren();
+        var term = _search.Trim();
         var products = _view.Products.Where(p => (_category == "all" || Category(p.Id) == _category)
-            && (L("product-" + p.Id).Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase)
-                || L("description-" + p.Id).Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase))).ToArray();
-        Text(results, Loc.GetString("cmu-kaban-store-results", ("count", products.Length)), Muted);
+            && (!_affordable || p.Available && _view.Balance >= p.Price)
+            && (L("product-" + p.Id).Contains(term, StringComparison.OrdinalIgnoreCase)
+                || L("description-" + p.Id).Contains(term, StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(p => p.Available)
+            .ThenBy(p => Category(p.Id) switch { "priorities" => 0, "round" => 1, _ => 2 })
+            .ThenBy(p => p.Price)
+            .ToArray();
+        count.Text = Loc.GetString("cmu-kaban-store-results", ("count", products.Length));
         _grid = new KabanCardGrid
         {
             HorizontalExpand = true,
@@ -93,7 +110,14 @@ public sealed partial class KabanWindow
         ResizeCatalog();
         if (products.Length == 0)
         {
-            Card(results, L("store-no-results"), L("store-search-help"));
+            var empty = Card(results, L("store-no-results"), L("store-search-help"));
+            Button(empty, L("store-reset"), () =>
+            {
+                _category = "all";
+                _search = "";
+                _affordable = false;
+                Navigate("shop");
+            });
             return;
         }
         foreach (var product in products)
@@ -102,34 +126,35 @@ public sealed partial class KabanWindow
 
     private void ProductCard(KabanProductView product)
     {
-        var accent = Accent(product.Id);
-        var panel = Panel(Surface, Edge);
+        var accent = product.Available ? Accent(product.Id) : Muted;
+        var panel = Panel(product.Available ? Surface : Background, Edge);
         panel.RectClipContent = true;
-        panel.MinHeight = 242;
+        panel.MinHeight = 178;
         panel.Name = "Card-" + product.Id;
         var card = Column();
+        card.SeparationOverride = 6;
         panel.AddChild(card);
         _grid!.AddChild(panel);
+        card.AddChild(Divider(accent, 2));
         var top = Row();
-        var tile = Panel(accent.WithAlpha(0.12f));
-        tile.HorizontalExpand = false;
-        tile.MinSize = new(64, 64);
-        tile.AddChild(Icon(product.Id, 40, product.Id is "voice" or "map" ? null : accent));
-        top.AddChild(tile);
+        top.AddChild(Icon(product.Id, 34, product.Id == "voice" ? null : accent));
         var titles = Column();
-        titles.SeparationOverride = 4;
-        Text(titles, Badge(product.Id), accent);
-        Heading(titles, L("product-" + product.Id));
+        titles.SeparationOverride = 0;
+        Text(titles, Badge(product.Id), accent, 13);
+        Text(titles, L("product-" + product.Id), Ink, 17, true);
         top.AddChild(titles);
         card.AddChild(top);
-        Text(card, L("store-summary-" + product.Id));
+        Text(card, L("store-summary-" + product.Id), Muted, 15);
         card.AddChild(new Control { VerticalExpand = true });
-        var status = !product.Available ? L("store-unavailable")
-            : _view.Balance < product.Price ? L("insufficient") : L("store-available");
-        Text(card, status, product.Available ? Muted : Warning);
+        if (!product.Available)
+            Text(card, product.Blocker.Length == 0 ? L("store-unavailable") : Loc.GetString(product.Blocker), Warning, 14);
+        else if (_view.Balance < product.Price)
+            Text(card, Loc.GetString("cmu-kaban-store-missing", ("amount", product.Price - _view.Balance)), Warning, 14);
         var bottom = Row();
-        bottom.AddChild(Currency(product.Price));
+        bottom.AddChild(Currency(product.Price, 17, product.Available ? Gold : Muted));
         var button = Button(bottom, L("store-details"), () => ConfirmPurchase(product));
+        button.Label.FontOverride = UiFont(12, true);
+        button.MinHeight = 34;
         button.Name = "Product-" + product.Id;
         card.AddChild(bottom);
         if (product.Blocker.Length > 0)
@@ -166,17 +191,16 @@ public sealed partial class KabanWindow
     private void RenderCheckout()
     {
         var product = _checkout!;
-        Button(_page, L("store-back"), () => { _checkout = null; Render(); }).Name = "CheckoutBack";
+        Button(_page, L("store-back"), () => Navigate("shop")).Name = "CheckoutBack";
         var details = Card(_page);
         var header = Row();
         var icon = Panel(Accent(product.Id).WithAlpha(0.12f));
         icon.HorizontalExpand = false;
-        icon.AddChild(Icon(product.Id, 72, product.Id is "voice" or "map" ? null : Accent(product.Id)));
+        icon.AddChild(Icon(product.Id, 48, product.Id == "voice" ? null : Accent(product.Id)));
         header.AddChild(icon);
         var titles = Column();
         Text(titles, L("store-category-" + Category(product.Id)), Accent(product.Id));
         Heading(titles, L("product-" + product.Id));
-        Text(titles, Badge(product.Id));
         header.AddChild(titles);
         details.AddChild(header);
         Text(details, L("description-" + product.Id), Ink);
@@ -190,22 +214,19 @@ public sealed partial class KabanWindow
         if (Category(product.Id) == "round")
             RenderForceFields(product.Id);
 
-        var total = Card(_page, L("store-order"));
-        var cost = Row();
-        Text(cost, L("store-cost"));
-        cost.AddChild(Currency(product.Price, 22));
-        total.AddChild(cost);
-        var remaining = Row();
-        Text(remaining, L("store-remaining"));
-        remaining.AddChild(Currency(_view.Balance - product.Price, 18, _view.Balance < product.Price ? Warning : Ink));
-        total.AddChild(remaining);
-
         // Drafts survive authoritative refresh; the server still validates every field and the quoted price.
         Button? confirm = null;
+        var check = new CheckBox { Pressed = _purchaseConfirmed, Name = "PurchaseConfirm", ToolTip = L("confirm-purchase") };
         void RefreshConfirm()
         {
             if (confirm != null)
                 confirm.Disabled = !_purchaseConfirmed || !product.Available || _view.Balance < product.Price || !ValidPurchaseFields(product.Id);
+        }
+        void ChangeDraft()
+        {
+            check.Pressed = false;
+            _purchaseConfirmed = false;
+            RefreshConfirm();
         }
         if (product.Id is "voice" or "discord" or "rename")
         {
@@ -216,21 +237,26 @@ public sealed partial class KabanWindow
             var category = Input(form, L(categoryKey));
             category.Name = "PurchaseCategory";
             category.Text = _purchaseCategory;
-            category.OnTextChanged += _ => { _purchaseCategory = category.Text; RefreshConfirm(); };
+            category.OnTextChanged += _ => { _purchaseCategory = category.Text; ChangeDraft(); };
             Text(form, L(textKey), Ink);
             var text = Input(form, L(textKey));
             text.Name = "PurchaseText";
             text.Text = _purchaseText;
-            text.OnTextChanged += _ => { _purchaseText = text.Text; RefreshConfirm(); };
+            text.OnTextChanged += _ => { _purchaseText = text.Text; ChangeDraft(); };
         }
 
         // The consequential action stays below the scrolling details, at both supported window sizes.
         var footer = Card(_actions);
-        var consent = Row();
-        var check = new CheckBox { Pressed = _purchaseConfirmed, Name = "PurchaseConfirm", ToolTip = L("confirm-purchase") };
-        consent.AddChild(check);
-        Text(consent, L("confirm-purchase"), Ink);
-        footer.AddChild(consent);
+        footer.SeparationOverride = 6;
+        var total = Row();
+        Text(total, _view.Balance >= product.Price ? L("store-remaining") : L("store-needed"), Muted, 15);
+        total.AddChild(Currency(Math.Abs(_view.Balance - product.Price), 16, _view.Balance >= product.Price ? Ink : Warning));
+        footer.AddChild(total);
+        check.Label.Visible = false;
+        check.HorizontalExpand = true;
+        Text((BoxContainer) check.Label.Parent!, L("confirm-purchase"), Ink, 15).MouseFilter = Control.MouseFilterMode.Ignore;
+        footer.AddChild(check);
+        check.Disabled = !product.Available || _view.Balance < product.Price;
         confirm = Button(footer, Loc.GetString("cmu-kaban-store-purchase", ("price", product.Price)), () => Submit(new KabanRequest
         {
             Action = KabanAction.Purchase, Product = product.Id, Amount = product.Price,

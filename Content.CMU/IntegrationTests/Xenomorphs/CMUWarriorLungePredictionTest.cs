@@ -1,3 +1,4 @@
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using Content.Client.Actions;
@@ -10,6 +11,7 @@ using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Stunnable;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Network;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Timing;
 
@@ -171,11 +173,15 @@ public sealed class CMUWarriorLungePredictionTest : GameTest
 
             await Server.WaitAssertion(() =>
                 Assert.That(Server.System<PullingSystem>().TryStopPull(marine, SEntMan.GetComponent<PullableComponent>(marine), warrior), Is.True));
-            await Client.WaitPost(() =>
+            // The server no longer subscribes to client hit reports. Check each rejection
+            // before advancing the server, so a rejected packet cannot abort the tick.
+            for (var report = 0; report < 2; report++)
             {
-                CEntMan.RaisePredictiveEvent(new XenoLungePredictedHitEvent(netMarine, clickTick));
-                CEntMan.RaisePredictiveEvent(new XenoLungePredictedHitEvent(netMarine, clickTick));
-            });
+                await Client.WaitPost(() =>
+                    CEntMan.RaisePredictiveEvent(new XenoLungePredictedHitEvent(netMarine, clickTick)));
+                await Server.WaitAssertion(() =>
+                    Assert.Throws<InvalidDataException>(Server.ResolveDependency<INetManager>().ProcessPackets));
+            }
             await Pair.RunSeconds(0.25f);
             await Server.WaitAssertion(() =>
             {

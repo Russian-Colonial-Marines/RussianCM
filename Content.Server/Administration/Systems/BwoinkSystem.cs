@@ -7,12 +7,14 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Content.Server.Administration.Managers;
 using Content.Server.Afk;
+using Content.Server.CMU14.HelpRelay.AHelp; // CMU14
 using Content.Server.Database;
 using Content.Server.Discord;
 using Content.Server.GameTicking;
 using Content.Server.Players.RateLimiting;
 using Content.Shared.Administration;
 using Content.Shared.CCVar;
+using Content.Shared.CMU14.HelpRelay.AHelp; // CMU14
 using Content.Shared.GameTicking;
 using Content.Shared.Mind;
 using Content.Shared.Players.RateLimiting;
@@ -712,13 +714,14 @@ namespace Content.Server.Administration.Systems
                 sender, // RuCM changes
                 bwoinkText,
                 playSound: playSound,
-                adminOnly: input.AdminOnly);
+                adminOnly: input.AdminOnly,
+                urgent: senderAHelpAdmin && !input.AdminOnly && input.Urgent); // CMU14: staff summons only
         }
 
         protected override async void OnBwoinkTextMessage(BwoinkTextMessage message, EntitySessionEventArgs eventArgs)
         {
             base.OnBwoinkTextMessage(message, eventArgs);
-            _activeConversations[message.UserId] = DateTime.Now;
+            // CMU14: only accepted lines start conversations.
             var senderSession = eventArgs.SenderSession;
 
             // TODO: Sanitize text?
@@ -727,7 +730,7 @@ namespace Content.Server.Administration.Systems
             var senderAdmin = CMUAhelpAdminData(senderSession); // CMU14: in-game admins
             var senderAHelpAdmin = senderAdmin?.HasFlag(AdminFlags.Adminhelp) ?? false;
             var authorized = personalChannel && !message.AdminOnly || senderAHelpAdmin;
-            if (!authorized)
+            if (!authorized || string.IsNullOrWhiteSpace(message.Text) || message.Text.Length > CMUTicketSystem.MaxStoredTextLength) // CMU14
             {
                 // Unauthorized bwoink (log?)
                 return;
@@ -741,9 +744,31 @@ namespace Content.Server.Administration.Systems
             // If it's not an admin / admin chooses to keep the sound and message is not an admin only message, then play it.
             var playSound = (!senderAHelpAdmin || message.PlaySound) && !message.AdminOnly;
 
-            var admins = GetTargetAdmins();
+            // CMU14 AHelp Begin: name resolution can cross a round or permission change.
+            var round = _gameTicker.RoundId;
             var adminMsg = await FormatFullMessageForRecipient(forAdmin: true, senderAdmin, senderSession, message);
-            _cmuTickets.OnMessageAccepted(message.UserId, senderSession, adminMsg, message.Text); // RuCM changes — CFB-18: keep the player-facing body separately from the staff rendering.
+            if (!senderSession.Channel.IsConnected || _gameTicker.RoundId != round ||
+                senderAHelpAdmin && CMUAhelpAdminData(senderSession)?.HasFlag(AdminFlags.Adminhelp) != true)
+                return;
+
+            var staffReply = senderAHelpAdmin && !personalChannel && !message.AdminOnly;
+            if ((message.ExpectedTicket != 0 &&
+                (_cmuTickets.GetTicket(message.UserId) is not { Status: not CMUTicketStatus.Closed } active ||
+                 active.Id != message.ExpectedTicket)) ||
+                (message.ReopenTicket != 0 && (!personalChannel || message.AdminOnly ||
+                    !_cmuTickets.TryPlayerReopen(senderSession.UserId, message.ReopenTicket, message.ReopenRevision))))
+            {
+                RaiseNetworkEvent(new BwoinkTextMessage(message.UserId, SystemUserId,
+                    Loc.GetString("cmu-ahelp-message-stale"), playSound: false), senderSession.Channel);
+                return;
+            }
+
+            _activeConversations[message.UserId] = DateTime.Now;
+            var admins = GetTargetAdmins();
+            _cmuTickets.OnMessageAccepted(message.UserId, senderSession, adminMsg, message.Text,
+                requestDetails: staffReply && message.RequestDetails,
+                minutesAgo: personalChannel ? message.MinutesAgo : 0);
+            // CMU14 End
 
             // Notify all admins
             foreach (var channel in admins)

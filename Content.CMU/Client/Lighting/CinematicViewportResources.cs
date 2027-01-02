@@ -1,3 +1,4 @@
+using System.Numerics;
 using Content.Client.CMU14.Lighting.Configuration;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
@@ -91,7 +92,7 @@ internal sealed class CinematicViewportResources : IDisposable
         }
     }
 
-    public bool EnsureSize(Vector2i size, MapId map, Vector2i? nativeLightSize = null)
+    public bool EnsureSize(Vector2i size, MapId map, Vector2i? nativeLightSize = null, Vector2? renderScale = null)
     {
         if (AllocationFailed || size.X <= 0 || size.Y <= 0)
             return false;
@@ -105,12 +106,16 @@ internal sealed class CinematicViewportResources : IDisposable
         var requestedLightSize = nativeLightSize ?? new Vector2i((size.X + 1) / 2, (size.Y + 1) / 2);
         if (_quality.Irradiance && (requestedLightSize.X <= 0 || requestedLightSize.Y <= 0))
             return false;
-        if (_size == size && (!_quality.Irradiance || _nativeLightSize == requestedLightSize))
+        // Sample each live RSI texel before downsampling. With fractional coverage Clyde
+        // rounds the two sides of the crop separately and can skip a whole bright row.
+        var scale = Vector2.Max(renderScale ?? Vector2.One, Vector2.One);
+        var seedSize = new Vector2i((int) MathF.Ceiling(size.X / scale.X), (int) MathF.Ceiling(size.Y / scale.Y));
+        if (_size == size && Emission.Size == seedSize && (!_quality.Irradiance || _nativeLightSize == requestedLightSize))
             return true;
         DisposeTargets();
         try
         {
-            CreateTargets(size, requestedLightSize);
+            CreateTargets(size, requestedLightSize, seedSize);
         }
         catch (TargetAllocationException e)
         {
@@ -122,16 +127,14 @@ internal sealed class CinematicViewportResources : IDisposable
         return true;
     }
 
-    private void CreateTargets(Vector2i size, Vector2i nativeLightSize)
+    private void CreateTargets(Vector2i size, Vector2i nativeLightSize, Vector2i seedSize)
     {
         Blockers = Create(size, "blockers", RenderTargetColorFormat.Rgba8);
-        // Intrinsic RSI texels remain crisp with nearest sampling; a 2x/3x viewport does
-        // not require a full-size HDR copy of each original pixel-art luminous element.
-        Emission = Create(new Vector2i((size.X + 1) / 2, (size.Y + 1) / 2), "emission", filter: false);
+        Emission = Create(seedSize, "emission", filter: false);
         var reduced = new Vector2i(Math.Max(1, (size.X + _quality.ResolutionDivisor - 1) / _quality.ResolutionDivisor),
             Math.Max(1, (size.Y + _quality.ResolutionDivisor - 1) / _quality.ResolutionDivisor));
         // Two independent radiance fields, one target transition and one clear.
-        OpticalSeeds = Create(new Vector2i(reduced.X * 2, reduced.Y), "optical-seeds");
+        OpticalSeeds = Create(new Vector2i(seedSize.X * 2, seedSize.Y), "optical-seeds");
         if (_quality.Irradiance)
         {
             Irradiance = Create(reduced, "irradiance");
@@ -148,14 +151,19 @@ internal sealed class CinematicViewportResources : IDisposable
             // One filtered mask per viewport. R accumulates smoke, G holds exposure to weather.
             Density = Create(new Vector2i((size.X + 3) / 4, (size.Y + 3) / 4), "density");
         }
+        // The first two levels read the two seed fields independently. Use integer
+        // reductions (1:1 or 2:1, then 2:1 or 4:1) so the filter covers every row.
+        var bloomSize = reduced.X < seedSize.X
+            ? new Vector2i((seedSize.X + 1) / 2, (seedSize.Y + 1) / 2)
+            : seedSize;
         Pyramid = new IRenderTexture[_quality.BloomLevels];
         for (var i = 0; i < Pyramid.Length; i++)
         {
             // High/Ultra: keep the last blur at the preceding resolution.
             // One more reduction makes single lamps expand into large bilinear squares.
             if (i > 0 && (i < Pyramid.Length - 1 || _quality.Level < 3))
-                reduced = new Vector2i(Math.Max(1, (reduced.X + 1) / 2), Math.Max(1, (reduced.Y + 1) / 2));
-            Pyramid[i] = Create(reduced, $"bloom-{i}");
+                bloomSize = new Vector2i((bloomSize.X + 1) / 2, (bloomSize.Y + 1) / 2);
+            Pyramid[i] = Create(bloomSize, $"bloom-{i}");
         }
     }
 

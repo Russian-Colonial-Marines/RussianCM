@@ -220,7 +220,12 @@ public sealed partial class ServerApi
     }
 
     internal (bool Online, string? Character, string? Role) NexusLiveProfile(NexusStaffAccess staff, NetUserId user)
+        => NexusLiveProfile(staff, user, out _);
+
+    private (bool Online, string? Character, string? Role) NexusLiveProfile(NexusStaffAccess staff, NetUserId user,
+        out JobPrototype? visibleJob)
     {
+        visibleJob = null;
         var online = _playerManager.TryGetSessionById(user, out var session);
         if (!online || session?.AttachedEntity == null || !staff.Data.HasFlag(AdminFlags.ViewNotes | AdminFlags.PlayerList) ||
             !_entityManager.System<SharedMindSystem>().TryGetMind(user, out var mindId, out var mind) ||
@@ -229,6 +234,7 @@ public sealed partial class ServerApi
             !job.SetPreference)
             return (online, null, null);
 
+        visibleJob = job;
         return (true, mind.CharacterName, KabanJobCatalog.DisplayName(job));
     }
 

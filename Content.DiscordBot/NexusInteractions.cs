@@ -241,7 +241,8 @@ internal static class NexusInteractions
                 if (interaction is SocketModal form)
                 {
                     string Field(string name) => form.Data.Components.FirstOrDefault(c => c.CustomId == name)?.Value ?? "";
-                    step = NexusForms.Read(step, Field("text"), Field("character"), Field("round"), Field("duration"));
+                    step = NexusForms.Read(step, Field("text"), Field("character"), Field("round"), Field("duration"),
+                        Field("ticket-option"));
                 }
                 result = prepared ?? await workflow.Run(actor, step, avatar, export);
             }

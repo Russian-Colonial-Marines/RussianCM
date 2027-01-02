@@ -163,7 +163,12 @@ internal sealed class CinematicBloomRenderer : IDisposable
             var seed = BindSeed(source, sourceIndex * 12 + _seedPass * 4 + i, region, authored);
             seed.SetParameter("sprite_emission", true);
             layer.GetLayerDrawMatrix(direction, out var layerMatrix);
-            _frame.SetWorldTransform(layerMatrix * spriteMatrix);
+            // Snap the sprite once, so half-pixel camera positions cannot round its
+            // opposite edges in different directions. Keep the world pose for shadows.
+            var matrix = layerMatrix * spriteMatrix;
+            var raster = matrix * _frame.WorldToTarget;
+            raster.Translation = raster.Translation.Rounded();
+            _frame.Handle.SetTransform(raster);
             _frame.Handle.UseShader(seed);
             var size = texture.Size / (float) EyeManager.PixelsPerMeter;
             var min = new Vector2(region.X, region.Y);
@@ -173,7 +178,6 @@ internal sealed class CinematicBloomRenderer : IDisposable
                 region.Z * texture.Width, (1f - region.Y) * texture.Height);
             if (!located)
             {
-                var matrix = layerMatrix * spriteMatrix;
                 var localAxis = quad.Width >= quad.Height ? Vector2.UnitX : Vector2.UnitY;
                 var axis = Vector2.TransformNormal(localAxis, matrix);
                 luminous = new LuminousShape(Vector2.Transform(quad.Center, matrix), Vector2.Normalize(axis),

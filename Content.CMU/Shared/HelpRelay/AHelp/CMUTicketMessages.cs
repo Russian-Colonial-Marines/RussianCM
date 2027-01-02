@@ -32,7 +32,7 @@ public sealed record CMUTicketMessageEntry(
 /// ticket; like the acknowledgement it survives a later claim or unclaim.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed record CMUTicketInfo(
+public sealed partial record CMUTicketInfo(
     int Id,
     NetUserId Player,
     string PlayerName,
@@ -49,23 +49,31 @@ public sealed record CMUTicketInfo(
     string? CloseReason)
 {
     public string[] Viewers { get; init; } = [];
+    public DateTime? WaitingSince { get; init; }
+    public bool WaitingForPlayer { get; init; }
+    public int MinutesAgo { get; init; }
+    public int? IncidentId { get; init; }
+    public string? Handoff { get; init; }
+    public CMUTicketOutcome? Outcome { get; init; }
+    public ulong Revision { get; init; }
+    public CMUTicketKey Key => new(Player, Id, Revision);
 }
 
 [Serializable, NetSerializable]
-public sealed class CMUTicketViewedEvent(NetUserId player, int ticket) : EntityEventArgs
+public sealed class CMUTicketViewedEvent(CMUTicketKey key) : EntityEventArgs
 {
-    public readonly NetUserId Player = player;
-    public readonly int Ticket = ticket;
+    public readonly CMUTicketKey Key = key;
 }
 
 [Serializable, NetSerializable]
 public sealed record CMUTicketScore(string Name, int Claims, int Resolved);
 
 [Serializable, NetSerializable]
-public sealed class CMUTicketStaffEvent(CMUTicketScore[] scores, NetUserId[] watched) : EntityEventArgs
+public sealed class CMUTicketStaffEvent(CMUTicketScore[] scores, NetUserId[] watched, string[] admins) : EntityEventArgs
 {
     public readonly CMUTicketScore[] Scores = scores;
     public readonly NetUserId[] Watched = watched;
+    public readonly string[] Admins = admins;
 }
 
 /// <summary>
@@ -106,46 +114,79 @@ public sealed class CMUTicketSnapshotRequestEvent : EntityEventArgs
 }
 
 [Serializable, NetSerializable]
-public sealed class CMUTicketClaimRequestEvent : EntityEventArgs
+public enum CMUTicketOutcome : byte
 {
-    public readonly NetUserId Player;
-
-    public CMUTicketClaimRequestEvent(NetUserId player)
-        => Player = player;
+    Resolved,
+    NoViolation,
+    IC,
+    InsufficientEvidence,
+    Escalated,
+    Duplicate,
+    Technical,
 }
 
 /// <summary>
-/// Client to server: send the player the canned "seen, will be handled" reply and claim the ticket.
+/// Capture this when opening an action dialog. Even a reused ticket number in a new round
+/// will have a different revision, as will an incident whose membership or messages changed.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed class CMUTicketAcknowledgeRequestEvent : EntityEventArgs
-{
-    public readonly NetUserId Player;
+public readonly record struct CMUTicketKey(NetUserId Player, int Id, ulong Revision);
 
-    public CMUTicketAcknowledgeRequestEvent(NetUserId player)
-        => Player = player;
+[Serializable, NetSerializable]
+public sealed class CMUTicketClaimRequestEvent(CMUTicketKey key) : EntityEventArgs
+{
+    public readonly CMUTicketKey Key = key;
 }
 
 [Serializable, NetSerializable]
-public sealed class CMUTicketUnclaimRequestEvent : EntityEventArgs
+public sealed class CMUTicketAcknowledgeRequestEvent(CMUTicketKey key) : EntityEventArgs
 {
-    public readonly NetUserId Player;
-
-    public CMUTicketUnclaimRequestEvent(NetUserId player)
-        => Player = player;
+    public readonly CMUTicketKey Key = key;
 }
 
 [Serializable, NetSerializable]
-public sealed class CMUTicketCloseRequestEvent : EntityEventArgs
+public sealed class CMUTicketUnclaimRequestEvent(CMUTicketKey key, string note = "") : EntityEventArgs
 {
-    public readonly NetUserId Player;
-    public readonly string Reason;
+    public readonly CMUTicketKey Key = key;
+    public readonly string Note = note;
+}
 
-    public CMUTicketCloseRequestEvent(NetUserId player, string reason)
-    {
-        Player = player;
-        Reason = reason;
-    }
+[Serializable, NetSerializable]
+public sealed class CMUTicketCloseRequestEvent(
+    CMUTicketKey key, string reason, CMUTicketOutcome outcome, bool incident = false) : EntityEventArgs
+{
+    public readonly CMUTicketKey Key = key;
+    public readonly string Reason = reason;
+    public readonly CMUTicketOutcome Outcome = outcome;
+    public readonly bool Incident = incident;
+}
+
+[Serializable, NetSerializable]
+public sealed class CMUTicketHandoffRequestEvent(CMUTicketKey key, string assignee, string note) : EntityEventArgs
+{
+    public readonly CMUTicketKey Key = key;
+    public readonly string Assignee = assignee;
+    public readonly string Note = note;
+}
+
+[Serializable, NetSerializable]
+public sealed class CMUTicketLinkRequestEvent(CMUTicketKey key, CMUTicketKey other) : EntityEventArgs
+{
+    public readonly CMUTicketKey Key = key;
+    public readonly CMUTicketKey Other = other;
+}
+
+[Serializable, NetSerializable]
+public sealed class CMUTicketUnlinkRequestEvent(CMUTicketKey key) : EntityEventArgs
+{
+    public readonly CMUTicketKey Key = key;
+}
+
+[Serializable, NetSerializable]
+public sealed class CMUTicketNoteRequestEvent(CMUTicketKey key, string note) : EntityEventArgs
+{
+    public readonly CMUTicketKey Key = key;
+    public readonly string Note = note;
 }
 
 public static class CMUTicketLimits
@@ -154,6 +195,7 @@ public static class CMUTicketLimits
     /// Longest close reason the server accepts, after trimming.
     /// </summary>
     public const int MaxCloseReasonLength = 500;
+    public const int ReopenMinutes = 5;
 
     /// <summary>
     /// Lines kept per player channel, on the server and in the admin client mirror. The oldest are dropped first.

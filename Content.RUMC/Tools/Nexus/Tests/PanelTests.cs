@@ -196,7 +196,8 @@ public sealed class PanelTests
         var customId = button?.CustomId ?? menu.CustomId;
         var form = NexusForms.Create(store.Take(Actor, customId, option)!, option == null ? customId : $"{customId}.{option}");
         Assert.That(store.Take(Actor + 1, form.CustomId, null, true), Is.Null);
-        var request = NexusForms.Read(store.Take(Actor, form.CustomId, null, true)!, " Проверка\nтекста ");
+        var request = NexusForms.Read(store.Take(Actor, form.CustomId, null, true)!, " Проверка\nтекста ",
+            ticketOption: action == "close" ? "1" : "");
         Assert.That(store.Take(Actor, form.CustomId, null, true), Is.Null);
         Assert.Throws<NexusNotice>(() => NexusWorkflow.Mutation(request));
         var writes = 0;

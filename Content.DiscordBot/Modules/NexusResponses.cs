@@ -66,6 +66,7 @@ internal static class NexusResponses
             HttpStatusCode.NotFound => route switch
             {
                 "tickets/archive" => "Архив обращения недоступен. Он появится только для раундов с включённым архивированием.",
+                "tickets/self/archive" => "Нет доступной личной переписки за этот раунд.",
                 "tickets/history" => "Обращение или игрок не найдены в текущем раунде. Проверь номер через /nexus tickets.",
                 "profile/character" => "Этот персонаж изменён или удалён. Обнови список персонажей.",
                 "project" => "Материал изменился. Открой раздел заново.",

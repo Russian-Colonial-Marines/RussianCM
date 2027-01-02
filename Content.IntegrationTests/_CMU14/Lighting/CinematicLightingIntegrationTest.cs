@@ -159,6 +159,43 @@ public sealed class CinematicLightingIntegrationTest : GameTest
     }
 
     [Test]
+    public async Task ThinEmitterRowsSurviveCameraMotionAtEveryPreset()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var clyde = Client.ResolveDependency<IClyde>();
+            var mask = CProtoMan.Index<CMUCinematicEmissionMaskPrototype>("CMUTubeMask");
+            var crop = mask.Directions[RsiDirection.South];
+            var height = (crop.W - crop.Y) * mask.FrameSize.Y;
+            foreach (var level in new[] { 1, 2, 3, 4 })
+            {
+                using var resources = new CinematicViewportResources(clyde, CEntMan, CProtoMan,
+                    Client.ResolveDependency<IResourceCache>(), Client.ResolveDependency<ITileDefinitionManager>(),
+                    Client.ResolveDependency<IConfigurationManager>(), CinematicLightingQuality.For(level));
+                var size = new Vector2i(672, 480);
+                foreach (var scale in new[] { 1, 2, 3, 1 })
+                {
+                    // A fixed physical size can be reused with a different logical view.
+                    resources.EnsureSize(size, new MapId(1), renderScale: new Vector2(scale));
+                    Assert.That(resources.OpticalSeeds.Size.X, Is.EqualTo(resources.Emission.Size.X * 2));
+                    Assert.That(resources.OpticalSeeds.Size.Y, Is.EqualTo(resources.Emission.Size.Y));
+                    Assert.That(resources.Pyramid[0].Size.Y, Is.AnyOf(size.Y / scale, size.Y / scale / 2));
+                    Assert.That(resources.Pyramid[1].Size.Y, Is.EqualTo(resources.Pyramid[0].Size.Y / 2));
+                    var pixelsPerTexel = scale * resources.Emission.Size.Y / (float) size.Y;
+                    // Clyde snaps both ends of a crop before nearest sampling. A single
+                    // bright row in ptube1 must survive every phase of a one-tile pan.
+                    for (var step = 0; step < 128; step++)
+                    {
+                        var start = step * 0.25f * pixelsPerTexel;
+                        var rows = MathF.Floor(start + height * pixelsPerTexel + 0.5f) - MathF.Floor(start + 0.5f);
+                        Assert.That(rows, Is.EqualTo(height), $"Preset {level}, scale {scale}, pan step {step}");
+                    }
+                }
+            }
+        });
+    }
+
+    [Test]
     public async Task EachTubeCropContainsAnEmittingStripeInAllFourDirections()
     {
         await Client.WaitAssertion(() =>
@@ -1283,7 +1320,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                 CEntMan, CProtoMan, Client.ResolveDependency<IResourceCache>(),
                 Client.ResolveDependency<ITileDefinitionManager>(), Client.ResolveDependency<IConfigurationManager>(),
                 CinematicLightingQuality.For(3)));
-            resources.EnsureSize(new Vector2i(65, 33), new MapId(1));
+            resources.EnsureSize(new Vector2i(65, 33), new MapId(1), renderScale: new Vector2(2f));
             Assert.That(resources.Pyramid[0].Size, Is.EqualTo(new Vector2i(33, 17)));
             Assert.That(resources.Emission.Size, Is.EqualTo(new Vector2i(33, 17)));
             Assert.That(resources.OpticalSeeds.Size, Is.EqualTo(new Vector2i(66, 17)),
@@ -1313,7 +1350,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             Assert.That(clears.Count(clear => clear == CinematicRenderContext.RadianceClearColor), Is.EqualTo(5),
                 "Core, packed optical seeds, irradiance, reflections and atmosphere use HDR RGB.");
             var count = targets.Count;
-            resources.EnsureSize(new Vector2i(65, 33), new MapId(1));
+            resources.EnsureSize(new Vector2i(65, 33), new MapId(1), renderScale: new Vector2(2f));
             Assert.That(targets.Count, Is.EqualTo(count), "Steady rendering reuses its targets.");
             resources.EnsureSize(new Vector2i(37, 19), new MapId(2));
             for (var i = 0; i < count; i++)

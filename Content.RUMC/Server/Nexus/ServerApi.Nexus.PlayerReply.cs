@@ -23,7 +23,8 @@ public sealed partial class ServerApi
     // No channel, sender, sound or staff-only switches can be supplied by the caller.
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     internal sealed record NexusPlayerReplyRequest(Guid Instance, [property: JsonRequired] int Round,
-        [property: JsonRequired] int Id, Guid OperationId, string ExpectedActor, string ExpectedVersion, string Text);
+        [property: JsonRequired] int Id, Guid OperationId, string ExpectedActor, string ExpectedVersion, string Text,
+        bool Supplement = false);
 
     internal sealed record NexusPlayerReplyResult(HttpStatusCode Status, int Id = 0, int Round = 0,
         bool Opened = false, string? Version = null, bool StaffOnline = false);
@@ -144,6 +145,9 @@ public sealed partial class ServerApi
                 return new(HttpStatusCode.Conflict);
 
             cancel.ThrowIfCancellationRequested();
+            if (request.Supplement && (tickets.GetTicket(user) is not {} previous ||
+                !tickets.TryPlayerReopen(user, request.Id, previous.Revision)))
+                return new(HttpStatusCode.Conflict);
             var staffOnline = bwoink.DeliverNexusPlayerReply(user, account.LastSeenUserName, text, lines);
             var ticket = tickets.GetTicket(user)!;
             AuditNexus(actor, "ticket.self.reply", $"{round}/{ticket.Id}/{request.OperationId:D}");

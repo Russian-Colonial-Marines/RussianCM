@@ -38,7 +38,7 @@ public sealed partial class NexusTicketJournal
 
     private bool TrackMessage(CMUTicketInfo ticket, CMUTicketMessageEntry line)
     {
-        if (line.AdminOnly || line.TrueSender == SharedBwoinkSystem.SystemUserId)
+        if (line.AdminOnly || line.TrueSender == SharedBwoinkSystem.SystemUserId || ticket.Status == CMUTicketStatus.Closed)
             return false;
 
         if (IsAcknowledgement(ticket.Player, line))

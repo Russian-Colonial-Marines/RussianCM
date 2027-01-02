@@ -33,6 +33,13 @@ internal static class NexusForms
         var (title, label, limit) = step.Action switch
         {
             "ticket-number" => ("Открыть обращение", "Номер в текущем раунде", 12),
+            "personal-archive" => ("Мой архив", "Номер раунда", 10),
+            "link" => ("Объединение", "Номер второго обращения", 10),
+            "unlink" => ("Отделить обращение", "Подтверди номер текущего обращения", 10),
+            "incident-note" => ("Заметка инцидента", "Только для администрации", 500),
+            "incident-close" => ("Закрыть инцидент", "Итог для всех заявителей", 500),
+            "ask" => ("Запросить уточнение", "Вопрос для игрока", 1000),
+            "player-supplement" => ("Дополнить обращение", "Новые сведения по ситуации", 1000),
             "player-reply" => ("Сообщение администрации", "Что случилось и где? Укажи детали", 1000),
             "project-search" => ("Поиск по разделу", "Слово или фраза", 80),
             "public-search" => ("Открытый профиль", "Точное имя игрового аккаунта", 64),
@@ -61,6 +68,13 @@ internal static class NexusForms
         builder.WithTitle(title).AddTextInput(label, "text",
             limit > 80 ? TextInputStyle.Paragraph : TextInputStyle.Short,
             minLength: 1, maxLength: limit, required: true, value: step.Text.Length == 0 ? null : step.Text);
+        if (step.Action == "assign")
+            builder.AddTextInput("Заметка для сменщика", "ticket-option", TextInputStyle.Paragraph, required: false,
+                maxLength: 500, value: step.Handoff);
+        if (step.Action is "close" or "incident-close")
+            builder.AddTextInput("Категория итога от 1 до 7", "ticket-option", minLength: 1, maxLength: 1, required: true,
+                placeholder: "1 Решено, 2 Нет нарушения, 3 IC, 4 Мало данных, 5 Передано, 6 Дубликат, 7 Баг",
+                value: step.Outcome == null ? null : (Array.IndexOf(NexusCards.Outcomes, step.Outcome) + 1).ToString());
         if (step.NeedsDuration)
             builder.AddTextInput("Срок с момента подтверждения", "duration", placeholder: "30 мин, 2 ч, 7 д или бессрочно",
                 minLength: 2, maxLength: 24, required: true, value: step.Minutes == null ? null : Duration(step.Minutes.Value));
@@ -74,7 +88,8 @@ internal static class NexusForms
         return n;
     }
 
-    internal static NexusStep Read(NexusStep step, string text, string character = "", string round = "", string duration = "")
+    internal static NexusStep Read(NexusStep step, string text, string character = "", string round = "", string duration = "",
+        string ticketOption = "")
     {
         if (step.Action.StartsWith("case-", StringComparison.Ordinal))
             return NexusCases.Read(step, text);
@@ -92,6 +107,18 @@ internal static class NexusForms
                 text = $"round:{Positive(round, "Укажи положительный номер раунда.", view)}";
         }
 
+        if (step.Action == "personal-archive")
+        {
+            var id = Positive(text.TrimStart('#', '№').Trim(), "Укажи номер раунда.", view);
+            return new(new("tickets/self/archive", "Мой архив", $"round={id}", Back: view, ActorKey: view.ActorKey));
+        }
+        if (step.Action is "link" or "unlink")
+        {
+            var id = Positive(text.TrimStart('#', '№').Trim(), "Укажи номер обращения.", view);
+            if (step.Action == "link" && id == view.Ticket || step.Action == "unlink" && id != view.Ticket)
+                throw new NexusNotice("Проверь номер обращения.", view);
+            return step with { Text = $"№{id}", OtherId = id, OtherRevision = null, OtherName = null, OtherMembers = null };
+        }
         if (step.Action == "ticket-number")
         {
             var id = Positive(text.TrimStart('#', '№').Trim(), "Укажи номер, например 42.", view);
@@ -114,7 +141,7 @@ internal static class NexusForms
             "find" or "assign" or "log-search" or "penalty-lookup" or "project-search" => 80,
             "role-search" => 60,
             "public-search" => 64,
-            "close" or "reopen" => 500,
+            "close" or "reopen" or "incident-close" or "incident-note" => 500,
             _ => 1000,
         };
         if (text.Length == 0 && step.Action != "log-search" || text.Any(char.IsControl) || text.Length > maxLength)
@@ -138,6 +165,21 @@ internal static class NexusForms
                 Back: view.Route == "profile/public" ? view.Back ?? NexusView.Profile : view));
         if (step.Action == "project-search")
             return new(view with { Query = view.Query.Split('&')[0] + "&q=" + Uri.EscapeDataString(text), Page = 0 });
+
+        if (step.Action == "assign")
+        {
+            var note = ticketOption.Trim().ReplaceLineEndings(" ").Replace('\t', ' ');
+            if (note.Length > 500 || note.Any(char.IsControl))
+                throw new NexusNotice("Заметка для сменщика ограничена 500 символами.", view);
+            return step with { Text = text, Handoff = note };
+        }
+        if (step.Action is "close" or "incident-close")
+        {
+            var code = Positive(ticketOption, "Выбери категорию от 1 до 7.", view);
+            if (code > NexusCards.Outcomes.Length)
+                throw new NexusNotice("Выбери категорию от 1 до 7.", view);
+            return step with { Text = text, Outcome = NexusCards.Outcomes[code - 1] };
+        }
 
         return step with { Text = text, Minutes = step.NeedsDuration ? ParseDuration(duration, view) : null };
     }
@@ -182,6 +224,14 @@ internal static class NexusForms
             "reply" when view.Online == false => ("Ответ игроку вне игры", "Отправить игроку", "Игрок вне игры. Текст будет доступен в «Моём ахелпе» до конца раунда."),
             "player-reply" => ("Сообщение администрации", "Отправить", "Сообщение увидят сотрудники, работающие с ахелпами. Не отправляй пароли и личные данные."),
             "reply" => ("Ответ игроку", "Отправить игроку", "Сообщение попадёт в игровой ахелп."),
+            "ask" => ("Запросить уточнение", "Спросить игрока", "Вопрос увидит игрок. Обращение перейдёт в очередь «Ждём игрока»."),
+            "player-supplement" => ("Дополнить обращение", "Открыть и дополнить", "В течение 5 минут после закрытия можно дополнить то же обращение."),
+            "link" => ("Объединить обращения", "Объединить",
+                $"Второй заявитель · {NexusLabels.SafeText(step.OtherName, 70)} · №{step.OtherId}\n" +
+                $"Первая группа · {view.Members}\nВторая группа · {step.OtherMembers}\nПереписки останутся раздельными."),
+            "unlink" => ("Отделить обращение", "Отделить", $"Отделить обращение от инцидента №{view.Incident}."),
+            "incident-note" => ("Заметка инцидента", "Сохранить для админов", $"Только для сотрудников · инцидент №{view.Incident} · {view.Members}"),
+            "incident-close" => ("Закрыть весь инцидент", "Закрыть все обращения", $"Итог получат все заявители по инциденту №{view.Incident} · {view.Members}"),
             "comment" => ("Служебный комментарий", "Сохранить для админов", "Только для администрации. Игрок этот комментарий не увидит."),
             "close" => ("Закрытие обращения", "Закрыть обращение", "Игрок увидит причину закрытия."),
             "reopen" => ("Возврат в очередь", "Открыть заново", "Обращение снова будет свободным."),
@@ -195,17 +245,26 @@ internal static class NexusForms
             "pardon" => ($"Снять наказание №{step.NoteId}", "Снять наказание", "Ограничение для этого аккаунта будет снято."),
             _ => throw new ArgumentOutOfRangeException(nameof(step)),
         };
-        var target = step.Action == "player-reply" ? "Мой ахелп" : NexusLabels.SafeText(view.Account, 65);
+        var target = step.Action is "player-reply" or "player-supplement" ? "Мой ахелп" : NexusLabels.SafeText(view.Account, 65);
         if (view.Ticket > 0)
             target += $" · №{view.Ticket} · {NexusLabels.RoundLabel(view.Round)}";
         if (step.ExistingPenalty is { } current)
             scope = $"{current}\n\n{scope}";
         if (step.Minutes is { } minutes)
             scope += $"\nСрок **{Duration(minutes)}**";
-        var destructive = step.Penalty || step.Action is "close" or "archive-note" or "edit-note";
+        if (step.Action is "close" or "incident-close")
+            scope += $"\nИтог · {NexusCards.OutcomeLabel(step.Outcome)}";
+        if (step.Action == "assign" && !string.IsNullOrWhiteSpace(step.Handoff))
+            scope += $"\nЗаметка для сменщика · {NexusLabels.SafeText(step.Handoff, 600)}";
+        var destructive = step.Penalty || step.Action is "close" or "incident-close" or "archive-note" or "edit-note";
+        var description = $"**{target}**\n{scope}";
+        if (step.Action != "link")
+            description += $"\n\n{NexusLabels.SafeText(step.Text, 3000)}";
+        if (description.Length > EmbedBuilder.MaxDescriptionLength)
+            throw new NexusNotice("Список обращений слишком длинный для подтверждения в Discord. Открой инцидент в игре.", view);
         var card = new EmbedBuilder().WithAuthor("RuCM Nexus · Проверь перед отправкой")
             .WithTitle(title)
-            .WithDescription($"**{target}**\n{scope}\n\n{NexusLabels.SafeText(step.Text, 3000)}")
+            .WithDescription(description)
             .WithColor(new Color(destructive ? 0xD1574Cu : step.Action == "reply" ? 0x3574D4u : 0xD6A149u))
             .WithFooter("Подтверждение действует 2 минуты").Build();
         var panel = new NexusPanel(card);

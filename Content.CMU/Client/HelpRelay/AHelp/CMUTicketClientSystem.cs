@@ -35,17 +35,21 @@ public sealed class CMUTicketClientSystem : EntitySystem
         SubscribeNetworkEvent<CMUTicketStaffEvent>(ev =>
         {
             Scores = ev.Scores;
+            Admins = ev.Admins;
             Watched.Clear();
             Watched.UnionWith(ev.Watched);
             OnTicketsChanged?.Invoke();
         });
     }
 
+    public string[] Admins { get; private set; } = [];
+    public IEnumerable<CMUTicketInfo> Tickets => _tickets.Values;
+
     public CMUTicketScore[] Scores { get; private set; } = [];
     public readonly HashSet<NetUserId> Watched = new();
 
     public void Viewed(CMUTicketInfo ticket)
-        => RaiseNetworkEvent(new CMUTicketViewedEvent(ticket.Player, ticket.Id));
+        => RaiseNetworkEvent(new CMUTicketViewedEvent(ticket.Key));
 
     public CMUTicketInfo? GetTicket(NetUserId player)
         => _tickets.GetValueOrDefault(player);
@@ -67,16 +71,48 @@ public sealed class CMUTicketClientSystem : EntitySystem
         => RaiseNetworkEvent(new CMUTicketSnapshotRequestEvent());
 
     public void Acknowledge(NetUserId player)
-        => RaiseNetworkEvent(new CMUTicketAcknowledgeRequestEvent(player));
+    {
+        if (GetTicket(player) is { } ticket)
+            RaiseNetworkEvent(new CMUTicketAcknowledgeRequestEvent(ticket.Key));
+    }
 
     public void Claim(NetUserId player)
-        => RaiseNetworkEvent(new CMUTicketClaimRequestEvent(player));
+    {
+        if (GetTicket(player) is { } ticket)
+            RaiseNetworkEvent(new CMUTicketClaimRequestEvent(ticket.Key));
+    }
 
     public void Unclaim(NetUserId player)
-        => RaiseNetworkEvent(new CMUTicketUnclaimRequestEvent(player));
+    {
+        if (GetTicket(player) is { } ticket)
+            RaiseNetworkEvent(new CMUTicketUnclaimRequestEvent(ticket.Key));
+    }
 
     public void Close(NetUserId player, string reason)
-        => RaiseNetworkEvent(new CMUTicketCloseRequestEvent(player, reason));
+    {
+        if (GetTicket(player) is { } ticket)
+            Close(ticket.Key, reason, CMUTicketOutcome.Resolved, false);
+    }
+
+    public void Close(CMUTicketKey key, string reason, CMUTicketOutcome outcome, bool incident)
+        => RaiseNetworkEvent(new CMUTicketCloseRequestEvent(key, reason, outcome, incident));
+
+    public void Handoff(CMUTicketKey key, string assignee, string note)
+    {
+        if (string.IsNullOrEmpty(assignee))
+            RaiseNetworkEvent(new CMUTicketUnclaimRequestEvent(key, note));
+        else
+            RaiseNetworkEvent(new CMUTicketHandoffRequestEvent(key, assignee, note));
+    }
+
+    public void Link(CMUTicketKey key, CMUTicketKey other)
+        => RaiseNetworkEvent(new CMUTicketLinkRequestEvent(key, other));
+
+    public void Unlink(CMUTicketKey key) => RaiseNetworkEvent(new CMUTicketUnlinkRequestEvent(key));
+
+    public void AddNote(CMUTicketKey key, string note) => RaiseNetworkEvent(new CMUTicketNoteRequestEvent(key, note));
+
+    public void OpenLogs(CMUTicketKey key) => RaiseNetworkEvent(new CMUTicketLogsRequestEvent(key));
 
     private void OnSnapshot(CMUTicketSnapshotEvent ev)
     {

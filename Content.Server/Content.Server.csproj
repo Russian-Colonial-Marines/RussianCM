@@ -54,4 +54,13 @@
   <Import Project="..\RobustToolbox\Imports\Server.props" />
   <Import Project="..\RobustToolbox\Imports\Shared.props" />
   <Import Project="..\RobustToolbox\Imports\Packaging.props" />
+  <!-- CMU14 Begin: fail the server build when the Nexus control plane is excluded from Compile. -->
+  <Target Name="VerifyRuCMNexus" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_NexusRequired Include="..\Content.RUMC\Server\Nexus\Portal\NexusPortalSystem.cs;..\Content.RUMC\Server\Nexus\Portal\ServerApi.Nexus.Portal.cs;..\Content.RUMC\Server\Nexus\Portal\ServerApi.Nexus.Roster.cs;..\Content.RUMC\Server\Nexus\Portal\ServerApi.Nexus.Roles.cs;..\Content.RUMC\Server\Nexus\Portal\ServerApi.Nexus.Linking.cs;..\Content.RUMC\Server\Nexus\Portal\ServerApi.Nexus.Operations.cs" />
+      <_NexusRequired Remove="@(Compile)" MatchOnMetadata="FullPath" MatchOnMetadataOptions="PathLike" />
+    </ItemGroup>
+    <Error Condition="'@(_NexusRequired)' != ''" Text="RuCM Nexus is missing from the server build. Restore @(_NexusRequired)." />
+  </Target>
+  <!-- CMU14 End -->
 </Project>

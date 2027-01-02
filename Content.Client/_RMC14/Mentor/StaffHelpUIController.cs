@@ -323,6 +323,8 @@ public sealed partial class StaffHelpUIController : UIController, IOnSystemChang
         // which beats every stylesheet rule, so ButtonColorRed would have been added and never
         // drawn. See StaffHelpWindow.SetMentorUnread.
         _staffHelpWindow.SetMentorUnread(_unread);
+        if (_aHelp.HasUnreadAHelp) // CMU14: the admin card is already red by default.
+            _staffHelpWindow.AdminHelpButton.Text = Loc.GetString("cmu-ahelp-choice-unread");
 
         _staffHelpWindow.AdminHelpButton.OnPressed += _ =>
         {

@@ -40,6 +40,7 @@ public static class AdminLogsEuiMsg
 
         public string? Search { get; set; }
         public List<Guid>? Players { get; set; }
+        public DateTime? CMUIncidentTime { get; init; } // CMU14: initial AHelp search center in UTC.
         public bool InvertTypes { get; set; }
         public HashSet<LogType>? Types { get; set; }
     }

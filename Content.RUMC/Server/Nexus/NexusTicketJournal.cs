@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Content.Server.Administration;
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Events;
+using Content.Shared.Administration;
 using Content.Shared.CMU14.HelpRelay.AHelp;
 using Content.Shared.GameTicking;
 using Robust.Shared.ContentPack;
@@ -17,7 +18,8 @@ namespace Content.Server._RuMC14.Nexus;
 
 public sealed record NexusTicketJournalLine(int Round, int TicketId, Guid Player, DateTime Timestamp,
     string? PlayerName, string? Status, string? ClaimedBy, Guid? Author, string? Text, bool StaffOnly,
-    bool Acknowledgement = false);
+    bool Acknowledgement = false, string? PublicText = null, string? Outcome = null,
+    string? Mode = null, int? IncidentId = null, bool WaitingForPlayer = false);
 
 public sealed partial class NexusTicketJournal : EntitySystem
 {
@@ -37,7 +39,7 @@ public sealed partial class NexusTicketJournal : EntitySystem
 
     public override void Initialize()
     {
-        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _activity.Clear());
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => ResetTickets());
         SubscribeLocalEvent<RoundStartingEvent>(ev => MoveForumLobbyTickets(ev.Id));
         if (!int.TryParse(Environment.GetEnvironmentVariable("RUCM_NEXUS_AHELP_ARCHIVE_DAYS"), out var days) ||
             days is < 1 or > 365 || _resources.UserData.RootDir is not {} root)
@@ -72,15 +74,22 @@ public sealed partial class NexusTicketJournal : EntitySystem
 
     public void RecordStatus(CMUTicketInfo ticket, string? author = null, string? body = null, string? kind = "status")
     {
-        Advance(GetActivity(ticket));
+        var activity = GetActivity(ticket);
+        Advance(activity);
+        if (ticket.Status == CMUTicketStatus.Closed)
+            activity.WaitingSince = null;
         var round = _ticker.RoundId;
         if (_api.ForumFeed is {} feed && kind != null)
             RecordForumEvent(feed, ticket, round, DateTime.UtcNow, kind, author, body);
+        var line = new NexusTicketJournalLine(round, ticket.Id, ticket.Player.UserId, DateTime.UtcNow,
+            ticket.PlayerName, ticket.Status.ToString(), ticket.ClaimedByName, null, ticket.CloseReason, true,
+            PublicText: ticket.Status == CMUTicketStatus.Closed ? ticket.CloseReason : null,
+            Outcome: ticket.Outcome?.ToString(), Mode: _ticker.CurrentPreset?.ID ?? _ticker.Preset?.ID,
+            IncidentId: ticket.IncidentId, WaitingForPlayer: ticket.WaitingForPlayer);
+        MeasureLine(_current, line, ticket.OpenedAt.ToUniversalTime());
         if (round <= 0 || _directory == null)
             return;
 
-        var line = new NexusTicketJournalLine(round, ticket.Id, ticket.Player.UserId, DateTime.UtcNow,
-            ticket.PlayerName, ticket.Status.ToString(), ticket.ClaimedByName, null, ticket.CloseReason, true);
         Enqueue(line);
         _forum?.Queue(line);
     }
@@ -91,9 +100,15 @@ public sealed partial class NexusTicketJournal : EntitySystem
         var round = _ticker.RoundId;
         if (_api.ForumFeed is {} feed && !acknowledgement)
             RecordForumMessage(feed, ticket, round, line, author, body);
+        // The rendered admin line can contain staff identities and internal command links. Store
+        // the original public message separately so the personal archive never needs a fallback.
+        var entry = new NexusTicketJournalLine(round, ticket.Id, ticket.Player.UserId, line.SentAt.ToUniversalTime(),
+            null, null, null, line.TrueSender.UserId, line.Text, line.AdminOnly, acknowledgement,
+            PublicText: !line.AdminOnly && line.TrueSender != SharedBwoinkSystem.SystemUserId
+                ? line.PlayerVisibleText : null, IncidentId: ticket.IncidentId);
+        MeasureLine(_current, entry, ticket.OpenedAt.ToUniversalTime());
         if (round > 0 && _directory != null)
-            Enqueue(new NexusTicketJournalLine(round, ticket.Id, ticket.Player.UserId, line.SentAt.ToUniversalTime(),
-                null, null, null, line.TrueSender.UserId, line.Text, line.AdminOnly, acknowledgement));
+            Enqueue(entry);
     }
 
     private void Enqueue(NexusTicketJournalLine line)
@@ -180,6 +195,44 @@ public sealed partial class NexusTicketJournal : EntitySystem
         return tail.Reverse().Skip(offset).Take(limit).ToArray();
     }
 
+    internal bool ArchiveEnabled => _directory != null;
+
+    internal sealed record PersonalLine(int TicketId, DateTime SentAt, string Text, bool FromMe, bool Closed);
+
+    // Match the linked account before paging. Never return the journal DTO, even to its author:
+    // it also holds admin names, private markup, incident links and assignment metadata.
+    internal static PersonalLine? PersonalEntry(NexusTicketJournalLine line, Guid player)
+    {
+        if (player == Guid.Empty || line.Player != player || string.IsNullOrEmpty(line.PublicText))
+            return null;
+        if (line.Status == "Closed" && line.Author == null)
+            return new PersonalLine(line.TicketId, line.Timestamp, line.PublicText, false, true);
+        if (line.Status != null || line.StaffOnly || line.Author is not {} author || author == Guid.Empty)
+            return null;
+        return new PersonalLine(line.TicketId, line.Timestamp, line.PublicText, author == player, false);
+    }
+
+    internal async Task<object?> ReadPersonalAsync(int round, Guid player, int offset, int limit,
+        CancellationToken cancel)
+    {
+        if (!TryGetArchivePath(round, out var path))
+            return null;
+
+        var tail = new Queue<PersonalLine>();
+        var total = 0;
+        await foreach (var entry in ReadRoundAsync(path, round, cancel))
+        {
+            if (PersonalEntry(entry, player) is not {} line)
+                continue;
+            total++;
+            if (tail.Count == offset + limit)
+                tail.Dequeue();
+            tail.Enqueue(line);
+        }
+
+        return total == 0 ? null : new { round, total, history = tail.Reverse().Skip(offset).Take(limit).ToArray() };
+    }
+
     private bool TryGetArchivePath(int round, out string path)
     {
         path = _directory == null ? "" : RoundPath(round);
@@ -194,7 +247,8 @@ public sealed partial class NexusTicketJournal : EntitySystem
         using var reader = new StreamReader(file);
         while (await reader.ReadLineAsync(cancel) is {} raw)
         {
-            if (raw.Length > 48_000)
+            // Public and formatted copies can each contain 4000 escaped UTF-16 code units.
+            if (raw.Length > 96_000)
                 continue;
 
             NexusTicketJournalLine? entry;

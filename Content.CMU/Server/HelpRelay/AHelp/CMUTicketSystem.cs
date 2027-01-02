@@ -27,6 +27,9 @@ public enum CMUTicketActionResult : byte
     EmptyReason,
     AlreadyAcknowledged,
     AlreadyAnswered,
+    Stale,
+    InvalidAction,
+    NoAssignee,
 }
 
 /// <summary>
@@ -62,6 +65,12 @@ public sealed partial class CMUTicketSystem : EntitySystem
 
         SubscribeNetworkEvent<CMUTicketSnapshotRequestEvent>(OnSnapshotRequest);
         InitializeStaffTools();
+        InitializePlayerTickets();
+        SubscribeNetworkEvent<CMUTicketLogsRequestEvent>(OnTicketLogsRequest);
+        SubscribeNetworkEvent<CMUTicketLinkRequestEvent>(OnLinkRequest);
+        SubscribeNetworkEvent<CMUTicketUnlinkRequestEvent>(OnUnlinkRequest);
+        SubscribeNetworkEvent<CMUTicketHandoffRequestEvent>(OnHandoffRequest);
+        SubscribeNetworkEvent<CMUTicketNoteRequestEvent>(OnNoteRequest);
         SubscribeNetworkEvent<CMUTicketAcknowledgeRequestEvent>(OnAcknowledgeRequest);
         SubscribeNetworkEvent<CMUTicketClaimRequestEvent>(OnClaimRequest);
         SubscribeNetworkEvent<CMUTicketUnclaimRequestEvent>(OnUnclaimRequest);
@@ -101,7 +110,9 @@ public sealed partial class CMUTicketSystem : EntitySystem
     /// <paramref name="adminMessage"/> is the line exactly as admins receive it.
     /// </summary>
     public void OnMessageAccepted(NetUserId channel, ICommonSession sender, SharedBwoinkSystem.BwoinkTextMessage adminMessage, // RuCM changes — CFB-18
-        string? playerVisibleText = null) // RuCM changes — CFB-18
+        string? playerVisibleText = null,
+        bool requestDetails = false,
+        int minutesAgo = 0)
         => RecordMessage(channel,
             sender.UserId,
             sender.Name,
@@ -109,7 +120,9 @@ public sealed partial class CMUTicketSystem : EntitySystem
             adminMessage.AdminOnly,
             adminMessage.PlaySound,
             adminMessage.SentAt, // RuCM changes — CFB-18
-            playerVisibleText); // RuCM changes — CFB-18
+            playerVisibleText,
+            requestDetails,
+            minutesAgo);
 
     /// <summary>
     /// Stores one channel line, opening a ticket first when the player writes in their own channel
@@ -124,30 +137,53 @@ public sealed partial class CMUTicketSystem : EntitySystem
         bool adminOnly,
         bool playSound,
         DateTime sentAt, // RuCM changes — CFB-18
-        string? playerVisibleText = null) // RuCM changes — CFB-18
+        string? playerVisibleText = null,
+        bool requestDetails = false,
+        int minutesAgo = 0)
     {
         CMUTicketInfo? opened = null;
+        var previous = GetTicket(channel);
         if (sender == channel &&
             !adminOnly &&
-            (!_tickets.TryGetValue(channel, out var existing) || existing.Status == CMUTicketStatus.Closed))
+            (previous == null || previous.Status == CMUTicketStatus.Closed))
         {
-            opened = OpenTicket(channel, senderName, sentAt);
+            opened = OpenTicket(channel, senderName, sentAt, minutesAgo);
         }
         else if (sender != channel &&
                  !adminOnly &&
                  sender != SharedBwoinkSystem.SystemUserId &&
-                 _tickets.TryGetValue(channel, out var ticket) &&
-                 ticket.Status != CMUTicketStatus.Closed)
+                 previous is { Status: not CMUTicketStatus.Closed })
         {
             // Like the "opened" notice, the claim notice is echoed before admins and Discord get the line
             // itself, so it is stored first too and a replayed channel reads like the live one.
-            OnAdminReply(ticket, sender, senderName);
+            OnAdminReply(previous, sender, senderName);
         }
+
+        // A request for more information is a public staff reply. Internal comments must
+        // never clear or set this state, even when posted from a linked account.
+        if (!adminOnly && sender != SharedBwoinkSystem.SystemUserId &&
+            _tickets.TryGetValue(channel, out var current) && current.Status != CMUTicketStatus.Closed)
+        {
+            _tickets[channel] = current with
+            {
+                WaitingForPlayer = sender != channel && requestDetails,
+            };
+        }
+
+        // Publish the state transition before the message. The message's forum buttons
+        // must carry the latest version and do not need a second status message.
+        if (previous != null && opened == null && _tickets.TryGetValue(channel, out var changed) &&
+            (previous.ClaimedBy != changed.ClaimedBy || previous.AnsweredBy != changed.AnsweredBy ||
+             previous.WaitingForPlayer != changed.WaitingForPlayer))
+            _nexusJournal.RecordStatus(changed, kind: null);
 
         var publicBody = !adminOnly && playerVisibleText is { Length: <= MaxStoredTextLength } ? playerVisibleText : null; // RuCM changes — CFB-18
         AppendHistory(channel, new CMUTicketMessageEntry(sentAt, sender, text, adminOnly, playSound, publicBody), // RuCM changes — CFB-18
             senderName, playerVisibleText); // RuCM changes — CFB-18: original text never enters the player DTO for staff notes.
-        return opened;
+        if (_tickets.TryGetValue(channel, out var updated) && updated.Status != CMUTicketStatus.Closed)
+            PublishTicket(updated, notifyPlayer: !adminOnly);
+
+        return opened == null ? null : _tickets[channel];
     }
 
     /// <summary>
@@ -180,8 +216,6 @@ public sealed partial class CMUTicketSystem : EntitySystem
             _adminLog.Add(LogType.AdminMessage, LogImpact.Low,
                 $"{adminName:admin} claimed AHelp ticket #{ticket.Id} of {ticket.PlayerName:player} by replying");
         }
-
-        BroadcastUpdate(ticket, kind: null); // RuCM changes — CFB-18: the following reply carries this same change.
     }
 
     /// <summary>
@@ -245,7 +279,8 @@ public sealed partial class CMUTicketSystem : EntitySystem
     /// An acknowledged ticket stays acknowledged.
     /// Does not check permissions; network requests are checked before reaching here.
     /// </summary>
-    public CMUTicketActionResult TryClaim(NetUserId player, NetUserId admin, string adminName, string? assignedBy = null) // RuCM changes — CFB-18
+    public CMUTicketActionResult TryClaim(NetUserId player, NetUserId admin, string adminName,
+        string? assignedBy = null, string note = "")
     {
         if (!_tickets.TryGetValue(player, out var ticket))
             return CMUTicketActionResult.NoTicket;
@@ -256,12 +291,16 @@ public sealed partial class CMUTicketSystem : EntitySystem
         if (ticket.ClaimedBy == admin)
             return CMUTicketActionResult.AlreadyClaimed;
 
+        if (!ValidNote(note, optional: true))
+            return CMUTicketActionResult.InvalidAction;
+
         var previous = ticket.ClaimedBy != null ? ticket.ClaimedByName : null;
         ticket = ticket with
         {
             Status = CMUTicketStatus.Claimed,
             ClaimedBy = admin,
             ClaimedByName = adminName,
+            Handoff = string.IsNullOrWhiteSpace(note) ? ticket.Handoff : note.Trim(),
         };
         _tickets[player] = ticket;
 
@@ -270,6 +309,7 @@ public sealed partial class CMUTicketSystem : EntitySystem
             ? Loc.GetString("cmu-ahelp-ticket-admin-claimed", ("id", ticket.Id), ("admin", adminName))
             : Loc.GetString("cmu-ahelp-ticket-admin-takeover", ("id", ticket.Id), ("admin", adminName), ("previous", previous));
         AdminEcho(player, plain, adminName);
+        AddHandoffNote(ticket, assignedBy ?? adminName, note);
 
         SendToPlayer(player, BuildPlayerClaimText(admin, adminName));
 
@@ -283,7 +323,7 @@ public sealed partial class CMUTicketSystem : EntitySystem
     /// <summary>
     /// Returns a claimed ticket to the open queue. Any Adminhelp admin may release any claim.
     /// </summary>
-    public CMUTicketActionResult TryUnclaim(NetUserId player, NetUserId admin, string adminName)
+    public CMUTicketActionResult TryUnclaim(NetUserId player, NetUserId admin, string adminName, string note = "")
     {
         if (!_tickets.TryGetValue(player, out var ticket))
             return CMUTicketActionResult.NoTicket;
@@ -294,13 +334,17 @@ public sealed partial class CMUTicketSystem : EntitySystem
         if (ticket.ClaimedBy == null)
             return CMUTicketActionResult.NotClaimed;
 
+        if (!ValidNote(note, optional: true))
+            return CMUTicketActionResult.InvalidAction;
+
         var claimer = ticket.ClaimedByName ?? string.Empty;
         var plain = ticket.ClaimedBy == admin
             ? Loc.GetString("cmu-ahelp-ticket-admin-unclaimed", ("id", ticket.Id), ("admin", adminName))
             : Loc.GetString("cmu-ahelp-ticket-admin-unclaimed-other", ("id", ticket.Id), ("admin", adminName), ("previous", claimer));
 
-        ticket = ReleaseClaim(ticket);
+        ticket = ReleaseClaim(ticket with { Handoff = string.IsNullOrWhiteSpace(note) ? ticket.Handoff : note.Trim() });
         AdminEcho(player, plain, adminName);
+        AddHandoffNote(ticket, adminName, note);
         _adminLog.Add(LogType.AdminMessage, LogImpact.Low,
             $"{adminName:admin} unclaimed AHelp ticket #{ticket.Id} of {ticket.PlayerName:player} (was {claimer})");
         BroadcastUpdate(ticket, adminName, plain); // RuCM changes — CFB-18
@@ -310,14 +354,20 @@ public sealed partial class CMUTicketSystem : EntitySystem
     /// <summary>
     /// Closes the ticket. The trimmed reason must not be empty; it is sent to the player and logged.
     /// </summary>
-    public CMUTicketActionResult TryClose(NetUserId player, NetUserId admin, string adminName, string reason)
+    public CMUTicketActionResult TryClose(NetUserId player, NetUserId admin, string adminName, string reason,
+        CMUTicketOutcome outcome = CMUTicketOutcome.Resolved, bool incident = false)
     {
-        reason = reason.Trim();
+        if (!Enum.IsDefined(outcome))
+            return CMUTicketActionResult.InvalidAction;
+
+        reason = reason?.Trim() ?? "";
         if (reason.Length == 0)
             return CMUTicketActionResult.EmptyReason;
 
         if (reason.Length > CMUTicketLimits.MaxCloseReasonLength)
-            reason = reason[..CMUTicketLimits.MaxCloseReasonLength];
+            reason = reason[..(char.IsHighSurrogate(reason[CMUTicketLimits.MaxCloseReasonLength - 1])
+                ? CMUTicketLimits.MaxCloseReasonLength - 1
+                : CMUTicketLimits.MaxCloseReasonLength)];
 
         if (!_tickets.TryGetValue(player, out var ticket))
             return CMUTicketActionResult.NoTicket;
@@ -325,9 +375,33 @@ public sealed partial class CMUTicketSystem : EntitySystem
         if (ticket.Status == CMUTicketStatus.Closed)
             return CMUTicketActionResult.AlreadyClosed;
 
+        if (incident)
+        {
+            if (ticket.IncidentId is not { } incidentId)
+                return CMUTicketActionResult.InvalidAction;
+
+            // Resolve a stable set in one main-thread operation. Never copy a channel's chat
+            // into another player's result. A linked ticket can have a different owner.
+            var members = ActiveMembers(incidentId);
+            foreach (var member in members)
+                CloseTicket(member, admin, adminName, reason, outcome, notifyPeers: false);
+        }
+        else
+        {
+            CloseTicket(ticket, admin, adminName, reason, outcome, notifyPeers: true);
+        }
+        return CMUTicketActionResult.Success;
+    }
+
+    private void CloseTicket(CMUTicketInfo ticket, NetUserId admin, string adminName, string reason,
+        CMUTicketOutcome outcome, bool notifyPeers)
+    {
+        var player = ticket.Player;
         ticket = ticket with
         {
             Status = CMUTicketStatus.Closed,
+            WaitingForPlayer = false,
+            Outcome = outcome,
             ClosedAt = DateTime.Now,
             ClosedByName = adminName,
             CloseReason = reason,
@@ -342,8 +416,7 @@ public sealed partial class CMUTicketSystem : EntitySystem
 
         _adminLog.Add(LogType.AdminMessage, LogImpact.Low,
             $"{adminName:admin} closed AHelp ticket #{ticket.Id} of {ticket.PlayerName:player}: {reason}");
-        BroadcastUpdate(ticket, adminName, reason); // RuCM changes — CFB-18
-        return CMUTicketActionResult.Success;
+        BroadcastUpdate(ticket, adminName, reason, notifyPeers: notifyPeers);
     }
 
     /// <summary>
@@ -373,6 +446,9 @@ public sealed partial class CMUTicketSystem : EntitySystem
         _countedClaims.Clear();
         _history.Clear();
         _nextId = 1;
+        _nextIncident = 1;
+        _nexusJournal.ResetTickets();
+        ResetPlayerTickets();
 
         foreach (var admin in GetTicketAdmins())
         {
@@ -385,7 +461,7 @@ public sealed partial class CMUTicketSystem : EntitySystem
     /// channels: open and claimed tickets first, then the most recently active. Channels that never had a
     /// ticket this round are left out; admins online at the time saw them live.
     /// </summary>
-    public CMUTicketSnapshotEvent BuildSnapshot()
+    public CMUTicketSnapshotEvent BuildSnapshot(bool includeContext = true)
     {
         var channels = _tickets.Values
             .Where(t => _history.ContainsKey(t.Player))
@@ -399,7 +475,8 @@ public sealed partial class CMUTicketSystem : EntitySystem
             history[ticket.Player] = new List<CMUTicketMessageEntry>(_history[ticket.Player]);
         }
 
-        return new CMUTicketSnapshotEvent(_tickets.Values.ToList(), history);
+        var tickets = _tickets.Values.Select(ticket => includeContext ? ticket : ticket with { Context = null }).ToList();
+        return new CMUTicketSnapshotEvent(tickets, history);
     }
 
     private DateTime LastActivity(CMUTicketInfo ticket)
@@ -407,7 +484,7 @@ public sealed partial class CMUTicketSystem : EntitySystem
             ? lines[^1].SentAt
             : ticket.OpenedAt;
 
-    private CMUTicketInfo OpenTicket(NetUserId player, string playerName, DateTime openedAt)
+    private CMUTicketInfo OpenTicket(NetUserId player, string playerName, DateTime openedAt, int minutesAgo)
     {
         var ticket = new CMUTicketInfo(
             _nextId++,
@@ -423,12 +500,16 @@ public sealed partial class CMUTicketSystem : EntitySystem
             openedAt,
             null,
             null,
-            null);
+            null)
+        {
+            MinutesAgo = Math.Clamp(minutesAgo, 0, 60),
+        };
+        CaptureTicketContext(ref ticket);
         _tickets[player] = ticket;
 
         AdminEcho(player, Loc.GetString("cmu-ahelp-ticket-admin-opened", ("id", ticket.Id), ("player", playerName)), null);
         _adminLog.Add(LogType.AdminMessage, LogImpact.Low, $"AHelp ticket #{ticket.Id} opened for {playerName:player}");
-        BroadcastUpdate(ticket);
+        _nexusJournal.RecordStatus(ticket);
         return ticket;
     }
 
@@ -461,7 +542,7 @@ public sealed partial class CMUTicketSystem : EntitySystem
     /// Shows a ticket status line in the player's channel to every Adminhelp admin, stores it in the
     /// channel history and queues it on the Discord relay.
     /// </summary>
-    private void AdminEcho(NetUserId channel, string plainText, string? adminName)
+    private void AdminEcho(NetUserId channel, string plainText, string? adminName, bool relay = true)
     {
         var text = $"[color={EchoColor.ToHex()}]{FormattedMessage.EscapeText(plainText)}[/color]";
         var message = new SharedBwoinkSystem.BwoinkTextMessage(
@@ -478,7 +559,8 @@ public sealed partial class CMUTicketSystem : EntitySystem
             RaiseNetworkEvent(message, admin.Channel);
         }
 
-        _bwoink.CMURelayTicketLine(channel, adminName ?? Loc.GetString("cmu-ahelp-ticket-discord-system"), plainText);
+        if (relay)
+            _bwoink.CMURelayTicketLine(channel, adminName ?? Loc.GetString("cmu-ahelp-ticket-discord-system"), plainText);
     }
 
     /// <summary>
@@ -533,7 +615,7 @@ public sealed partial class CMUTicketSystem : EntitySystem
 
         var playerName = PlayerFacingAdminName(admin, adminName) ?? Loc.GetString("cmu-ahelp-ticket-acknowledge-anonymous");
         var playerText = $"[color={AdminNameColor.ToHex()}]{FormattedMessage.EscapeText(playerName)}[/color]: {body}";
-        RaiseNetworkEvent(new SharedBwoinkSystem.BwoinkTextMessage(player, admin, playerText, adminMessage.SentAt),
+        RaiseNetworkEvent(new SharedBwoinkSystem.BwoinkTextMessage(player, admin, playerText, adminMessage.SentAt, playSound: false),
             session.Channel);
     }
 
@@ -543,7 +625,7 @@ public sealed partial class CMUTicketSystem : EntitySystem
             return;
 
         var text = $"[color={EchoColor.ToHex()}]{FormattedMessage.EscapeText(plainText)}[/color]";
-        RaiseNetworkEvent(new SharedBwoinkSystem.BwoinkTextMessage(player, SharedBwoinkSystem.SystemUserId, text),
+        RaiseNetworkEvent(new SharedBwoinkSystem.BwoinkTextMessage(player, SharedBwoinkSystem.SystemUserId, text, playSound: false),
             session.Channel);
     }
 
@@ -554,6 +636,9 @@ public sealed partial class CMUTicketSystem : EntitySystem
             CMUTicketActionResult.AlreadyClaimed when acknowledging => "cmu-ahelp-ticket-error-acknowledge-claimed",
             CMUTicketActionResult.AlreadyAcknowledged => "cmu-ahelp-ticket-error-already-acknowledged",
             CMUTicketActionResult.AlreadyAnswered => "cmu-ahelp-ticket-error-already-answered",
+            CMUTicketActionResult.Stale => "cmu-ahelp-error-stale",
+            CMUTicketActionResult.NoAssignee => "cmu-ahelp-error-assignee",
+            CMUTicketActionResult.InvalidAction => "cmu-ahelp-error-action",
             CMUTicketActionResult.NoTicket => "cmu-ahelp-ticket-error-no-ticket",
             CMUTicketActionResult.AlreadyClosed => "cmu-ahelp-ticket-error-closed",
             CMUTicketActionResult.AlreadyClaimed => "cmu-ahelp-ticket-error-already-claimed",
@@ -577,19 +662,29 @@ public sealed partial class CMUTicketSystem : EntitySystem
     private IEnumerable<ICommonSession> GetTicketAdmins()
         => ((AdminManager) _adminManager).CMUAhelpAdmins;
 
-    private void BroadcastUpdate(CMUTicketInfo ticket, string? author = null, string? body = null, string? kind = "status") // RuCM changes — CFB-18
+    private void BroadcastUpdate(CMUTicketInfo ticket, string? author = null, string? body = null,
+        string? kind = "status", bool notifyPeers = true, bool notifyPlayer = true)
     {
         _nexusJournal.RecordStatus(ticket, author, body, kind); // RuCM changes — CFB-18
-        var ev = new CMUTicketUpdatedEvent(ticket);
+        PublishTicket(ticket, notifyPeers, notifyPlayer);
+    }
+
+    private void SendTicketToAdmins(CMUTicketInfo ticket)
+    {
+        var full = new CMUTicketUpdatedEvent(ticket);
+        CMUTicketUpdatedEvent? limited = null;
         foreach (var admin in GetTicketAdmins())
         {
-            RaiseNetworkEvent(ev, admin.Channel);
+            var update = CanViewContext(admin)
+                ? full
+                : limited ??= new CMUTicketUpdatedEvent(ticket with { Context = null });
+            RaiseNetworkEvent(update, admin.Channel);
         }
     }
 
     private void SendSnapshot(ICommonSession admin)
     {
-        RaiseNetworkEvent(BuildSnapshot(), admin.Channel);
+        RaiseNetworkEvent(BuildSnapshot(CanViewContext(admin)), admin.Channel);
         RaiseNetworkEvent(StaffData(), admin.Channel);
     }
 
@@ -605,7 +700,9 @@ public sealed partial class CMUTicketSystem : EntitySystem
         if (!IsTicketAdmin(admin))
             return;
 
-        SendFailure(admin, ev.Player, TryAcknowledge(ev.Player, admin.UserId, admin.Name), acknowledging: true);
+        SendFailure(admin, ev.Key.Player, IsCurrent(ev.Key)
+            ? TryAcknowledge(ev.Key.Player, admin.UserId, admin.Name)
+            : CMUTicketActionResult.Stale, acknowledging: true);
     }
 
     private void OnClaimRequest(CMUTicketClaimRequestEvent ev, EntitySessionEventArgs args)
@@ -614,7 +711,9 @@ public sealed partial class CMUTicketSystem : EntitySystem
         if (!IsTicketAdmin(admin))
             return;
 
-        SendFailure(admin, ev.Player, TryClaim(ev.Player, admin.UserId, admin.Name));
+        SendFailure(admin, ev.Key.Player, IsCurrent(ev.Key)
+            ? TryClaim(ev.Key.Player, admin.UserId, admin.Name)
+            : CMUTicketActionResult.Stale);
     }
 
     private void OnUnclaimRequest(CMUTicketUnclaimRequestEvent ev, EntitySessionEventArgs args)
@@ -623,7 +722,9 @@ public sealed partial class CMUTicketSystem : EntitySystem
         if (!IsTicketAdmin(admin))
             return;
 
-        SendFailure(admin, ev.Player, TryUnclaim(ev.Player, admin.UserId, admin.Name));
+        SendFailure(admin, ev.Key.Player, IsCurrent(ev.Key)
+            ? TryUnclaim(ev.Key.Player, admin.UserId, admin.Name, ev.Note)
+            : CMUTicketActionResult.Stale);
     }
 
     private void OnCloseRequest(CMUTicketCloseRequestEvent ev, EntitySessionEventArgs args)
@@ -632,7 +733,7 @@ public sealed partial class CMUTicketSystem : EntitySystem
         if (!IsTicketAdmin(admin))
             return;
 
-        SendFailure(admin, ev.Player, TryClose(ev.Player, admin.UserId, admin.Name, ev.Reason));
+        SendFailure(admin, ev.Key.Player, TryClose(ev.Key, admin.UserId, admin.Name, ev.Reason, ev.Outcome, ev.Incident));
     }
 
     private void OnRoundRestartCleanup(RoundRestartCleanupEvent ev)
@@ -641,9 +742,12 @@ public sealed partial class CMUTicketSystem : EntitySystem
     private void OnPermsChanged(AdminPermsChangedEventArgs args)
     {
         // Not args.Flags: entering in-game admin mode clears them, but the admin keeps the AHelp and their claims.
+        BroadcastStaff();
         if (!IsTicketAdmin(args.Player))
         {
             ReleaseClaimsBy(args.Player.UserId, args.Player.Name);
+            if (args.Player.Status == SessionStatus.InGame)
+                SendPersonalHistory(args.Player);
             return;
         }
 
@@ -661,9 +765,15 @@ public sealed partial class CMUTicketSystem : EntitySystem
         {
             case SessionStatus.InGame when IsTicketAdmin(args.Session):
                 SendSnapshot(args.Session);
+                BroadcastStaff();
+                break;
+            case SessionStatus.InGame:
+                SendPersonalHistory(args.Session);
                 break;
             case SessionStatus.Disconnected:
                 ReleaseClaimsBy(args.Session.UserId, args.Session.Name);
+                if (_onlineAdmins.Contains(args.Session.Name))
+                    BroadcastStaff();
                 break;
         }
     }

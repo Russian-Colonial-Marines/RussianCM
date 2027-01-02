@@ -412,7 +412,7 @@ public sealed partial class AdminLogsControl
         Around(anchor.AddSeconds(direction * seconds * 2));
     }
 
-    private void Around(DateTime center)
+    internal void Around(DateTime center)
     {
         _center = DateTime.SpecifyKind(center, DateTimeKind.Utc);
         var seconds = _seconds[_span.SelectedId];

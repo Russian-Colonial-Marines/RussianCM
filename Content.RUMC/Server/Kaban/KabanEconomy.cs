@@ -16,7 +16,8 @@ public sealed record KabanPolicy(Guid Actor, bool Manager, bool Senior, bool Sho
     bool Tts, bool Discord, string Server,
     string Round, bool Lobby, string[] CommandJobs, string[] AvailableJobs,
     bool VoiceAvailable = true, bool VoiceVerified = true, bool Forcing = false,
-    KabanForceOption[]? ForceOptions = null);
+    KabanForceOption[]? ForceOptions = null, bool DiscordReady = true,
+    string CaseFilter = "", string CaseSearch = "", int CaseOffset = 0);
 
 public sealed class KabanDenied(string key) : Exception(key);
 
@@ -64,6 +65,8 @@ public static partial class KabanEconomy
             return "cmu-kaban-tts-disabled";
         if (id is "discord" or "rename" && !policy.Discord)
             return "cmu-kaban-discord-disabled";
+        if (id is "discord" or "rename" && !policy.DiscordReady)
+            return "cmu-kaban-discord-offline";
         return "";
     }
 
@@ -121,7 +124,7 @@ public static partial class KabanEconomy
             case KabanAction.CancelRequest:
             {
                 var queued = await db.Set<KabanRoundRequest>().SingleOrDefaultAsync(q => q.Id == request.Item);
-                Require(queued != null && (queued.UserId == policy.Actor || policy.Manager), "cmu-kaban-forbidden");
+                Require(queued != null && queued.UserId == policy.Actor, "cmu-kaban-forbidden");
                 Require(queued!.Status == "queued");
                 queued.Status = "refunded";
                 target = queued.UserId;
@@ -131,9 +134,11 @@ public static partial class KabanEconomy
             case KabanAction.ApproveVoice:
             {
                 Require(policy.Manager && policy.Tts, "cmu-kaban-forbidden");
+                Require(request.Confirmed, "cmu-kaban-confirm-required");
                 Require(policy.VoiceVerified, "cmu-kaban-voice-unavailable");
                 var voice = await db.Set<KabanVoice>().SingleOrDefaultAsync(v => v.UserId == request.Target);
-                Require(voice != null && voice.Status == "pending");
+                Require(voice != null && voice.Status == "pending" && voice.PurchaseId == request.Item,
+                    "cmu-kaban-case-changed");
                 // Catalog membership and technical availability are checked by the TTS owner before this command.
                 Require(request.Text == voice!.Speaker && voice.Consent.Trim().Length >= 20);
                 voice.Status = "active";
@@ -154,37 +159,21 @@ public static partial class KabanEconomy
             case KabanAction.ApproveDiscord:
             {
                 Require(policy.Manager && policy.Discord, "cmu-kaban-forbidden");
+                Require(request.Confirmed, "cmu-kaban-confirm-required");
+                Require(policy.DiscordReady, "cmu-kaban-discord-offline");
                 var role = await db.Set<KabanDiscordRole>().SingleOrDefaultAsync(v => v.UserId == request.Target);
-                Require(role != null && role.Status == "pending");
-                role!.Status = "approved";
+                Require(role != null && role.Status == "pending" && role.PurchaseId == request.Item
+                    && role.Delivery == role.PurchaseId && role.LeaseUntil == 0, "cmu-kaban-case-changed");
+                await RequireDiscordLink(db, role);
+                role.Status = "approved";
                 target = role.UserId;
                 break;
             }
             case KabanAction.RejectPrivilege:
-            {
-                Require(policy.Manager, "cmu-kaban-forbidden");
-                Guid purchaseId;
-                if (request.Product == "voice")
-                {
-                    var voice = await db.Set<KabanVoice>().SingleAsync(v => v.UserId == request.Target);
-                    Require(voice.Status == "pending");
-                    voice.Status = "rejected";
-                    purchaseId = voice.PurchaseId;
-                }
-                else
-                {
-                    var role = await db.Set<KabanDiscordRole>().SingleAsync(v => v.UserId == request.Target);
-                    Require(role.Status == "pending");
-                    role.Status = role.RoleId.Length > 0 ? "active" : "rejected";
-                    role.Name = role.PreviousName;
-                    role.Color = role.PreviousColor;
-                    purchaseId = role.PurchaseId;
-                }
-                var purchase = await db.Set<KabanPurchase>().SingleAsync(p => p.Id == purchaseId);
-                target = request.Target;
-                await ChangeBalance(db, target, policy.Actor, purchase.Price, request.Operation, now, "privilege-refund");
+            case KabanAction.RefundPurchase:
+            case KabanAction.RetryDiscord:
+                target = await ResolvePurchase(db, policy, request, now);
                 break;
-            }
             case KabanAction.SetProduct:
             {
                 Require(policy.Senior && request.Amount > 0 && request.Amount <= 100000 && request.Confirmed,
@@ -258,10 +247,12 @@ public static partial class KabanEconomy
         };
         if (IsPriority(product.Id))
         {
-            Require(await db.Set<KabanToken>().CountAsync(t => t.UserId == policy.Actor && t.Status != "spent" && t.Expires > now) < 30,
-                "cmu-kaban-inventory-limit");
             var pack = product.Id.StartsWith("pack", StringComparison.Ordinal);
-            for (var i = 0; i < (pack ? 3 : 1); i++)
+            var quantity = pack ? 3 : 1;
+            var held = await db.Set<KabanToken>().CountAsync(t =>
+                t.UserId == policy.Actor && (t.Status == "available" || t.Status == "reserved") && t.Expires > now);
+            Require(held <= 30 - quantity, "cmu-kaban-inventory-limit");
+            for (var i = 0; i < quantity; i++)
                 db.Add(new KabanToken
                 {
                     Id = Guid.NewGuid(), UserId = policy.Actor, PurchaseId = purchase.Id,
@@ -287,6 +278,8 @@ public static partial class KabanEconomy
             // The verified Discord ID comes from the existing account-link table, not from the client.
             var discord = await db.RMCLinkedAccounts.Where(l => l.PlayerId == policy.Actor).Select(l => l.DiscordId).SingleOrDefaultAsync();
             Require(discord != default, "cmu-kaban-discord-unlinked");
+            if (product.Id == "rename")
+                Require(role!.DiscordId == discord.ToString(), "cmu-kaban-link-changed");
             if (role == null)
                 db.Add(role = new KabanDiscordRole { UserId = policy.Actor });
             role.PurchaseId = purchase.Id;
@@ -297,6 +290,8 @@ public static partial class KabanEconomy
             role.DiscordId = discord.ToString();
             role.Status = "pending";
             role.Delivery = request.Operation;
+            role.Lease = "";
+            role.LeaseUntil = 0;
         }
         else
             throw new KabanDenied("cmu-kaban-product-unavailable");

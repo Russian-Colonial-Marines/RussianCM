@@ -17,6 +17,7 @@ public sealed partial class CMUTicketSystem
     private readonly Dictionary<NetUserId, int> _queries = new();
     private int _queryId;
     private float _checkExpiry;
+    private string[] _onlineAdmins = [];
 
     private void InitializeStaffTools()
     {
@@ -93,13 +94,17 @@ public sealed partial class CMUTicketSystem
     private void OnViewed(CMUTicketViewedEvent ev, EntitySessionEventArgs args)
     {
         var admin = args.SenderSession;
-        if (!IsTicketAdmin(admin) || !_tickets.TryGetValue(ev.Player, out var ticket) ||
-            ev.Ticket != ticket.Id || ticket.Viewers.Contains(admin.Name))
+        if (!IsTicketAdmin(admin) || !IsCurrent(ev.Key))
+            return;
+
+        var ticket = _tickets[ev.Key.Player];
+        if (ticket.Viewers.Contains(admin.Name))
             return;
 
         ticket = ticket with { Viewers = [.. ticket.Viewers, admin.Name] };
-        _tickets[ev.Player] = ticket;
-        BroadcastUpdate(ticket);
+        _tickets[ticket.Player] = ticket;
+        // Reading a ticket does not invalidate a form another admin is filling out.
+        SendTicketToAdmins(ticket);
     }
 
     private void CountClaim(CMUTicketInfo ticket, NetUserId admin, string name)
@@ -119,8 +124,12 @@ public sealed partial class CMUTicketSystem
     }
 
     public CMUTicketStaffEvent StaffData()
-        => new(_scores.Values.OrderByDescending(s => s.Resolved).ThenByDescending(s => s.Claims)
-            .ThenBy(s => s.Name).ToArray(), _watched.Keys.ToArray());
+    {
+        _onlineAdmins = GetTicketAdmins().Where(session => session.Channel.IsConnected)
+            .Select(session => session.Name).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        return new CMUTicketStaffEvent(_scores.Values.OrderByDescending(s => s.Resolved).ThenByDescending(s => s.Claims)
+            .ThenBy(s => s.Name).ToArray(), _watched.Keys.ToArray(), _onlineAdmins);
+    }
 
     private void BroadcastStaff()
     {

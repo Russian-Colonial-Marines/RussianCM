@@ -1,10 +1,17 @@
 <tickets:CMUTicketCloseWindow
     xmlns="https://spacestation14.io"
     xmlns:tickets="clr-namespace:Content.Client.CMU14.HelpRelay.AHelp"
-    Title="{Loc cmu-ahelp-ticket-close-window-title}" MinSize="400 110">
-    <BoxContainer Orientation="Vertical" HorizontalExpand="True" Margin="8">
-        <Label Text="{Loc cmu-ahelp-ticket-close-window-prompt}" Margin="0 0 0 4" />
+    Title="{Loc cmu-ahelp-ticket-close-window-title}" MinSize="500 235">
+    <BoxContainer Orientation="Vertical" HorizontalExpand="True" Margin="8" SeparationOverride="6">
+        <ScrollContainer MaxHeight="80" HScrollEnabled="False" ReturnMeasure="True">
+            <RichTextLabel Name="Recipients" MaxWidth="475" />
+        </ScrollContainer>
+        <BoxContainer SeparationOverride="8">
+            <Label Text="{Loc cmu-ahelp-resolution}" VAlign="Center" />
+            <OptionButton Name="Outcome" HorizontalExpand="True" />
+        </BoxContainer>
+        <Label Name="Prompt" Text="{Loc cmu-ahelp-ticket-close-window-prompt}" />
         <LineEdit Name="ReasonEdit" Access="Public" HorizontalExpand="True" PlaceHolder="{Loc cmu-ahelp-ticket-close-window-placeholder}" />
-        <Button Name="ConfirmButton" Access="Public" Text="{Loc cmu-ahelp-ticket-close-window-confirm}" Disabled="True" HorizontalAlignment="Right" Margin="0 8 0 0" />
+        <Button Name="ConfirmButton" Access="Public" Text="{Loc cmu-ahelp-ticket-close-window-confirm}" Disabled="True" HorizontalAlignment="Right" />
     </BoxContainer>
 </tickets:CMUTicketCloseWindow>

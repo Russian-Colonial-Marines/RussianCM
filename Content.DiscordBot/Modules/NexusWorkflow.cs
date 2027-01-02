@@ -17,7 +17,27 @@ internal sealed class NexusWorkflow(Func<ulong, string, object?, Task<(HttpStatu
         try
         {
             if (step.UsesForm)
+            {
+                if (step.Action == "link")
+                {
+                    // Bind the second ticket at preview time. A modal only supplies a round-local number.
+                    var other = await Get(actor, new("tickets/history", "Обращение", $"ticket={step.OtherId}"));
+                    var row = NexusCards.Property(other, "ticket");
+                    if (step.OtherId <= 0 || !Guid.TryParse(NexusCards.Text(other, "instance"), out var otherInstance) ||
+                        view.Instance != otherInstance || view.Round != NexusWorkspace.Int(other, "round") ||
+                        view.ActorKey == null || view.ActorKey != NexusCards.Text(other, "actorKey") ||
+                        NexusWorkspace.Int(row, "id") != step.OtherId || NexusCards.Text(row, "status") == "Closed" ||
+                        NexusWorkspace.TicketRevision(row) is not {} revision)
+                        throw new NexusNotice("Обращение изменилось. Перепроверь очередь.", view);
+                    step = step with
+                    {
+                        OtherName = NexusCards.Text(row, "playerName"),
+                        OtherRevision = revision,
+                        OtherMembers = NexusWorkspace.TicketMembers(row),
+                    };
+                }
                 return new(NexusForms.Preview(step));
+            }
 
             var start = System.Diagnostics.Stopwatch.GetTimestamp();
             var session = await Get(actor, new("session", "Доступ"));
@@ -51,7 +71,7 @@ internal sealed class NexusWorkflow(Func<ulong, string, object?, Task<(HttpStatu
                         throw new NexusNotice(NexusCases.Error(response.Status, response.Body), view);
                     if (response.Status == HttpStatusCode.Conflict &&
                         (path == "tickets/self/reply" || path == "tickets/action" &&
-                         step.Action is "reply" or "comment" && response.Body.Contains("ticket state changed", StringComparison.Ordinal)))
+                         step.Action is "reply" or "comment" or "ask" && response.Body.Contains("ticket state changed", StringComparison.Ordinal)))
                     {
                         // A new message may have arrived while typing. Only offer the draft after reloading the same ticket.
                         var latest = await Get(actor, view with { Page = 0, Slice = 0 });
@@ -190,12 +210,18 @@ internal sealed class NexusWorkflow(Func<ulong, string, object?, Task<(HttpStatu
         var view = step.View;
         if (step.Action.StartsWith("case-", StringComparison.Ordinal))
             return NexusCases.Mutation(step);
-        if (step.Action == "player-reply")
+        if (step.Action is "player-reply" or "player-supplement")
         {
             if (!step.Confirm || view.Route != "tickets/self" || view.Instance == null || view.Round < 0 ||
                 view.Ticket < 0 || string.IsNullOrWhiteSpace(view.ActorKey) || string.IsNullOrEmpty(view.Version) ||
                 string.IsNullOrWhiteSpace(step.Text) || step.Text.Length > 1000 || step.Text.Any(char.IsControl))
                 throw new NexusNotice("Проверь переписку и подтверди сообщение.", view);
+            if (step.Action == "player-supplement")
+                return ("tickets/self/reply", new
+                {
+                    view.Instance, view.Round, Id = view.Ticket, ExpectedActor = view.ActorKey, ExpectedVersion = view.Version,
+                    OperationId = Guid.NewGuid(), step.Text, Supplement = true,
+                }, "Обращение дополнено.");
             return ("tickets/self/reply", new
             {
                 view.Instance, view.Round, Id = view.Ticket, ExpectedActor = view.ActorKey, ExpectedVersion = view.Version,
@@ -205,6 +231,9 @@ internal sealed class NexusWorkflow(Func<ulong, string, object?, Task<(HttpStatu
         if (!step.Writes || view.Player is not { } player || player == Guid.Empty ||
             view.Instance is not { } instance || instance == Guid.Empty)
             throw new NexusNotice("Карточка устарела. Обнови данные.");
+
+        if (step.Action is "close" or "incident-close" && !NexusCards.Outcomes.Contains(step.Outcome))
+            throw new NexusNotice("Выбери категорию от 1 до 7.", view);
 
         if (step.NeedsDuration && step.Minutes is not (>= 0 and <= 525600) ||
             step.Action == "role-ban" && string.IsNullOrWhiteSpace(step.Role) ||
@@ -219,6 +248,11 @@ internal sealed class NexusWorkflow(Func<ulong, string, object?, Task<(HttpStatu
             "release" => "Обращение возвращено в общую очередь.",
             "reply" => "Ответ добавлен в игровой ахелп.",
             "comment" => "Комментарий сохранён. Он виден только администрации.",
+            "ask" => "Уточнение запрошено. Ждём ответа игрока.",
+            "link" => "Обращения объединены. Переписки остались раздельными.",
+            "unlink" => "Обращение отделено от инцидента.",
+            "incident-note" => "Заметка добавлена во все активные обращения инцидента.",
+            "incident-close" => "Обращения инцидента закрыты.",
             "assign" => "Обращение передано.",
             "close" => "Обращение закрыто.",
             "reopen" => "Обращение снова открыто.",
@@ -249,7 +283,8 @@ internal sealed class NexusWorkflow(Func<ulong, string, object?, Task<(HttpStatu
         return ("tickets/action", new
         {
             Instance = instance, view.Round, Id = view.Ticket, Player = player, OperationId = operation,
-            ExpectedVersion = view.Version, ExpectedActor = view.ActorKey,
+            ExpectedVersion = view.Version, ExpectedActor = view.ActorKey, Revision = view.TicketRevision,
+            step.OtherId, step.OtherRevision, step.Outcome, step.Handoff,
             step.Action, step.Text, Confirmed = step.Confirm,
         }, done);
     }

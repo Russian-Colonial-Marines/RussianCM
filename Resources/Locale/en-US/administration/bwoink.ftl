@@ -1,4 +1,5 @@
-bwoink-user-title = Admin Message
+# CMU14
+bwoink-user-title = Contact administration
 bwoink-admin-title = Admin Help
 
 bwoink-system-starmute-message-no-other-users = *System: Nobody is available to receive your message. Try pinging Game Admins on Discord.
@@ -6,11 +7,9 @@ bwoink-system-starmute-message-no-other-users = *System: Nobody is available to 
 bwoink-system-introductory-header = Before you send this:
 
 bwoink-system-introductory-message =
-    • Describe the issue in detail - the admin wasn't there when it happened.
-    • Don't ask for special events, or for other players to be punished.
-    • Bugs and other non-rule issues go to Discord or GitHub, not here.
-    • Messages are relayed to admins on Discord - a reply here isn't guaranteed.
-    • Misusing this system can lead to disciplinary action.
+    Describe what happened, where and who was involved. Select the approximate time above.
+    Please don't request punishments or special events. Mentors can help with gameplay questions.
+    Messages may be relayed to staff on Discord.
 
 bwoink-system-typing-indicator = {$players} {$count ->
 [one] is

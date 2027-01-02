@@ -7,6 +7,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Orientation="Vertical"
     HorizontalExpand="True"
+    VerticalExpand="True"
     Margin="8">
     <!-- CMU14: effect follows the conversation into detached help windows. -->
     <cmu:CmuCrtDisplayPanel MenuSurface="True" HorizontalExpand="True" VerticalExpand="True">
@@ -17,13 +18,24 @@
          the input used to be the one place in this window with no explicit background or border at
          all, which is a big part of why it read as an afterthought rather than the control you are
          actually meant to type into. -->
+    <!-- CMU14: per-channel staff controls. Separate inputs isolate drafts and recall history. -->
+    <BoxContainer Name="CMUComposer" Visible="False" SeparationOverride="3">
+        <Button Name="CMUReply" Text="{Loc cmu-ahelp-compose-reply}" HorizontalExpand="True" />
+        <Button Name="CMUPrivate" Text="{Loc cmu-ahelp-compose-private}" ToolTip="{Loc cmu-ahelp-compose-private-hint}" HorizontalExpand="True" />
+        <CheckBox Name="CMUAsk" Text="{Loc cmu-ahelp-compose-ask}" ToolTip="{Loc cmu-ahelp-compose-ask-hint}" />
+        <OptionButton Name="CMUSound" ToolTip="{Loc cmu-ahelp-compose-sound-hint}" />
+    </BoxContainer>
     <PanelContainer Margin="0 6 0 0" HorizontalExpand="True"
                     StyleClasses="CrtBwoinkInput">
         <HistoryLineEdit Name="SenderLineEdit"
-                         PlaceHolder="Type admin help message..."
+                         PlaceHolder="{Loc 'cmu-ahelp-compose'}"
                          HorizontalExpand="True"
                          MinHeight="34"
                          SetHeight="34" />
+        <!-- CMU14: never share message history between player replies and internal notes. -->
+        <HistoryLineEdit Name="CMUPrivateEdit" Visible="False"
+                         PlaceHolder="{Loc cmu-ahelp-compose-note}"
+                         HorizontalExpand="True" MinHeight="34" SetHeight="34" />
     </PanelContainer>
 </BoxContainer>
     </cmu:CmuCrtDisplayPanel>

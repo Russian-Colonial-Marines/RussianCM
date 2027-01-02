@@ -105,43 +105,31 @@ public abstract partial class ServerDbBase
         }
         var now = DateTime.UtcNow.Ticks;
         foreach (var token in await db.Set<KabanToken>().AsNoTracking()
-                     .Where(t => t.UserId == policy.Actor && t.Status != "spent" && t.Expires > now).OrderBy(t => t.Expires).Take(100).ToListAsync())
+                     .Where(t => t.UserId == policy.Actor && (t.Status == "available" || t.Status == "reserved")
+                         && t.Expires > now).OrderBy(t => t.Expires).Take(100).ToListAsync())
             view.Items.Add(new(token.Id, "token", "", token.Expires, token.Status, token.Multiplier, token.Flexible,
                 System.Text.Json.JsonSerializer.Deserialize<string[]>(token.Jobs) ?? []));
         foreach (var voice in await db.Set<KabanVoice>().AsNoTracking()
-                     .Where(v => policy.Manager || v.UserId == policy.Actor)
-                     .OrderBy(v => v.Status != "pending").ThenBy(v => v.UserId).Take(100).ToListAsync())
+                     .Where(v => v.UserId == policy.Actor).ToListAsync())
             view.Items.Add(new(voice.UserId, "voice", voice.Speaker, 0, voice.Status, Detail: voice.Consent));
         foreach (var role in await db.Set<KabanDiscordRole>().AsNoTracking()
-                     .Where(v => policy.Manager || v.UserId == policy.Actor)
-                     .OrderBy(v => v.Status != "pending").ThenBy(v => v.UserId).Take(100).ToListAsync())
+                     .Where(v => v.UserId == policy.Actor).ToListAsync())
             view.Items.Add(new(role.UserId, "discord", $"{role.Name} #{role.Color}", 0, role.Status));
         var pending = (await db.Set<KabanRoundRequest>().AsNoTracking()
             .Where(q => q.Status == "queued" || q.Status == "applying").OrderBy(q => q.At).ThenBy(q => q.Id).ToListAsync())
             .Where(q => KabanEconomy.ForcePayload(q)?.Server == policy.Server).ToList();
         var requests = await db.Set<KabanRoundRequest>().AsNoTracking()
-                     .Where(q => q.UserId == policy.Actor || policy.Manager)
+                     .Where(q => q.UserId == policy.Actor)
                      .OrderBy(q => q.Status != "queued" && q.Status != "applying").ThenByDescending(q => q.At).Take(100).ToListAsync();
-        var owners = requests.Select(q => q.UserId).Distinct().ToArray();
-        var names = await db.Player.AsNoTracking().Where(p => owners.Contains(p.UserId))
-            .ToDictionaryAsync(p => p.UserId, p => p.LastSeenUserName);
         foreach (var queue in requests)
             view.Items.Add(new(queue.Id, "force", queue.ProductId, 0, queue.Status,
                 Detail: KabanEconomy.ForcePayload(queue)?.Choice.Encode() ?? "",
-                Position: pending.FindIndex(q => q.Id == queue.Id) + 1, OwnerName: names.GetValueOrDefault(queue.UserId, "")));
+                Position: pending.FindIndex(q => q.Id == queue.Id) + 1));
         foreach (var entry in await db.Set<KabanLedger>().AsNoTracking().Where(l => l.UserId == policy.Actor)
                      .OrderByDescending(l => l.At).Take(100).ToListAsync())
-            view.History.Add(new(entry.Id, entry.At, entry.Reason, entry.Delta));
+            view.History.Add(new(entry.Id, entry.At, entry.Reason, entry.Delta, entry.Balance));
         if (policy.Manager)
-        {
-            foreach (var audit in await db.Set<KabanAudit>().AsNoTracking().OrderByDescending(a => a.At).Take(100).ToListAsync())
-                view.Audit.Add(new(audit.Id, audit.At, $"{audit.Actor} → {audit.Target}: {audit.Action} {audit.Detail}", 0));
-            foreach (var account in await db.Set<KabanWallet>().AsNoTracking().OrderBy(w => w.UserId).Take(100).ToListAsync())
-                view.Wallets.Add(new(account.UserId, account.Balance, account.Earned));
-        }
-        var accountIds = view.Wallets.Select(w => w.UserId).Append(policy.Actor).Distinct().ToArray();
-        foreach (var account in await db.Player.AsNoTracking().Where(p => accountIds.Contains(p.UserId)).ToListAsync())
-            view.Accounts[account.UserId] = account.LastSeenUserName;
+            await KabanEconomy.LoadManagement(db, policy, view, now);
         return view;
     }
 }

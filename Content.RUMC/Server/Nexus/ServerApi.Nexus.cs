@@ -343,6 +343,23 @@ public sealed partial class ServerApi
                     }),
                 });
                 return;
+            case "/nexus/v1/tickets/self/archive":
+                if (!int.TryParse(query["round"], out var ownRound) || ownRound <= 0)
+                {
+                    await context.RespondErrorAsync(HttpStatusCode.BadRequest);
+                    return;
+                }
+
+                // The linked account is the sole selector, regardless of any extra query parameters.
+                var personalJournal = await RunOnMainThread(() => _entityManager.System<NexusTicketJournal>());
+                var ownHistory = await personalJournal.ReadPersonalAsync(ownRound, actor.PlayerId, offset, NexusPageSize, cancel);
+                if (ownHistory == null)
+                    await context.RespondErrorAsync(HttpStatusCode.NotFound);
+                else if (await _db.GetNexusIdentityByDiscord(actor.DiscordId, cancel) != actor)
+                    await context.RespondErrorAsync(HttpStatusCode.Forbidden);
+                else
+                    await context.RespondJsonAsync(ownHistory);
+                return;
             case "/nexus/v1/tickets/self":
                 await context.RespondJsonAsync(await NexusPersonalTicketAsync(user, offset, cancel));
                 return;
@@ -572,10 +589,14 @@ public sealed partial class ServerApi
         {
             instance = _nexusInstance, round = _entityManager.System<GameTicker>().RoundId,
             actorKey = NexusDutyKey(user), canWrite = writeBlockedReason == null, writeBlockedReason,
+            archiveAvailable = _entityManager.System<NexusTicketJournal>().ArchiveEnabled,
             ticket = ticket == null ? null : new
             {
                 ticket.Id, status = ticket.Status.ToString(), ticket.OpenedAt, ticket.ClosedAt, ticket.CloseReason,
                 acknowledged = ticket.AcknowledgedBy != null,
+                waitingForPlayer = ticket.WaitingForPlayer, outcome = ticket.Outcome?.ToString(),
+                canSupplement = writeBlockedReason == null && ticket.Status == CMUTicketStatus.Closed &&
+                    ticket.ClosedAt?.ToUniversalTime().AddMinutes(CMUTicketLimits.ReopenMinutes) > DateTime.UtcNow,
                 version = tickets.NexusActivity(ticket).Version,
                 waiting = ticket.Status != CMUTicketStatus.Closed && tickets.NexusActivity(ticket).WaitingSince != null,
             },
@@ -639,6 +660,14 @@ public sealed partial class ServerApi
         {
             ticket.Id, player = ticket.Player.UserId, ticket.PlayerName, status = ticket.Status.ToString(),
             preview, latestPlayerPreview,
+            waitingForPlayer = ticket.WaitingForPlayer, outcome = ticket.Outcome?.ToString(), handoff = ticket.Handoff,
+            incidentId = ticket.IncidentId, revision = ticket.Revision,
+            context = staff.Data.HasFlag(AdminFlags.Logs) ? ticket.Context : null,
+            incidentMembers = ticket.IncidentId == null ? Array.Empty<int>() : tickets.NexusTickets
+                .Where(t => t.Status != CMUTicketStatus.Closed && t.IncidentId == ticket.IncidentId)
+                .Select(t => t.Id).Order().ToArray(),
+            canCloseIncident = ticket.IncidentId != null && mine && tickets.NexusTickets.All(t =>
+                t.IncidentId != ticket.IncidentId || t.Status == CMUTicketStatus.Closed || t.ClaimedBy == staff.UserId),
             claimedByMe = mine, answered = ticket.AnsweredBy != null, acknowledged = ticket.AcknowledgedBy != null,
             canAcknowledge = ticket.Status == CMUTicketStatus.Open && ticket.AcknowledgedBy == null && ticket.AnsweredBy == null,
             canAssign = ticket.Status != CMUTicketStatus.Closed && (mine || staff.Data.HasFlag(AdminFlags.Admin)),
@@ -770,6 +799,9 @@ public sealed partial class ServerApi
             return selected != null && selected.Id == request.Id &&
                    (selected.Status == CMUTicketStatus.Closed) == (request.Action == "reopen") &&
                    tickets.NexusVersionMatches(selected, request.ExpectedVersion) &&
+                   // Internal notes only advance the ticket revision. Legacy clients omit it.
+                   (request.Action is not ("close" or "assign" or "release") ||
+                    request.Revision == null || request.Revision == selected.Revision) &&
                    request.Round == _entityManager.System<GameTicker>().RoundId ? selected : null;
         }
 
@@ -791,12 +823,23 @@ public sealed partial class ServerApi
                 return new NexusTicketResult(HttpStatusCode.Conflict, "ticket state changed");
         }
 
-        if (request.Action is not ("acknowledge" or "claim" or "release" or "close" or "reply" or "comment" or "reopen" or "assign"))
+        if (request.Action is not ("acknowledge" or "claim" or "release" or "close" or "reply" or "comment" or "reopen" or "assign"
+            or "ask" or "link" or "unlink" or "incident-note" or "incident-close"))
             return new NexusTicketResult(HttpStatusCode.BadRequest, "unsupported ticket action");
 
         var body = request.Text?.Trim() ?? "";
-        if (body.Length > 1000 || body.Any(char.IsControl))
+        var note = request.Handoff?.Trim() ?? "";
+        if (body.Length > 1000 || body.Any(char.IsControl) || note.Length > 500 || note.Any(char.IsControl) ||
+            request.Action is "close" or "incident-close" && body.Length > CMUTicketLimits.MaxCloseReasonLength ||
+            !Enum.TryParse<CMUTicketOutcome>(request.Outcome ?? "Resolved", out var outcome) ||
+            !Enum.IsDefined(outcome) || request.Outcome != null && outcome.ToString() != request.Outcome)
             return new NexusTicketResult(HttpStatusCode.BadRequest, "invalid text");
+
+        // Group operations must be confirmed against the membership and messages seen at preview.
+        // The CMU revision is shared by every active member when any of them changes.
+        if (request.Action is "link" or "unlink" or "incident-note" or "incident-close" &&
+            (!request.Confirmed || request.Revision != ticket.Revision || request.ExpectedVersion == null))
+            return new NexusTicketResult(HttpStatusCode.Conflict, "ticket state changed");
 
         var result = request.Action switch
         {
@@ -806,14 +849,25 @@ public sealed partial class ServerApi
             "reopen" when request.Confirmed && body.Length > 0 =>
                 tickets.NexusReopen(player, admin.UserId, admin.Name, body),
             "assign" when assignee != null && (ticket.ClaimedBy == admin.UserId || admin.Data.HasFlag(AdminFlags.Admin)) =>
-                tickets.NexusAssign(player, admin.UserId, admin.Name, assignee.UserId, assignee.Name),
+                tickets.NexusAssign(player, admin.UserId, admin.Name, assignee.UserId, assignee.Name, note),
             "release" when ticket.ClaimedBy == admin.UserId => tickets.TryUnclaim(player, admin.UserId, admin.Name),
             "close" when ticket.ClaimedBy == admin.UserId && request.Confirmed && body.Length > 0 =>
-                tickets.TryClose(player, admin.UserId, admin.Name, body),
-            "reply" or "comment" when body.Length > 0 => await _entityManager.System<BwoinkSystem>()
+                tickets.TryClose(player, admin.UserId, admin.Name, body, outcome),
+            "link" when request.OtherId > 0 && tickets.FindTicket(request.OtherId) is {} other &&
+                request.OtherRevision == other.Revision && other.Status != CMUTicketStatus.Closed =>
+                tickets.TryLink(ticket.Key, other.Key, admin.UserId, admin.Name),
+            "unlink" when ticket.IncidentId != null =>
+                tickets.TryUnlink(ticket.Key, admin.UserId, admin.Name),
+            "incident-note" when ticket.IncidentId != null && body.Length > 0 =>
+                tickets.TryIncidentNote(ticket.Key, admin.UserId, admin.Name, body),
+            "incident-close" when body.Length > 0 && ticket.IncidentId != null && ticket.ClaimedBy == admin.UserId &&
+                tickets.NexusTickets.All(t => t.IncidentId != ticket.IncidentId ||
+                    t.Status == CMUTicketStatus.Closed || t.ClaimedBy == admin.UserId) =>
+                tickets.TryClose(player, admin.UserId, admin.Name, body, outcome, incident: true),
+            "reply" or "comment" or "ask" when body.Length > 0 => await _entityManager.System<BwoinkSystem>()
                 .TrySendNexusReply(admin.UserId, admin.Name, admin.Data, admin.Session, player, request.Round, request.Id,
                     body, request.Action == "comment", async () => await NexusStaffAsync(actor, AdminFlags.Adminhelp) != null,
-                    request.ExpectedVersion)
+                    request.ExpectedVersion, requestDetails: request.Action == "ask")
                 ? CMUTicketActionResult.Success : CMUTicketActionResult.NoTicket,
             _ => CMUTicketActionResult.NotClaimed,
         };
@@ -825,6 +879,7 @@ public sealed partial class ServerApi
     }
 
     internal sealed record NexusTicketRequest(Guid Instance, int Round, int Id, Guid Player, Guid OperationId,
-        string Action, string? Text, bool Confirmed, string? ExpectedVersion = null, string? ExpectedActor = null);
+        string Action, string? Text, bool Confirmed, string? ExpectedVersion = null, string? ExpectedActor = null,
+        string? Outcome = null, string? Handoff = null, ulong? Revision = null, int OtherId = 0, ulong? OtherRevision = null);
     internal sealed record NexusTicketResult(HttpStatusCode Status, string Message);
 }

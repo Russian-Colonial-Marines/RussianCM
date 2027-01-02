@@ -16,7 +16,7 @@ public sealed partial class BwoinkSystem
 
     internal async Task<bool> TrySendNexusReply(NetUserId staff, string staffName, AdminData adminData,
         ICommonSession? session, NetUserId player, int round, int ticketId, string text, bool staffOnly,
-        Func<Task<bool>> remainsAuthorized, string? expectedVersion = null)
+        Func<Task<bool>> remainsAuthorized, string? expectedVersion = null, bool requestDetails = false)
     {
         if (!adminData.HasFlag(AdminFlags.Adminhelp) || !CurrentTicket())
             return false;
@@ -40,7 +40,7 @@ public sealed partial class BwoinkSystem
 
         _activeConversations[player] = DateTime.Now;
         _cmuTickets.RecordMessage(player, staff, staffName, adminLine.Text, staffOnly, adminLine.PlaySound,
-            adminLine.SentAt, text);
+            adminLine.SentAt, text, requestDetails);
         var admins = GetTargetAdmins();
         foreach (var channel in admins)
             RaiseNetworkEvent(adminLine, channel);

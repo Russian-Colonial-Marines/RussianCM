@@ -1,5 +1,6 @@
-bwoink-user-title = Сообщение от администратора
-bwoink-admin-title = Админ помощь
+# CMU14
+bwoink-user-title = Связь с администрацией
+bwoink-admin-title = Обращения игроков
 
 bwoink-system-starmute-message-no-other-users = *Система: Никто не доступен для получения вашего сообщения. Попробуйте обратиться к администраторам игры в Discord.
 
@@ -8,10 +9,9 @@ bwoink-system-messages-being-relayed-to-discord =
     Проблемы могут быть решены без ответа.
 
 bwoink-system-introductory-message =
-    Пожалуйста, подробно опишите проблему, с которой вы столкнулись. Предположите, что игровой администратор, решающий проблему, не знает ничего о произошедшем.
-    Пожалуйста, не просите об особых событиях или наказаниях для других игроков.
-    О любых ошибках и других проблемах следует сообщать через Discord или Github.
-    Злоупотребление этим чатом может привести к дисциплинарным наказаниям.
+    Опишите, что случилось, где и с кем. Сверху выберите примерное время события.
+    Не просите о наказаниях или особых событиях. За помощью с механиками обратитесь к менторам.
+    Переписка может передаваться администрации в Discord.
 
 bwoink-system-typing-indicator = { $players } { $count ->
     [one] печатает
@@ -35,6 +35,6 @@ bwoink-message-admin-only = (Только Админ)
 bwoink-message-silent = (S)
 
 
-bwoink-system-introductory-header = Before you send this:
+bwoink-system-introductory-header = Как сообщить о проблеме
 
 bwoink-message-name-link = (?)

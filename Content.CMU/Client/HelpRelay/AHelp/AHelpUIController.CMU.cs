@@ -41,7 +41,7 @@ public sealed partial class AHelpUIController : IOnSystemChanged<CMUTicketClient
     }
 
     /// <summary>
-    /// Called from <see cref="ReceivedBwoink"/> after the line reached the handler.
+    /// Called from <see cref="ReceivedBwoink"/> before the handler refreshes the queue.
     /// </summary>
     private void CMURecordBwoink(SharedBwoinkSystem.BwoinkTextMessage message)
     {

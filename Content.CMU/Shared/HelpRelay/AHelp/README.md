@@ -1,63 +1,87 @@
 # AHelp tickets
 
-Round-scoped tickets layered over upstream's bwoink AHelp system: a player's first message opens a
-ticket, later messages append to it, and a message after a close opens a new one. Everything lives
-in memory and drops on round restart. Upstream keeps the conversation itself (routing, rate limits,
-its own edit-in-place Discord relay through `discord.ahelp_webhook`); this layer adds the ticket
-state, the admin controls and a replayable history on top of it.
+AHelp uses the game's bwoink channels, permissions and rate limits. Each player has one
+current ticket per round. Ticket numbers, assignments, incident groups, staff totals and
+in-game history reset when the round restarts.
 
-## Server setup
+## Players
 
-| CVar | Default | Purpose |
-|---|---|---|
-| `cmu.ahelp_ticket_show_claimer` | true | Tell the player the claiming admin's name on claim and acknowledge lines. Stealthed admins are never named. |
-| `CCVars.AdminAhelpOverrideClientName` (vanilla) | empty | AHelp name override, respected for the player-facing claim/acknowledge name. |
+Open **Admin Help** for staff assistance. **Mentor Help** and **Bug Report** are separate
+choices. When reporting an earlier event, select how many minutes ago it happened. Staff
+with log access can use that time to open the player's logs.
 
-## Behavior
+The header shows the ticket number and whether the report is queued, in progress, waiting
+for your reply or closed. Ordinary replies leave the game window alone and show an unread
+notice. An urgent staff message can open AHelp. Reconnecting restores the current status
+and the public lines still in the channel history.
 
-| Rule | Value |
-|---|---|
-| Open | First player message in their own channel with no open ticket |
-| Answered | First admin reply that players can see, whatever the claim state; survives claim and unclaim |
-| Claim | Acknowledge claims too; a reply into an unclaimed ticket claims it; claiming takes over from another admin |
-| Release | Claims return to the open queue when the holding admin leaves or loses Adminhelp; in-game admins keep theirs |
-| Close | Trimmed non-empty reason, sent to the player and admin-logged; closed tickets stay visible until round end |
-| History | 200 lines per channel, server and admin mirror alike; lines past 4000 chars store as a placeholder |
-| Snapshot | Admins get every ticket plus up to 100 recent channels: on login, on reaching InGame, or on request. Open first, then most recently active |
-| Permissions | Only Adminhelp admins act on tickets, checked on every request; in-game admins count (they are inactive but handle AHelps) |
+After closure, check the outcome and explanation. Select **Follow up** before sending
+within five minutes to reopen the same ticket. If the time expires while writing a
+follow-up, Enter keeps the draft. Select **New ticket** to send it as a new report.
+A normal message opens a new ticket.
+Reopening returns just that report to the queue, outside its previous incident.
 
-Status lines and close reasons echo into the channel formatted like live lines, so a replayed
-channel reads like the live one, and queue on the Discord relay as `:ticket:` lines through
-`BwoinkSystem`'s existing webhook conversation. The relay is upstream's, not HelpRelayManager's:
-ahelp delivery stays on `discord.ahelp_webhook` by design (`Docs/HELP-RELAY-DESIGN.md` §5).
+## Staff
 
-## Staff tools
+- Search by `#number`, account, UUID, character, job or conversation text. Filters include
+  unassigned, mine, unread, closed and the two directions of waiting.
+- **Waiting for staff** starts at the first unanswered player message. Taking a ticket,
+  acknowledging it or adding a private note keeps that timestamp. A public reply clears
+  it. Requesting details marks **Waiting for player** until the player responds or staff
+  send another public reply.
+- Acknowledging or replying claims an unassigned ticket. Replying to another admin's
+  ticket leaves the owner in place. Hand off with a private note or return it to the queue.
+  Leaving or losing `Adminhelp` releases claims. In-game admins retain AHelp access.
+- The context card requires `Logs`. Character, location, condition and recent damage are
+  captured at submission. The player's time estimate adjusts the log search only.
+- Linking two tickets joins both sets of active reports. Each keeps its owner and private
+  conversation. Incident notes go to staff in all active member channels. Detach an
+  unrelated report before sending a shared decision.
+- To close, choose one of seven outcomes and review the editable explanation (up to 500
+  characters). Closing the incident sends that result separately to each listed player.
+  Keep names and private evidence out of the shared text. A new reply or change of
+  recipients invalidates the previous confirmation.
 
-Unresolved tickets stay above closed conversations. The watchlist marker reflects active watchlist entries. Selecting a ticket records the names of staff who opened it. The list remains attached to that ticket after it closes.
+## State and delivery
 
-**Responses** inserts a draft for the selected player. Review or edit it before sending. **Close** starts with an editable “Resolved.” reason. Staff totals count one claim per staff member per ticket and a resolution for the person who closes it. Acknowledgement and a first reply can claim a ticket. The totals reset with the round and stay in the staff interface.
+The server checks `Adminhelp` and ticket revisions for staff actions. Its history keeps
+200 lines per player across tickets. Admin snapshots include the latest ticket for each
+player and up to 100 channel histories, prioritizing active tickets. Players receive a
+separate view that excludes internal notes, incident membership and staff-only context.
 
-## Files
+Nexus uses the same live tickets and wait times. Linked players can access their own
+conversation from Discord. With persistent user data and `RUCM_NEXUS_AHELP_ARCHIVE_DAYS`
+set to 1–365, Nexus can also read past rounds. Personal archives require separately
+recorded public text. Older entries without it stay hidden. The live queue still resets.
 
-Paths relative to `Content.CMU/`.
+The existing `discord.ahelp_webhook` relay is configured independently of Nexus.
+`cmu.ahelp_ticket_show_claimer` defaults to true. Claim and acknowledgement notices respect
+`CCVars.AdminAhelpOverrideClientName` and hide stealthed admins' names.
 
-| Path | Job |
-|---|---|
-| `Shared/HelpRelay/AHelp/CMUTicketMessages.cs` | Net messages: ticket state, snapshot/update events, request events, limits |
-| `Server/HelpRelay/AHelp/CMUTicketSystem.cs` | Ticket lifecycle, history, snapshots, permission checks |
-| `Server/HelpRelay/AHelp/BwoinkSystem.CMU.cs` | Partial over upstream `BwoinkSystem`: AHelp admin views, ticket hooks, Discord ticket lines |
-| `Client/HelpRelay/AHelp/CMUTicketClientSystem.cs` | Admin mirror: tickets plus live history, snapshot requests |
-| `Client/HelpRelay/AHelp/AHelpUIController.CMU.cs` | Partial over upstream `AHelpUIController`: replay after a window rebuild, in-game admin window access |
-| `Client/HelpRelay/AHelp/BwoinkControl.CMU.cs` | Partial over upstream `BwoinkControl`: acknowledge/claim/close controls, ticket glyph, status line |
-| `Client/HelpRelay/AHelp/CMUTicketCloseWindow.xaml(.cs)` | Close-reason prompt; server rechecks the reason |
-| `Server/Administration/AdminManager.CMU.cs` | AHelp view of admin data: in-game admins count as ticket admins |
-| `Server/HelpRelay/AHelp/CMUTicketSystem.Staff.cs` | Ticket viewer validation, watchlist updates and round totals |
-| `Resources/Locale/en-US/CMU14/administration/cmu-ahelp-tickets.ftl` | All strings |
+## In-game examples
 
-The three `*.CMU.cs` partials keep their upstream namespaces on purpose (they extend upstream
-classes); only their folder is CMU-side. Don't "fix" that.
+These screenshots use local test accounts. The [staff queue](../../../../Docs/rucm/ahelp/queue.png)
+shows a request for details. The [incident](../../../../Docs/rucm/ahelp/incident.png) links two
+reports. The [second player's conversation](../../../../Docs/rucm/ahelp/follow-up.png)
+shows the shared decision and a follow-up on that player's own ticket.
 
-Checks: `Content.IntegrationTests/_CMU14/Administration/CMUTicketSystemTest.cs`,
-`Content.IntegrationTests/_CMU14/Administration/CMUAHelpReplayTest.cs`,
-`Content.IntegrationTests/_CMU14/Administration/CMUIngameAdminTest.cs`.
-Discord delivery and the other sources: `Content.CMU/Shared/HelpRelay/README.md`.
+## Manual checks
+
+Use two players and two staff accounts on a test server. Give only one staff account `Logs`.
+
+1. Report an event three minutes ago. Check the log time and verify the other staff
+   account cannot see the context. Acknowledge, request details, reply as the player and
+   check both waiting filters. Compare silent, ordinary and urgent messages.
+2. Hand off with a note. Disconnect the player, reply, then reconnect. Verify the reply
+   is restored without the note. Disconnect the assignee and check the unassigned queue.
+3. Link both reports, post an incident note and open a shared close form. Have another
+   admin detach one report. Verify the old form cannot close both. Relink, close and
+   check each player sees only their own conversation and the shared explanation.
+4. Follow up on one report and send a normal message on the other. Check the first
+   retains its number and the second gets a new one. Restart the round. Verify the
+   queue clears and, with archiving configured, each linked account sees only its own
+   public history in Nexus.
+
+Related tests live in `Content.IntegrationTests/_CMU14/Administration/` and
+`Content.IntegrationTests/_RuMC14/Campaign/NexusAHelpIncidentsTest.cs`.
+See [HelpRelay](../README.md) for the other delivery paths.

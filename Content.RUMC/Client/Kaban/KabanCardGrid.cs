@@ -15,7 +15,8 @@ public sealed class KabanCardGrid : Control
     protected override Vector2 MeasureOverride(Vector2 availableSize)
     {
         var width = float.IsFinite(availableSize.X) ? availableSize.X : 700;
-        _columns = width >= 710 ? 2 : 1;
+        // Keep two comparable offers visible at the standard 820 px window size.
+        _columns = width >= 540 ? 2 : 1;
         var cellWidth = Math.Max(1, (width - Gap * (_columns - 1)) / _columns);
         var children = Children.Where(child => child.Visible).ToArray();
         var height = 0f;

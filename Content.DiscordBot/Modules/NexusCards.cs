@@ -40,6 +40,7 @@ internal static partial class NexusCards
             case "tickets/history":
             case "tickets/self":
             case "tickets/archive":
+            case "tickets/self/archive":
                 Conversation(card, data, page, route);
                 break;
 
@@ -125,7 +126,9 @@ internal static partial class NexusCards
         card.WithAuthor($"RuCM Nexus · Дежурство · {RoundLabel(round)}");
         if (counts.ValueKind == JsonValueKind.Object)
         {
-            card.WithDescription($"Без ответа **{Number(counts, "waiting")}** · Свободно **{Number(counts, "open")}**\n" +
+            var details = Property(counts, "details").ValueKind == JsonValueKind.Number
+                ? $" · Ждём игрока **{Number(counts, "details")}**" : "";
+            card.WithDescription($"Без ответа **{Number(counts, "waiting")}** · Свободно **{Number(counts, "open")}**{details}\n" +
                 $"Активно **{Number(counts, "active")}** · У тебя **{Number(counts, "mine")}** · Закрыто **{Number(counts, "closed")}**");
         }
         else
@@ -157,6 +160,7 @@ internal static partial class NexusCards
                 "open" => "Сейчас нет обращений без исполнителя.",
                 "mine" => "У тебя нет обращений в работе.",
                 "waiting" => "Сейчас никто не ждёт ответа.",
+                "details" => "Нет обращений с запросом уточнения.",
                 "closed" => "В этом раунде ещё не закрыли ни одного обращения.",
                 _ => "Очередь пуста. Обнови её позже.",
             };
@@ -192,8 +196,12 @@ internal static partial class NexusCards
         var owner = Text(ticket, closed ? "closedByName" : "claimedByName");
         if (!personal && !string.IsNullOrWhiteSpace(owner) && (closed || !mine))
             state += $" · {SafeText(owner, 50)}";
+        if (!personal && Number(ticket, "incidentId") > 0)
+            state += $" · Инцидент №{Number(ticket, "incidentId")}";
         if (closed)
             return state + (Stamp(ticket, "closedAt", "R") is { } ended ? $" · {ended}" : "");
+        if (Flag(ticket, "waitingForPlayer"))
+            return personal ? "Администратор ждёт твоего ответа" : $"**Ждём игрока** · {state}";
         if (personal)
             return state + (Stamp(ticket, "openedAt", "R") is { } opened ? $" · открыто {opened}" : "");
 
@@ -219,10 +227,12 @@ internal static partial class NexusCards
     private static void Conversation(EmbedBuilder card, JsonElement data, int page, string route)
     {
         var archive = route == "tickets/archive";
-        var personal = route == "tickets/self";
+        var personal = route is "tickets/self" or "tickets/self/archive";
         var round = Number(data, "round");
         var ticket = Property(data, "ticket");
-        if (archive)
+        if (route == "tickets/self/archive")
+            card.WithTitle($"Мои обращения · {RoundLabel(round)}").WithDescription("Только переписка и итоги").WithColor(Slate);
+        else if (archive)
         {
             card.WithTitle($"Архив обращения №{Number(data, "ticket")}")
                 .WithDescription($"Раунд **№{round}**").WithColor(Slate);
@@ -253,6 +263,14 @@ internal static partial class NexusCards
                     _ => "",
                 };
                 details = $"**{player}**{label}\n{details}";
+                var members = string.Join(", ", Items(ticket, "incidentMembers")
+                    .Where(member => member.ValueKind == JsonValueKind.Number).Select(member => "№" + member.GetRawText()));
+                if (members.Length > 0)
+                    details += "\nСвязанные обращения · " + SafeText(members, 280);
+                if (Text(ticket, "handoff") is { Length: > 0 } handoff)
+                    card.AddField("Передача · только сотрудники", SafeText(handoff, 350));
+                if (Property(ticket, "context") is { ValueKind: JsonValueKind.Object } context)
+                    ContextField(card, context);
                 if (!closed && presence == JsonValueKind.False)
                     details += "\nДо смены раунда игрок сможет прочитать ответ в разделе «Мой ахелп».";
             }
@@ -263,7 +281,8 @@ internal static partial class NexusCards
             if (personal)
                 ExplainWriting(card, data);
             if (Text(ticket, "closeReason") is { Length: > 0 } reason)
-                card.AddField("Причина закрытия", SafeText(reason, 800));
+                card.AddField(Text(ticket, "outcome") is {} outcome ? OutcomeLabel(outcome) : "Причина закрытия",
+                    SafeText(reason, 800));
         }
 
         var messages = Items(data, archive ? "entries" : "history")
@@ -300,7 +319,7 @@ internal static partial class NexusCards
 
     internal static IEnumerable<(string, NexusStep)> LongMessages(NexusView view, JsonElement ticket, JsonElement[] rows)
     {
-        var personal = view.Route == "tickets/self";
+        var personal = view.Route is "tickets/self" or "tickets/self/archive";
         for (var index = 0; index < rows.Length; index++)
         {
             var row = rows[index];
@@ -314,7 +333,7 @@ internal static partial class NexusCards
 
     internal static NexusPanel MessageDetail(NexusView view, JsonElement data)
     {
-        var personal = view.Route == "tickets/self";
+        var personal = view.Route is "tickets/self" or "tickets/self/archive";
         var archive = view.Route == "tickets/archive";
         var row = Items(data, archive ? "entries" : "history")
             .FirstOrDefault(r => (!personal || !StaffOnly(r)) && MessageKey(r) == view.Selected!.Kind);
@@ -322,7 +341,8 @@ internal static partial class NexusCards
             throw new NexusNotice("Переписка изменилась. Выбери сообщение заново.", view.Back);
 
         var ticket = Property(data, "ticket");
-        var id = archive ? Number(data, "ticket") : Number(ticket, "id");
+        var id = view.Route == "tickets/self/archive" ? Number(row, "ticketId")
+            : archive ? Number(data, "ticket") : Number(ticket, "id");
         var card = new EmbedBuilder().WithAuthor($"RuCM Nexus · {RoundLabel(Number(data, "round"))} · Ахелп №{id}")
             .WithTitle(SafeText(MessageLabel(row, ticket, personal), 180))
             .WithDescription(SafeText(MessageBody(row, personal), 4050, multiline: true))
@@ -338,7 +358,11 @@ internal static partial class NexusCards
     {
         var kind = Text(item, "kind");
         if (personal)
-            return Flag(item, "acknowledged") ? "Приём подтверждён" : Flag(item, "fromMe") ? "Ты" : "Администрация";
+        {
+            var prefix = Number(item, "ticketId") > 0 ? $"№{Number(item, "ticketId")} · " : "";
+            return prefix + (Flag(item, "closed") ? "Итог" : Flag(item, "acknowledged") ? "Приём подтверждён" :
+                Flag(item, "fromMe") ? "Ты" : "Администрация");
+        }
         if (Text(item, "status") != null)
             return "Статус обращения";
 
@@ -762,9 +786,14 @@ internal static partial class NexusCards
         if (rounds.Length > 0 || missing.Length > 0)
         {
             var summary = rounds.Select(row => $"**№{Number(row, "round")}** · всего {Number(row, "opened")} · " +
-                $"с ответом {Number(row, "answered")} · закрыто {Number(row, "closed")}");
+                $"с ответом {Number(row, "answered")} · закрыто {Number(row, "closed")} · " +
+                $"не закрыто {Number(row, "unclosed")} · повторно открыто {Number(row, "reopened")}" +
+                $"\nМедианы · первый ответ {Seconds(row, "medianFirstResponse")} · " +
+                $"после уточнения {Seconds(row, "medianFollowUpSeconds")}");
             card.WithTitle("Дежурство по раундам").WithDescription(rounds.Length > 0
                 ? string.Join('\n', summary) : "За этот период нет архива.");
+            if (rounds.Length != 0)
+                Breakdown(card, rounds);
             if (missing.Length > 0)
                 card.AddField("Нет архива раундов", SafeText(string.Join(", ", missing), 500));
             if (Number(data, "nextRound") > 0)
@@ -791,16 +820,22 @@ internal static partial class NexusCards
         }
 
         foreach (var (key, label) in new[] { ("medianFirstResponseSeconds", "Первый ответ · медиана"),
-                     ("meanCloseSeconds", "До закрытия · в среднем") })
+                       ("medianFollowUpSeconds", $"После уточнения · медиана ({Number(totals, "followUpSample")})"),
+                       ("meanCloseSeconds", "До закрытия · в среднем") })
         {
             if (Property(totals, key) is { ValueKind: JsonValueKind.Number } value && value.TryGetDouble(out var seconds) &&
                 double.IsFinite(seconds) && seconds is >= 0 and <= int.MaxValue)
                 card.AddField(label, seconds < 60 ? $"{seconds:0.#} с" :
                     seconds < 3600 ? $"{(int) seconds / 60} мин {(int) seconds % 60:00} с" : Duration((long) seconds), inline: true);
         }
+        Breakdown(card, [totals]);
         if (card.Description == null && card.Fields.Count == 0)
             card.WithDescription("Статистика пока недоступна.");
     }
+
+    private static string Seconds(JsonElement row, string key)
+        => Property(row, key) is { ValueKind: JsonValueKind.Number } value && value.TryGetDouble(out var seconds) &&
+           double.IsFinite(seconds) && seconds is >= 0 and <= int.MaxValue ? $"{seconds:0.#} с" : "—";
 
     private static void FinishPage(EmbedBuilder card, int page, string empty)
     {
