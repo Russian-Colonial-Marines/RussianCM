@@ -1,0 +1,19 @@
+- type: gameMap
+  id: HMSBrunhilda
+  mapName: HMS Brunhilda
+  allegiance: TWE
+  mapPath: /Maps/RUCM14/PVE/hms.yml
+  zLevelsComponentOverrides:
+  - type: ZBuildableMap
+    enabled: false
+  minPlayers: 0
+  pveShip: true
+  maxPlayers: 75
+  maxRandomOffset: 0
+  randomRotation: false
+  stations:
+    USSBushRedux:
+      stationProto: StandardUNMCWarship
+      components:
+        - type: StationNameSetup
+          mapNameTemplate: 'HMS Brunhilda'
