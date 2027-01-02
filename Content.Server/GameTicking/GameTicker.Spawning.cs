@@ -581,6 +581,8 @@ namespace Content.Server.GameTicking
                             Log.Error($"Preset-owned StartThirdPartySpawning threw â€” round will continue without third-party spawns. {thirdPartyEx}");
                         }
                     }
+                    else if (presetId == AuRoundSystem.DistressSignalPresetId) // CMU14: no ready threat voters.
+                        _thirdParty.SpawnSurvivorsWithoutThreat();
                     else
                         Log.Debug("StartThirdPartySpawning debug â€” no threat selected, skipping third-party spawn.");
 

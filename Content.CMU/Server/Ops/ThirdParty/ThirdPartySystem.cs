@@ -330,6 +330,8 @@ public sealed partial class ThirdPartySystem : EntitySystem
             yield break;
         }
 
+        var survivorPopulation = roundStart ? _auRoundSystem.GetLockedSurvivorPopulation(party) : null;
+
         // Determine entry method. If overrideDropship is provided, it takes precedence (true => shuttle, false =>
         // ground).
         string? entryMethod = overrideDropship.HasValue
@@ -342,7 +344,7 @@ public sealed partial class ThirdPartySystem : EntitySystem
         var groundEntryForbidden = _auRoundSystem.SelectedPreset is { ThirdPartyForceShuttle: true }
             && !(roundStart
                 && _auRoundSystem.GetSelectedPlanet() is { RoundStartThirdPartiesOnGround: true }
-                && HasUsableGroundMarkers(spawnProto));
+                && HasUsableGroundMarkers(spawnProto, survivorPopulation));
         if (groundEntryForbidden
             && !overrideDropship.HasValue
             && string.Equals(entryMethod, "ground", StringComparison.OrdinalIgnoreCase))
@@ -511,15 +513,9 @@ public sealed partial class ThirdPartySystem : EntitySystem
                 $"[ThirdPartySystem] Candidate marker maps for third party ({party.ID}): count={candidateMapIds.Count}, maps=[{string.Join(", ", candidateMapIds)}], initialMap={mapId?.ToString() ?? "null"}.");
         }
 
-        IReadOnlyDictionary<string, int> leaderBodies = ThirdPartySystem.GetSpawnBodies(
-            ThreatMarkerType.Leader,
-            spawnProto.LeadersToSpawn);
-        IReadOnlyDictionary<string, int> gruntBodies = ThirdPartySystem.GetSpawnBodies(
-            ThreatMarkerType.Member,
-            spawnProto.GruntsToSpawn);
-        IReadOnlyDictionary<string, int> entityBodies = ThirdPartySystem.GetSpawnBodies(
-            ThreatMarkerType.Entity,
-            spawnProto.EntitiesToSpawn);
+        var leaderBodies = GetSpawnBodies(spawnProto, ThreatMarkerType.Leader, survivorPopulation);
+        var gruntBodies = GetSpawnBodies(spawnProto, ThreatMarkerType.Member, survivorPopulation);
+        var entityBodies = GetSpawnBodies(spawnProto, ThreatMarkerType.Entity, survivorPopulation);
         int leaderReq = leaderBodies.Values.Sum();
         int gruntReq = gruntBodies.Values.Sum();
         if (roundStart && _auRoundSystem.GetLockedSurvivorSlots(party) is { } slots)
@@ -1015,10 +1011,22 @@ public sealed partial class ThirdPartySystem : EntitySystem
         => Loc.TryGetString(announcement, out var localized) ? localized : announcement;
 
     private static IReadOnlyDictionary<string, int> GetSpawnBodies(
+        PartySpawnPrototype spawn,
         ThreatMarkerType markerType,
-        IReadOnlyDictionary<string, int> legacyBodies)
+        int? survivorPopulation)
     {
-        return legacyBodies
+        var bodies = markerType switch
+        {
+            ThreatMarkerType.Leader => spawn.LeadersToSpawn,
+            ThreatMarkerType.Member => spawn.GruntsToSpawn,
+            ThreatMarkerType.Entity => spawn.EntitiesToSpawn,
+            _ => throw new ArgumentOutOfRangeException(nameof(markerType)),
+        };
+
+        if (survivorPopulation is { } players && markerType != ThreatMarkerType.Entity && spawn.Scaling.Count > 0)
+            return ThreatVoteSelection.GetScaledBodies(bodies, spawn.Scaling, players);
+
+        return bodies
             .ToDictionary(
                 body => body.Key,
                 body => Math.Max(0, body.Value),
@@ -1170,6 +1178,40 @@ public sealed partial class ThirdPartySystem : EntitySystem
         _identity.QueueIdentityUpdate(mob);
     }
 
+    // The lobby sizes survivors by connected players. An empty threat vote pool must not cancel their ghost roles.
+    internal void SpawnSurvivorsWithoutThreat()
+    {
+        // A forced party replaces the roster in OnForcedNightmareJobsAssigned.
+        if (_forcedNightmare.ForcedSurvivorParty != null)
+            return;
+
+        foreach (var party in _auRoundSystem.SelectedThirdParties)
+        {
+            if (_auRoundSystem.GetLockedSurvivorPopulation(party).HasValue &&
+                _prototypeManager.TryIndex(party.PartySpawn, out var spawn))
+            {
+                SpawnRoundStartParty(party, spawn, null);
+            }
+        }
+    }
+
+    private void SpawnRoundStartParty(ThirdPartyPrototype party,
+        PartySpawnPrototype spawn,
+        Dictionary<NetUserId, (ProtoId<JobPrototype>?, EntityUid)>? assignedJobs)
+    {
+        if (!_automaticForces.TryAdd(party.ID, 0))
+            return;
+
+        try
+        {
+            SpawnThirdPartyNow(party, spawn, true, assignedJobs, null);
+        }
+        catch (Exception ex)
+        {
+            _sawmill.Error($"[ThirdPartySystem] Exception spawning roundstart third party ({party.ID}): {ex}");
+        }
+    }
+
     public void StartThirdPartySpawning(ThreatPrototype threat,
         Dictionary<NetUserId, (ProtoId<JobPrototype>?, EntityUid)>? assignedJobs = null)
     {
@@ -1228,19 +1270,7 @@ public sealed partial class ThirdPartySystem : EntitySystem
 
             if (party.RoundStart)
             {
-                if (_automaticForces.ContainsKey(party.ID))
-                    continue;
-
-                _automaticForces.Add(party.ID, 0);
-                try
-                {
-                    SpawnThirdPartyNow(party, spawn, true, assignedJobs, null);
-                }
-                catch (Exception ex)
-                {
-                    _sawmill.Error($"[ThirdPartySystem] Exception spawning roundstart third party ({party.ID}): {ex}");
-                }
-
+                SpawnRoundStartParty(party, spawn, assignedJobs);
                 continue;
             }
 

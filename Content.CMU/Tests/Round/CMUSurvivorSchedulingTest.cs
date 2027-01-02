@@ -61,6 +61,8 @@ public sealed class CMUSurvivorSchedulingTest : ContentUnitTest
               id: CMUTestLargeSurvivorSpawn
               leadersToSpawn:
                 Survivor: 10
+              scaling:
+                Survivor: { benchmark: 6, whenToBeginScaling: 60, scale: 0.1, maximum: 10 }
             - type: thirdParty
               id: CMUTestSmallSurvivors
               partyspawn: CMUTestSmallSurvivorSpawn
@@ -87,8 +89,6 @@ public sealed class CMUSurvivorSchedulingTest : ContentUnitTest
         typeof(GameTicker).GetProperty(nameof(GameTicker.LobbyEnabled))!.SetValue(ticker, true);
         _statuses = (Dictionary<NetUserId, PlayerGameStatus>) typeof(GameTicker)
             .GetField("_playerGameStatuses", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(ticker)!;
-        for (var i = 0; i < 100; i++)
-            _statuses.Add(new NetUserId(Guid.NewGuid()), PlayerGameStatus.NotReadyToPlay);
 
         var systems = new Mock<IEntitySystemManager>();
         systems.Setup(manager => manager.GetEntitySystem<PlatoonSpawnRuleSystem>())
@@ -116,10 +116,12 @@ public sealed class CMUSurvivorSchedulingTest : ContentUnitTest
         state.SetPlanet("CMUTestPlanet", planet);
     }
 
-    [Test]
-    public void SurvivorRosterUsesConnectedPopulationAndCappedThreatBodies()
+    [TestCase(0)]
+    [TestCase(3)]
+    [TestCase(40)]
+    public void SurvivorRosterUsesConnectedPopulationAndCappedThreatBodies(int ready)
     {
-        SetConnectedPlayers(40);
+        SetConnectedPlayers(40, ready);
 
         Assert.That(_round.TryLockDistressSignalThirdParties(out var survivors), Is.True);
 
@@ -128,6 +130,26 @@ public sealed class CMUSurvivorSchedulingTest : ContentUnitTest
         Assert.That(_round.VehiclePopulation, Is.EqualTo(40), "Vehicle access uses connected players, including unready players.");
         Assert.That(_round.SelectedThirdParties.Select(party => party.ID),
             Is.EqualTo(new[] { "CMUTestSmallSurvivors" }));
+    }
+
+    [Test]
+    public void ScaledRosterTracksConnectionsUntilRoundStartThenKeepsTheAnnouncedPopulation()
+    {
+        SetConnectedPlayers(80, 3);
+        Assert.That(_round.TryLockDistressSignalThirdParties(out var announced), Is.True);
+        Assert.That(announced, Is.EqualTo(8));
+        var party = _round.SelectedThirdParties.Single();
+
+        SetConnectedPlayers(100);
+        Assert.That(_round.TryLockDistressSignalThirdParties(out announced, revalidate: true), Is.True);
+        Assert.That(announced, Is.EqualTo(10));
+        Assert.That(_round.SelectedThirdParties.Single(), Is.SameAs(party));
+        Assert.That(_round.VehiclePopulation, Is.EqualTo(80));
+
+        SetConnectedPlayers(40, 40);
+        Assert.That(_round.GetLockedSurvivorPopulation(party), Is.EqualTo(100));
+        _round.ResetLockedDistressSignalThirdParties();
+        Assert.That(_round.GetLockedSurvivorPopulation(party), Is.Null);
     }
 
     [Test]
@@ -182,10 +204,15 @@ public sealed class CMUSurvivorSchedulingTest : ContentUnitTest
         Assert.That(_round.SelectedThirdParties.Single(), Is.SameAs(announcedParty));
     }
 
-    // CMU14: the survivor roster goes by everyone connected; readying up changes nothing
-    private void SetConnectedPlayers(int count)
+    private void SetConnectedPlayers(int count, int ready = 0)
     {
         _connected = count;
+        _statuses.Clear();
+        for (var i = 0; i < count; i++)
+        {
+            var status = i < ready ? PlayerGameStatus.ReadyToPlay : PlayerGameStatus.NotReadyToPlay;
+            _statuses.Add(new NetUserId(Guid.NewGuid()), status);
+        }
     }
 
     private static void SetField(object target, string name, object value)

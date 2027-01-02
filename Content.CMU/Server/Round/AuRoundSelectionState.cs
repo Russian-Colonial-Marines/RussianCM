@@ -16,7 +16,9 @@ internal sealed class AuRoundSelectionState
     public string? SelectedOpforShip { get; set; }
     public List<ThirdPartyPrototype> SelectedThirdParties { get; } = new();
     public HashSet<ThirdPartyPrototype> SpawnedThirdParties { get; } = new();
-    public bool DistressSignalThirdPartiesLocked { get; set; }
+    // Keep the population behind the announcement through the post-start threat vote, including zero.
+    public int? LockedSurvivorPopulation { get; set; }
+    public bool DistressSignalThirdPartiesLocked => LockedSurvivorPopulation.HasValue;
     public bool DistressSignalThirdPartyFillCompleted { get; set; }
     public Dictionary<string, int> LockedSurvivorSlots { get; } = new();
     public int DistressSignalSurvivorCount { get; set; }
@@ -39,13 +41,7 @@ internal sealed class AuRoundSelectionState
         SelectedOpforShip = null;
         SelectedThirdParties.Clear();
         SpawnedThirdParties.Clear();
-        DistressSignalThirdPartiesLocked = false;
-        DistressSignalThirdPartyFillCompleted = false;
-        LockedSurvivorSlots.Clear();
-        DistressSignalSurvivorCount = 0;
-        DistressSignalHIGCount = 0;
-        VehiclePopulation = null;
-        RareThirdPartyArrivals.Clear();
+        ResetDistressSignalThirdPartyLock();
     }
 
     public void ResetDistressSignalThirdPartyLock()
@@ -53,7 +49,7 @@ internal sealed class AuRoundSelectionState
         if (DistressSignalThirdPartiesLocked)
             SelectedThirdParties.Clear();
 
-        DistressSignalThirdPartiesLocked = false;
+        LockedSurvivorPopulation = null;
         DistressSignalThirdPartyFillCompleted = false;
         LockedSurvivorSlots.Clear();
         DistressSignalSurvivorCount = 0;
