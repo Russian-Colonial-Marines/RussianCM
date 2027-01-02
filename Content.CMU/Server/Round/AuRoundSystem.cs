@@ -12,6 +12,7 @@ using Content.Server.CMU14.Round.Nightmare;
 using Content.Server._RMC14.MapInsert;
 using Content.Server.CMU14.Insurgency;
 using Content.Server.GameTicking.Presets;
+using Content.Shared.GameTicking;
 using Content.Shared.Maps;
 using Content.Server.Voting;
 using Content.Shared._RMC14.Intel;
@@ -221,6 +222,8 @@ namespace Content.Server.CMU14.Round
 
             base.Initialize();
             SubscribeLocalEvent<RoundEndTextAppendEvent>(RememberLastRound);
+            // A new lobby can skip the full vote sequence. Only exclude parties deployed this round.
+            SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _spawnedThirdParties.Clear());
             SubscribeLocalEvent<LoadingMapsEvent>(OnLoadingMaps);
             SubscribeLocalEvent<PostGameMapLoad>(OnPostGameMapLoad);
             _voteSequence.Reset();

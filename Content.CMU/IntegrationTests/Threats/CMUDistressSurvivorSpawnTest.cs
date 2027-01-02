@@ -92,6 +92,12 @@ public sealed class CMUDistressSurvivorSpawnTest : GameTest
 
             parties.StartThirdPartySpawning(threat);
             Assert.That(Survivors(), Is.EqualTo(announced), "Starting the threat queue must not duplicate survivors.");
+
+            var party = round.SelectedThirdParties.Single();
+            Assert.That(round.SpawnedThirdParties, Does.Contain(party));
+            ticker.RestartRound();
+            Assert.That(round.SpawnedThirdParties, Does.Not.Contain(party),
+                "A new round must be able to select the same survivors even before a full preset vote.");
         });
 
         int Survivors() => SEntMan.EntityQuery<GhostRoleComponent, MetaDataComponent>()
