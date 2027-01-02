@@ -44,14 +44,22 @@
     baseFireModes:
     - SemiAuto
     - FullAuto
-    recoilUnwielded: 4
-    scatterWielded: 4
-    scatterUnwielded: 11
+    recoilWielded: 3
+    recoilUnwielded: 3
+    scatterWielded: 8
+    scatterUnwielded: 20
     baseFireRate: 4
-    burstScatterMult: 1
+    burstScatterMult: 2
+    modifiers:
+      FullAuto:
+        fireDelay: 0
+        maxScatterModifier: 13
+        useBurstScatterMult: true
+        unwieldedScatterMultiplier: 2
+        shotsToMaxScatter: 6
   - type: RMCWeaponAccuracy
-    accuracyMultiplier: 1
-    accuracyMultiplierUnwielded: 0.6
+    accuracyMultiplier: 1.15
+    accuracyMultiplierUnwielded: 0.65
   - type: ItemSlots
     slots:
       gun_magazine:
@@ -64,7 +72,7 @@
           tags:
           - RuMCMagazineAK74
   - type: GunDamageModifier
-    multiplier: 1.2
+    multiplier: 1.3
   - type: AttachableHolder
     slots:
       rmc-aslot-barrel:
@@ -124,8 +132,8 @@
 - type: entity
   parent: CMMagazineRifleBase
   id: RuMCMagazineAK74
-  name: AK-M magazine (5.45x39 mm)
-  description: A 30-round steel magazine loaded with 5.45x39 mm cartridges for the AK-M assault rifle.
+  name: AK-74 magazine (5.45x39 mm)
+  description: A 30-round steel magazine loaded with 5.45x39 mm cartridges for the AK-74 and AK-74U.
   components:
   - type: Tag
     tags:
@@ -133,8 +141,8 @@
   - type: BallisticAmmoProvider
     whitelist:
       tags:
-      - RMCCartridgeRifle545x39mm
-    proto: RMCCartridgeRifle545x39mm
+      - RuMCCartridgeAK74
+    proto: RuMCCartridgeAK74
     capacity: 30
   - type: Sprite
     sprite: _RuMC14/Objects/Weapons/Guns/Ammunition/Magazines/Rifles/ak74.rsi
@@ -150,8 +158,8 @@
 - type: entity
   parent: RuMCMagazineAK74
   id: RuMCMagazineAK74Tracter
-  name: AK-M magazine (5.45x39 mm tracer)
-  description: A 30-round steel magazine loaded with 5.45x39 mm tracer cartridges for the AK-M assault rifle.
+  name: AK-74 magazine (5.45x39 mm tracer)
+  description: A 30-round steel magazine loaded with 5.45x39 mm tracer cartridges for the AK-74 and AK-74U.
   components:
   - type: Tag
     tags:
@@ -160,8 +168,8 @@
   - type: BallisticAmmoProvider
     whitelist:
       tags:
-      - RuMCCartridgeRifle545x39mmTracer
-    proto: RuMCCartridgeRifle545x39mmTracer
+      - RuMCCartridgeAK74Tracer
+    proto: RuMCCartridgeAK74Tracer
     capacity: 30
   - type: Sprite
     sprite: _RuMC14/Objects/Weapons/Guns/Ammunition/Magazines/Rifles/ak74.rsi
@@ -179,3 +187,55 @@
 
 - type: Tag
   id: RuMCMagazineAK74Tracer
+
+# Keep Type 71 ammunition out of both legacy magazines, including manual reloads.
+- type: Tag
+  id: RuMCCartridgeAK74
+
+- type: Tag
+  id: RuMCCartridgeAK74Tracer
+
+- type: entity
+  parent: RMCCartridgeRifle545x39mm
+  id: RuMCCartridgeAK74
+  components:
+  - type: CartridgeAmmo
+    proto: RuMCBulletAK74
+  - type: Tag
+    tags:
+    - Cartridge
+    - RuMCCartridgeAK74
+
+- type: entity
+  parent: RuMCCartridgeRifle545x39mmTracer
+  id: RuMCCartridgeAK74Tracer
+  components:
+  - type: CartridgeAmmo
+    proto: RuMCBulletAK74Tracer
+  - type: Tag
+    tags:
+    - Cartridge
+    - RuMCCartridgeAK74Tracer
+
+- type: entity
+  parent: RMCBulletRifle545x39mm
+  id: RuMCBulletAK74
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 40
+  - type: CMArmorPiercing
+    amount: 5
+
+- type: entity
+  parent: RuMCBulletAK74
+  id: RuMCBulletAK74Tracer
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    enabled: true
+    color: "#00ff66"
+    radius: 2
+    energy: 8.0

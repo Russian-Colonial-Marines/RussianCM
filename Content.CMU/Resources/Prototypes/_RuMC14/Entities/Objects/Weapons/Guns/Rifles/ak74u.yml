@@ -44,14 +44,22 @@
     baseFireModes:
     - SemiAuto
     - FullAuto
-    recoilUnwielded: 4
-    scatterWielded: 4
-    scatterUnwielded: 11
+    recoilWielded: 2
+    recoilUnwielded: 3
+    scatterWielded: 6
+    scatterUnwielded: 20
     baseFireRate: 4
-    burstScatterMult: 1
+    burstScatterMult: 2
+    modifiers:
+      FullAuto:
+        fireDelay: 0
+        maxScatterModifier: 13
+        useBurstScatterMult: true
+        unwieldedScatterMultiplier: 2
+        shotsToMaxScatter: 6
   - type: RMCWeaponAccuracy
-    accuracyMultiplier: 1
-    accuracyMultiplierUnwielded: 0.6
+    accuracyMultiplier: 1.25
+    accuracyMultiplierUnwielded: 0.65
   - type: ItemSlots
     slots:
       gun_magazine:
@@ -64,7 +72,7 @@
           tags:
           - RuMCMagazineAK74
   - type: GunDamageModifier
-    multiplier: 1.2
+    multiplier: 1.3
   - type: AttachableHolder
     slots:
       rmc-aslot-barrel:

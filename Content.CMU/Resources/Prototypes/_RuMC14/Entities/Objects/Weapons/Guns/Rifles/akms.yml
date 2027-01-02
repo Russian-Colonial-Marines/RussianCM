@@ -44,11 +44,19 @@
     baseFireModes:
     - SemiAuto
     - FullAuto
+    recoilWielded: 2
     recoilUnwielded: 4
-    scatterWielded: 4
-    scatterUnwielded: 11
+    scatterWielded: 7
+    scatterUnwielded: 20
     baseFireRate: 4
-    burstScatterMult: 1
+    burstScatterMult: 2
+    modifiers:
+      FullAuto:
+        fireDelay: 0
+        maxScatterModifier: 13
+        useBurstScatterMult: true
+        unwieldedScatterMultiplier: 2
+        shotsToMaxScatter: 6
   - type: RMCWeaponAccuracy
     accuracyMultiplier: 1
     accuracyMultiplierUnwielded: 0.6

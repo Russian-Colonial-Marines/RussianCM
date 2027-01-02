@@ -53,13 +53,13 @@
     - Burst
     - FullAuto
     recoilUnwielded: 4
-    scatterWielded: 4
-    scatterUnwielded: 11
-    baseFireRate: 4.5
+    scatterWielded: 6
+    scatterUnwielded: 20
+    baseFireRate: 4
     burstScatterMult: 1
   - type: RMCWeaponAccuracy
     accuracyMultiplier: 1.25
-    accuracyMultiplierUnwielded: 0.8
+    accuracyMultiplierUnwielded: 0.6
   - type: ItemSlots
     slots:
       gun_magazine:
@@ -81,7 +81,7 @@
           - AU14MagazineRifleAG80AP
           - AU14MagazineRifleAG80Ext
   - type: GunDamageModifier
-    multiplier: 1.1
+    multiplier: 1.05
   - type: AttachableHolder
     slots:
       rmc-aslot-barrel:
