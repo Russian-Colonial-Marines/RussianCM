@@ -12,6 +12,7 @@ using Content.Server.CMU14.Round.Nightmare;
 using Content.Server._RMC14.MapInsert;
 using Content.Server.CMU14.Insurgency;
 using Content.Server.GameTicking.Presets;
+using Content.Shared.GameTicking;
 using Content.Shared.Maps;
 using Content.Server.Voting;
 using Content.Shared._RMC14.Intel;
@@ -221,6 +222,8 @@ namespace Content.Server.CMU14.Round
 
             base.Initialize();
             SubscribeLocalEvent<RoundEndTextAppendEvent>(RememberLastRound);
+            // A new lobby can skip the full vote sequence. Only exclude parties deployed this round.
+            SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _spawnedThirdParties.Clear());
             SubscribeLocalEvent<LoadingMapsEvent>(OnLoadingMaps);
             SubscribeLocalEvent<PostGameMapLoad>(OnPostGameMapLoad);
             _voteSequence.Reset();
@@ -677,6 +680,11 @@ namespace Content.Server.CMU14.Round
             return true;
         }
 
+        internal int? GetLockedSurvivorPopulation(ThirdPartyPrototype party)
+            => party.RoundStart && party.AnnounceAsSurvivors && _selectedThirdParties.Contains(party)
+                ? _state.LockedSurvivorPopulation
+                : null;
+
         internal int? GetLockedSurvivorSlots(ThirdPartyPrototype party)
             => _state.LockedSurvivorSlots.TryGetValue(party.ID, out var slots) ? slots : null;
 
@@ -774,9 +782,10 @@ namespace Content.Server.CMU14.Round
                 $"[AuRoundSystem] Completed Distress Signal third-party selection for threat {selectedThreat.ID}: locked={lockedPartyCount}, added={additional.Count}, bodies={lockedBodyCount + additionalBodyCount}/{bodyBudget}, survivors={_state.DistressSignalSurvivorCount}.");
 
             int GetThirdPartyBodyCount(ThirdPartyPrototype party)
-                => TryCalculateThirdPartyBodyCount(party, playerCount, out var bodyCount)
-                    ? bodyCount
-                    : 0;
+            {
+                var population = GetLockedSurvivorPopulation(party) ?? playerCount;
+                return TryCalculateThirdPartyBodyCount(party, population, out var bodyCount) ? bodyCount : 0;
+            }
         }
 
         internal static List<ThirdPartyPrototype> SelectAdditionalDistressSignalThirdParties(
@@ -903,13 +912,17 @@ namespace Content.Server.CMU14.Round
             var survivorCandidates = candidates.Where(party => party.RoundStart && party.AnnounceAsSurvivors).ToList();
             var survivorGroupLimit = GetDistressSignalSurvivorGroupLimit(playerCount, maxThirdParties);
             // Preserve the announced roster when it still fits. An empty roster may now be able
-            // to spawn a group if more players readied up during the final minute.
+            // to spawn a group if more players connected during the final minute.
             if (_state.DistressSignalThirdPartiesLocked &&
                 _selectedThirdParties.Count > 0 &&
                 _selectedThirdParties.Count <= survivorGroupLimit &&
                 _selectedThirdParties.All(survivorCandidates.Contains) &&
                 _selectedThirdParties.Sum(party => bodyCounts[party]) <= bodyBudget)
             {
+                // A scaled party can still fit with a different number of slots at round start.
+                survivorCount = CalculateAnnouncedSurvivorCount(_selectedThirdParties, party => bodyCounts[party]);
+                _state.DistressSignalSurvivorCount = survivorCount;
+                _state.LockedSurvivorPopulation = playerCount;
                 return true;
             }
 
@@ -935,7 +948,7 @@ namespace Content.Server.CMU14.Round
             RollRareThirdPartyArrivals(candidates, selected);
 
             SetSelectedThirdPartiesInSpawnOrder(selected);
-            // Lock zero as well: a later ready-up must not turn an announced empty roster into a deployment.
+            // Lock zero as well so later connections cannot change the announced replacement slots.
             foreach (var id in _selectedPlanet.ThirdParties)
             {
                 if (_prototypeManager.TryIndex(id, out var party) && party.SurvivorReplacementGroup != null)
@@ -945,12 +958,12 @@ namespace Content.Server.CMU14.Round
             survivorCount = CalculateAnnouncedSurvivorCount(selected, party => bodyCounts[party]);
             _state.DistressSignalSurvivorCount = survivorCount;
             _state.DistressSignalHIGCount = CalculateLobbyHIGCount(selected); // only on a nightmare round
-            _state.DistressSignalThirdPartiesLocked = true;
+            _state.LockedSurvivorPopulation = playerCount;
             _state.DistressSignalThirdPartyFillCompleted = false;
-            LockVehiclePopulation(_playerManager.PlayerCount);
+            LockVehiclePopulation(playerCount);
 
             _sawmill.Info(
-                $"[AuRoundSystem] Locked Distress Signal third parties before round start: selected={selected.Count}, readyPlayers={playerCount}, bodies={selectedBodyCount + additionalBodyCount}/{bodyBudget}, survivors={survivorCount}, eligibleThreats=[{string.Join(", ", eligibleThreatIds)}].");
+                $"[AuRoundSystem] Locked Distress Signal third parties before round start: selected={selected.Count}, connectedPlayers={playerCount}, bodies={selectedBodyCount + additionalBodyCount}/{bodyBudget}, survivors={survivorCount}, eligibleThreats=[{string.Join(", ", eligibleThreatIds)}].");
 
             return true;
         }

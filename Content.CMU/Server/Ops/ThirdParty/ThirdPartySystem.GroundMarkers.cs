@@ -13,22 +13,14 @@ public sealed partial class ThirdPartySystem
     ///     of the matching type and ID that are third-party and not walled in. Distance from living players is
     ///     ignored, since the resolver falls back to nearby markers rather than aborting.
     /// </summary>
-    private bool HasUsableGroundMarkers(PartySpawnPrototype spawnProto)
+    private bool HasUsableGroundMarkers(PartySpawnPrototype spawnProto, int? survivorPopulation)
     {
         if (GetGroundMarkerMap() is not { } mapId)
             return false;
 
         foreach (var type in ThreatMarkerTypes)
         {
-            var bodies = type switch
-            {
-                ThreatMarkerType.Leader => spawnProto.LeadersToSpawn,
-                ThreatMarkerType.Member => spawnProto.GruntsToSpawn,
-                ThreatMarkerType.Entity => spawnProto.EntitiesToSpawn,
-                _ => null,
-            };
-
-            if (bodies == null || GetSpawnBodies(type, bodies).Values.Sum() == 0)
+            if (GetSpawnBodies(spawnProto, type, survivorPopulation).Values.Sum() == 0)
                 continue;
 
             var markerId = spawnProto.Markers.TryGetValue(type, out var id) ? id : string.Empty;

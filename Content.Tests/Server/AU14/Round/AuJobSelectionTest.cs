@@ -451,7 +451,7 @@ public sealed class AuJobSelectionTest : ContentUnitTest
 
         Assert.That(state.SelectedThirdParties, Is.EqualTo(new[] { ordinaryParty }));
 
-        state.DistressSignalThirdPartiesLocked = true;
+        state.LockedSurvivorPopulation = 40; // CMU14: an announced roster retains its connected population.
         state.DistressSignalThirdPartyFillCompleted = true;
         state.DistressSignalSurvivorCount = 3;
         state.ResetDistressSignalThirdPartyLock();
