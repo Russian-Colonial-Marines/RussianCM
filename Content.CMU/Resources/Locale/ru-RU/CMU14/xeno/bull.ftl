@@ -1,4 +1,5 @@
 cm-job-name-xeno-bull = Бык
+ent-CMXenoBull = { cm-job-name-xeno-bull }
 
 ent-CMUActionXenoBullPlow = Протаранить
     .desc = Настройте рывок так, чтобы прорываться сквозь цели, не останавливаясь.

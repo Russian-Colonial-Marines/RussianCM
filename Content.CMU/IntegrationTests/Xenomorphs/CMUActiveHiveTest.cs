@@ -10,6 +10,48 @@ namespace Content.IntegrationTests.CMU14.Xenomorphs;
 public sealed class CMUActiveHiveTest : GameTest
 {
     [Test]
+    public async Task CombatCasteAnnouncementListsEachPlayableEvolutionOnce()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var hive = SComp<HiveComponent>(SSpawnAtPosition("CMXenoHive", map.GridCoords));
+            var combat = hive.Unlocks.Values.Single(group => group.Contains("CMXenoWarrior"));
+            var names = string.Join(", ", combat.Select(id => SProtoMan.Index(id).Name));
+            TestContext.Out.WriteLine(Loc.GetString("rmc-hive-supports-castes", ("castes", names)));
+            Assert.That(combat.Select(id => id.Id), Is.EquivalentTo(new[]
+            {
+                "CMXenoBull", "CMXenoLurker", "CMXenoReaper", "CMXenoSpitter", "CMXenoWarrior",
+            }));
+            Assert.That(names, Does.Contain(Loc.GetString("cm-job-name-xeno-bull")));
+        });
+    }
+
+    [Test]
+    public async Task AnnouncementsFollowTheHiveEvolutionTree()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var hive = SComp<HiveComponent>(SSpawnAtPosition("CMXenoHive", map.GridCoords));
+            var pathogen = SComp<HiveComponent>(SSpawnAtPosition("CMUPathogenHive", map.GridCoords));
+            var training = SComp<HiveComponent>(SSpawnAtPosition("CMUOnboardingHive", map.GridCoords));
+            var normal = hive.Unlocks.Values.SelectMany(group => group).Select(id => id.Id).ToArray();
+            var neo = pathogen.Unlocks.Values.SelectMany(group => group).Select(id => id.Id).ToArray();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(normal, Does.Contain("RMCXenoBoiler"));
+                Assert.That(normal, Does.Not.Contain("RMCXenoBoilerSapper"));
+                Assert.That(neo, Does.Contain("CMU14XenoNeomorph"));
+                Assert.That(neo, Is.Unique);
+                Assert.That(normal.Intersect(neo), Is.Empty);
+                Assert.That(training.AnnouncementsLeft, Is.Empty);
+            });
+        });
+    }
+
+    [Test]
     public async Task LarvaSurgeRequiresAnEnabledBank()
     {
         var map = await Pair.CreateTestMap();
