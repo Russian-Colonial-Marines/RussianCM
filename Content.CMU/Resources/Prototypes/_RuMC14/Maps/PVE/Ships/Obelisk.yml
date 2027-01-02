@@ -1,7 +1,7 @@
 - type: gameMap
   id: USCSSObelisk
   mapName: USCSS Obelisk
-  allegiance: WY
+  allegiance: WeylandYutani
   mapPath: /Maps/RUCM14/PVE/uscss.yml
   zLevelsComponentOverrides:
   - type: ZBuildableMap
