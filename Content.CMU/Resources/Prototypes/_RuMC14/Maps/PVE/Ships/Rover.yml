@@ -1,7 +1,7 @@
 - type: gameMap
   id: USSRover
   mapName: USS Rover
-  allegiance: USCM
+  allegiance: UA
   mapPath: /Maps/RUCM14/PVE/rover.yml
   zLevelsComponentOverrides:
   - type: ZBuildableMap
