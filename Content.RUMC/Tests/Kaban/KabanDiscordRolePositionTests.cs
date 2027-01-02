@@ -4,10 +4,10 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
-using Content.Server._RuCM.Kaban;
+using Content.Server._RuMC14.Kaban;
 using Discord;
 
-namespace Content.IntegrationTests._RuCM.Kaban;
+namespace Content.IntegrationTests._RuMC14.Kaban;
 
 public sealed class KabanDiscordRolePositionTests
 {

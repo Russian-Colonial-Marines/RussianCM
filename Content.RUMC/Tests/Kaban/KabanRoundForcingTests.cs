@@ -4,15 +4,15 @@ using System.Linq;
 using System.Reflection;
 using System.Numerics;
 using System.Threading.Tasks;
-using Content.Client._RuCM.Kaban;
+using Content.Client._RuMC14.Kaban;
 using Content.IntegrationTests.Fixtures;
-using Content.Server._RuCM.Kaban;
+using Content.Server._RuMC14.Kaban;
 using Content.Server.CMU14.Round;
 using Content.Server.Database;
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Presets;
 using Content.Server.Voting.Managers;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Content.Shared._RMC14.CCVar;
 using Content.Shared._RMC14.Item;
 using Content.Shared.CCVar;
@@ -25,7 +25,7 @@ using Robust.Shared.Input;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 
-namespace Content.IntegrationTests._RuCM.Kaban;
+namespace Content.IntegrationTests._RuMC14.Kaban;
 
 [TestFixture, NonParallelizable]
 public sealed class KabanRoundForcingTests : GameTest

@@ -9,7 +9,7 @@ using Content.Server._RuMC14.Nexus;
 using Content.Server._RuMC14.Nexus.Identity;
 using Content.Server.Administration.Managers;
 using Content.Server.Players.JobWhitelist;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Content.Shared.Administration;
 using Content.Shared.CCVar;
 using Content.Shared.CMU14.Round.Roles;

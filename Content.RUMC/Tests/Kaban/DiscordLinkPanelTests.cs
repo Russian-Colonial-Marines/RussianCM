@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Content.Server._RuCM.Discord;
 using Discord;
 
-namespace Content.IntegrationTests._RuCM.Kaban;
+namespace Content.IntegrationTests._RuMC14.Kaban;
 
 public sealed class DiscordLinkPanelTests
 {

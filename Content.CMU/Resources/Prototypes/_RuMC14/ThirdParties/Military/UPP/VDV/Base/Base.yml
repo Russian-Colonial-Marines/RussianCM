@@ -256,7 +256,7 @@
     #mask:
     #eyes:
     pocket2: RuMCUPPPouchIFAKFill
-    back: RuMCVDVParachute
+    back: RuMCUPPNavalInfantrySatchel
     ears2: RMCM5CameraGear
 
 - type: startingGear
@@ -266,7 +266,7 @@
     #mask:
     #eyes:
     pocket2: RuMCUPPPouchIFAKFill
-    back: RuMCVDVParachute
+    back: RuMCUPPNavalInfantryBackpackBig
     ears2: RMCM5CameraGear
 
 # RANDOM GEAR/PRESET

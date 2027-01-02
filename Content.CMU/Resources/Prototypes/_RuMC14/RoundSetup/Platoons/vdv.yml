@@ -9,7 +9,7 @@
   vendorSet: VDV
   platoonPatch: /Textures/_RuMC14/Clothing/Patches/VDV.rsi/icon.png
   startingGearOverrides:
-    CMSatchelMarine: RuMCVDVParachute
+    CMSatchelMarine: RuMCUPPNavalInfantrySatchel
     AU14FatiguesUPP: RuMCFatiguesVDV
     AU14JumpsuitMedicUPP: RuMCFatiguesVDV_medic
     AU14JumpsuitEngiUPP: RuMCFatiguesVDV_eng

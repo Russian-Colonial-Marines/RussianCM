@@ -10,7 +10,7 @@ using Content.Shared.Mobs;
 using Content.Shared.NPC.Components;
 using Content.Shared.Preferences;
 
-namespace Content.IntegrationTests._RuCM.DistressTelemetry;
+namespace Content.IntegrationTests._RuMC14.DistressTelemetry;
 
 // CMU14: exercise the CMU job profiles and hive assignment with a connected player.
 [TestFixture]

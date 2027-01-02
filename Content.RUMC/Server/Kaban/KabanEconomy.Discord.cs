@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using Content.Server.Database;
 using Microsoft.EntityFrameworkCore;
 
-namespace Content.Server._RuCM.Kaban;
+namespace Content.Server._RuMC14.Kaban;
 
 public static partial class KabanEconomy
 {

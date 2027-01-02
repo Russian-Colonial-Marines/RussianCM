@@ -2,7 +2,7 @@ using Content.Server._RuCM.Balance;
 using Content.Server.CMU14.Threats;
 using Content.Shared.CMU14.Threats;
 
-namespace Content.IntegrationTests._RuCM.Balance;
+namespace Content.IntegrationTests._RuMC14.Balance;
 
 [TestFixture]
 public sealed class RuRotationRulesTest

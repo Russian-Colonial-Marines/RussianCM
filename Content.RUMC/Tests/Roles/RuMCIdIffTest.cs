@@ -5,7 +5,7 @@ using Content.Shared.Inventory;
 using Content.Shared.Preferences;
 using Content.Shared.Preferences.Loadouts;
 
-namespace Content.IntegrationTests.RuMC.Roles;
+namespace Content.IntegrationTests._RuMC14.Roles;
 
 [TestFixture]
 public sealed class RuMCIdIffTest : GameTest

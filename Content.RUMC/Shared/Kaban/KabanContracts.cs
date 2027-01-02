@@ -2,7 +2,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Serialization;
 using Content.Shared.Eui;
 
-namespace Content.Shared._RuCM.Kaban;
+namespace Content.Shared._RuMC14.Kaban;
 
 // CMU14: account-owned reward economy; client requests never carry an authoritative actor.
 [CVarDefs]

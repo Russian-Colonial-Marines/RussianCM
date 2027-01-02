@@ -65,7 +65,7 @@ public sealed partial class CMUPresetVoteSystem : EntitySystem
         // RuMC edit start
         // When an admin locks the gamemode, cancel any pending Kabancoin
         // forced selection and restart the vote sequence.
-        if (EntityManager.System<Content.Server._RuCM.Kaban.KabanSystem>().HasPendingForcing)
+        if (EntityManager.System<Content.Server._RuMC14.Kaban.KabanSystem>().HasPendingForcing)
             EntityManager.System<AuRoundSystem>().StartVoteSequence();
         // RuMC edit end
     }

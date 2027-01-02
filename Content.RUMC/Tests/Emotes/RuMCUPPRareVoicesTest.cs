@@ -2,7 +2,7 @@
 
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Chat.Systems;
-using Content.Server.CMU14.Emotes;
+using Content.Server._RuMC14.Emotes;
 using Content.Shared._RMC14.CCVar;
 using Content.Shared.CMU14.Origin;
 using Content.Shared.CMU14.Traits.Quirks;
@@ -13,10 +13,10 @@ using Content.Shared.Speech.Components;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.Prototypes;
 
-namespace Content.IntegrationTests.CMU14.Emotes;
+namespace Content.IntegrationTests._RuMC14.Emotes;
 
 [TestFixture]
-public sealed class CMUUPPRareVoicesTest : GameTest
+public sealed class RuMCUPPRareVoicesTest : GameTest
 {
     [Test]
     public async Task AllUppOriginsGrantRareVoicesIndependentlyOfAllegiance()
@@ -35,7 +35,7 @@ public sealed class CMUUPPRareVoicesTest : GameTest
                         .WithOrigin(origin.ID)
                         .WithAllegiance("UA");
                     RaiseSpawn(source, profile);
-                    Assert.That(SEntMan.HasComponent<CMUUPPRareVoicesComponent>(source),
+                    Assert.That(SEntMan.HasComponent<RuMCUPPRareVoicesComponent>(source),
                         Is.EqualTo(origin.ID.StartsWith("UPP", StringComparison.Ordinal)), origin.ID);
                 }
 
@@ -43,10 +43,10 @@ public sealed class CMUUPPRareVoicesTest : GameTest
                 entities.Add(other);
                 RaiseSpawn(other, HumanoidCharacterProfile.DefaultWithSpecies("Human")
                     .WithOrigin("UAColonies").WithAllegiance("UPP"));
-                Assert.That(SEntMan.HasComponent<CMUUPPRareVoicesComponent>(other), Is.False,
+                Assert.That(SEntMan.HasComponent<RuMCUPPRareVoicesComponent>(other), Is.False,
                     "UPP allegiance alone must not grant origin voices");
                 RaiseSpawn(other, HumanoidCharacterProfile.DefaultWithSpecies("Human").WithOrigin(null));
-                Assert.That(SEntMan.HasComponent<CMUUPPRareVoicesComponent>(other), Is.False);
+                Assert.That(SEntMan.HasComponent<RuMCUPPRareVoicesComponent>(other), Is.False);
             });
         }
         finally
@@ -82,7 +82,7 @@ public sealed class CMUUPPRareVoicesTest : GameTest
             {
                 source = SEntMan.SpawnEntity("MobHuman", map.GridCoords);
                 RaiseSpawn(source, HumanoidCharacterProfile.DefaultWithSpecies("Human").WithOrigin("UPPRussia"));
-                SEntMan.GetComponent<CMUUPPRareVoicesComponent>(source).Chance = rare ? 1 : 0;
+                SEntMan.GetComponent<RuMCUPPRareVoicesComponent>(source).Chance = rare ? 1 : 0;
                 Server.System<HumanoidProfileSystem>().SetVoice(source, "RMCMaleHuman");
                 if (mute)
                     SEntMan.AddComponent<CMUMuteComponent>(source);
@@ -103,7 +103,7 @@ public sealed class CMUUPPRareVoicesTest : GameTest
 
                 var file = SEntMan.GetComponent<AudioComponent>(created.Single()).FileName;
                 var expectedRare = rare && (emote is "Warcry" or "Corpsman");
-                Assert.That(file.StartsWith("/Audio/CMU14/Voice/UPP/", StringComparison.Ordinal),
+                Assert.That(file.StartsWith("/Audio/_RuMC14/Voice/UPP/", StringComparison.Ordinal),
                     Is.EqualTo(expectedRare), file);
                 if (expectedRare)
                     Assert.That(file, Does.Contain(emote == "Warcry" ? "upp_warcry_" : "upp_medic_"));

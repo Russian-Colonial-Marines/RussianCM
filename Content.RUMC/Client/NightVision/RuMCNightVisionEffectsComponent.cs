@@ -1,4 +1,4 @@
-namespace Content.Client.CMU14.NightVision;
+namespace Content.Client._RuMC14.NightVision;
 
 /// <summary>Local optics tuning on the equipped goggles. No replicated exposure state.</summary>
 [RegisterComponent]

@@ -7,7 +7,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Weapons.Hitscan.Events;
 using Content.Shared.Weapons.Hitscan.Systems;
 
-namespace Content.IntegrationTests._RuCM.DistressTelemetry;
+namespace Content.IntegrationTests._RuMC14.DistressTelemetry;
 
 // CMU14: use the real ray damage path, including the gun Origin used by the medical systems.
 [TestFixture]

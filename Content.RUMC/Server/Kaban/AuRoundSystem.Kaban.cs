@@ -1,5 +1,5 @@
 using System.Linq;
-using Content.Server._RuCM.Kaban;
+using Content.Server._RuMC14.Kaban;
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Presets;
 using Content.Server.Maps;
@@ -7,7 +7,7 @@ using Content.Shared._RMC14.Intel;
 using Content.Shared._RMC14.Item;
 using Content.Shared._RMC14.Rules;
 using Content.Shared._RMC14.TacticalMap;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Content.Shared.CCVar;
 using Content.Shared.CMU14.util;
 using Content.Shared.Maps;

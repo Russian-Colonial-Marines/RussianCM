@@ -11,20 +11,20 @@ using Content.Shared.Speech.EntitySystems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 
-namespace Content.Server.CMU14.Emotes;
+namespace Content.Server._RuMC14.Emotes;
 
-public sealed partial class CMUUPPRareVoicesSystem : EntitySystem
+public sealed partial class RuMCUPPRareVoicesSystem : EntitySystem
 {
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private IRobustRandom _random = default!;
 
-    private static readonly ProtoId<EmoteSoundsPrototype> RareSounds = "CMUUPPRareEmotes";
+    private static readonly ProtoId<EmoteSoundsPrototype> RareSounds = "RuMCUPPRareEmotes";
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnPlayerSpawn);
-        SubscribeLocalEvent<CMUUPPRareVoicesComponent, EmoteEvent>(OnEmote,
+        SubscribeLocalEvent<RuMCUPPRareVoicesComponent, EmoteEvent>(OnEmote,
             before: [typeof(VocalSystem)], after: [typeof(CMUMuteSystem)]);
     }
 
@@ -47,10 +47,10 @@ public sealed partial class CMUUPPRareVoicesSystem : EntitySystem
             return;
         }
 
-        EnsureComp<CMUUPPRareVoicesComponent>(args.Mob);
+        EnsureComp<RuMCUPPRareVoicesComponent>(args.Mob);
     }
 
-    private void OnEmote(Entity<CMUUPPRareVoicesComponent> ent, ref EmoteEvent args)
+    private void OnEmote(Entity<RuMCUPPRareVoicesComponent> ent, ref EmoteEvent args)
     {
         if (args.Handled
             || args.Emote.ID is not ("Warcry" or "Corpsman")

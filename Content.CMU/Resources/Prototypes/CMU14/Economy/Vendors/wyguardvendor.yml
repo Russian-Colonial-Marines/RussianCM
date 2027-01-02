@@ -51,8 +51,6 @@
     - name: Bag
       choices: { CMUCMBDutyStorageBag: 1 }
       entries:
-      - id: RMCParachute
-        amount: 10
       - id: RMCSatchelLightpackBlack
     - name: Webbing
       choices: { CMUCMBDutyStorageWebbing: 1 }

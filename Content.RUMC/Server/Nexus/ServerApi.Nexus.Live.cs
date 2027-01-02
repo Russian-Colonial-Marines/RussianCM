@@ -17,7 +17,7 @@ using Content.Server.Preferences.Managers;
 using Content.Server.Station.Components;
 using Content.Server.Station.Systems;
 using Content.Shared._RMC14.Rules;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Content.Shared._RuCM.Qualifications;
 using Content.Shared.CCVar;
 using Content.Shared.CMU14.Roles;

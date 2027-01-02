@@ -36,7 +36,7 @@
   parent: [ ClothingEyesBase, ShowMedicalIcons, RuMCBatteryDrainSight ]
   id: RuMCUPPNightVisionBlue
   name: Type 9S specialist night vision goggles
-  description: UPP specialist optics with a blue image and red outlines around visible living creatures, including allies. Runs for five minutes on a full charge.
+  description: UPP specialist optics with a blue image. Runs for five minutes on a full charge.
   components:
   - type: Battery
     maxCharge: 20000
@@ -68,7 +68,7 @@
     green: true
     defaultState: Full
     blockScopes: true
-    optics: LifeOutline
+    optics: Circular
     tint: "#568EFF"
     noiseStrength: 0.022
     vignetteStrength: 0.94

@@ -3,9 +3,9 @@ using System.Threading.Tasks;
 using Content.Server.CMU14.Round;
 using Content.Server.Database;
 using Content.Server.GameTicking;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 
-namespace Content.Server._RuCM.Kaban;
+namespace Content.Server._RuMC14.Kaban;
 
 public sealed partial class KabanSystem
 {

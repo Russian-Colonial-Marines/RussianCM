@@ -358,7 +358,7 @@ public sealed partial class HumanoidProfileEditor
                 foreach (var (target, gamemode, sectionKey, sectionTitle) in
                          GetJobSections(department, job, departmentName))
                 {
-                    if (!Content.Shared._RuCM.Kaban.KabanJobCatalog.Presets(department, job).Contains(gamemode)) // CMU14: share the visible role catalogue with priorities.
+                    if (!Content.Shared._RuMC14.Kaban.KabanJobCatalog.Presets(department, job).Contains(gamemode)) // CMU14: share the visible role catalogue with priorities.
                         continue;
                     if (!added.Add((target, job.ID))) // CMU14
                         continue;

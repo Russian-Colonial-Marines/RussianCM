@@ -11,7 +11,7 @@ using Content.Shared.CMU14.util;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 
-namespace Content.IntegrationTests.CMU14.ThirdParty;
+namespace Content.IntegrationTests._RuMC14.ThirdParty;
 
 [TestFixture, NonParallelizable]
 public sealed class RuMCBEARForceOnForceTest : GameTest

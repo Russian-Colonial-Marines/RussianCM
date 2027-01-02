@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Robust.Shared.Serialization;
 
-namespace Content.Shared._RuCM.Kaban;
+namespace Content.Shared._RuMC14.Kaban;
 
 // CMU14: only prototype IDs from the server's compatibility catalog are accepted.
 [Serializable, NetSerializable]

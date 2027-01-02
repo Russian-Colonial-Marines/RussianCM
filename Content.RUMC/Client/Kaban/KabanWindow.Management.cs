@@ -1,11 +1,11 @@
 using System;
 using System.Linq;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.IoC;
 using Robust.Shared.Localization;
 
-namespace Content.Client._RuCM.Kaban;
+namespace Content.Client._RuMC14.Kaban;
 
 // CMU14: manager controls operate on server-provided snapshots and capabilities.
 public sealed partial class KabanWindow

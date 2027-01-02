@@ -5,7 +5,7 @@ using Content.Shared.Roles;
 using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
 
-namespace Content.Shared._RuCM.Kaban;
+namespace Content.Shared._RuMC14.Kaban;
 
 /// <summary>The visible character-setup role catalogue, shared by the editor and the reward UI.</summary>
 public static class KabanJobCatalog

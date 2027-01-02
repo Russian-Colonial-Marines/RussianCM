@@ -3,7 +3,7 @@ using System.Text.Json;
 using Content.Server.Administration;
 using Content.Server.GameTicking;
 using Content.Shared._RMC14.Rules;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 

@@ -1,7 +1,7 @@
 using System;
 using Content.Client.Resources;
 using Content.Client.Stylesheets;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
@@ -12,7 +12,7 @@ using Robust.Shared.Localization;
 using Robust.Shared.Maths;
 using Robust.Shared.Utility;
 
-namespace Content.Client._RuCM.Kaban;
+namespace Content.Client._RuMC14.Kaban;
 
 /// <summary>Account storefront. Prices, availability and purchase results always come from the server.</summary>
 public sealed partial class KabanWindow : DefaultWindow

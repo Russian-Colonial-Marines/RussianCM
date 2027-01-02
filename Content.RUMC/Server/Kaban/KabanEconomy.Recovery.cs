@@ -1,10 +1,10 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Content.Server.Database;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Microsoft.EntityFrameworkCore;
 
-namespace Content.Server._RuCM.Kaban;
+namespace Content.Server._RuMC14.Kaban;
 
 public static partial class KabanEconomy
 {

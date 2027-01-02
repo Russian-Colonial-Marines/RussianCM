@@ -25,7 +25,7 @@ public sealed partial class StationJobsSystem
     [Dependency] private AuJobSelectionSystem _auJobSelectionSystem = default!;
     [Dependency] private StationSystem _stationSystem = default!;
     [Dependency] private AntagSelectionSystem _antag = default!;
-    [Dependency] private Content.Server._RuCM.Kaban.KabanSystem _kaban = default!; // CMU14: preloaded reward priorities.
+    [Dependency] private Content.Server._RuMC14.Kaban.KabanSystem _kaban = default!; // CMU14: preloaded reward priorities.
 
     // Toggle used for ForceOnForce overflow assignment to alternate GOVFOR/OPFOR rifleman
     private bool _forceOnForceNextGovfor = true;

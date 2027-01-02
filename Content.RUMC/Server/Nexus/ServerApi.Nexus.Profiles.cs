@@ -4,7 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Content.Server._RuMC14.Nexus.Identity;
 using Content.Server.Database;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Content.Shared._RuCM.Qualifications;
 using Content.Shared._RMC14.LinkAccount;
 using Content.Shared._RMC14.Roles;

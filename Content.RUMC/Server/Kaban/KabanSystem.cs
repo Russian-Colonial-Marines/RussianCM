@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Content.Server.Database;
 using Content.Server.EUI;
 using Content.Server.GameTicking;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Content.Shared.Corvax.TTS;
 using Content.Shared.GameTicking;
 using Content.Shared.Eui;
@@ -18,7 +18,7 @@ using Robust.Shared.Console;
 using Content.Shared.Administration;
 using static Content.Server.GameTicking.GameTicker;
 
-namespace Content.Server._RuCM.Kaban;
+namespace Content.Server._RuMC14.Kaban;
 
 // CMU14: database callbacks enter the simulation only through the completion queue.
 public sealed partial class KabanSystem : EntitySystem

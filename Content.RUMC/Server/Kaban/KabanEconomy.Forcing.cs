@@ -2,10 +2,10 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Content.Server.Database;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Microsoft.EntityFrameworkCore;
 
-namespace Content.Server._RuCM.Kaban;
+namespace Content.Server._RuMC14.Kaban;
 
 // Metadata lives in the already migrated round-request envelope. No production schema change is needed.
 public sealed record KabanForcePayload(string Server, KabanForceChoice Choice, string Attempt = "");

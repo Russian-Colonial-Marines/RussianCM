@@ -44,11 +44,10 @@ public sealed partial class NightVisionFilterOverlay : Overlay
             // RuMC edit start
             // CMU14: use the actual viewport aspect for circular optics.
             var shader = _shader;
-            if (nightVision.Optics is CMUNightVisionOptics.Circular or CMUNightVisionOptics.LifeOutline)
+            if (nightVision.Optics == RuMCNightVisionOptics.Circular)
             {
                 shader = _circular ??= _prototypes.Index(CircularShaderId).InstanceUnique();
                 ApplyOptics(handle, shader, ScreenTexture);
-                shader.SetParameter("preserve_channels", nightVision.Optics == CMUNightVisionOptics.LifeOutline);
                 var size = args.Viewport.Size;
                 shader.SetParameter("aspect", (float) size.X / Math.Max(1, size.Y));
             }

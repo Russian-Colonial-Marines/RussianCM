@@ -5,7 +5,7 @@ using Lidgren.Network;
 using Robust.Shared.Network;
 using Robust.Shared.Serialization;
 
-namespace Content.IntegrationTests._RuCM.CommunityPolls;
+namespace Content.IntegrationTests._RuMC14.CommunityPolls;
 
 [TestFixture, NonParallelizable]
 public sealed class CommunityPollWireTest : GameTest

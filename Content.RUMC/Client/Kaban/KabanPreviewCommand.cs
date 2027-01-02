@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Content.Shared.Administration;
 using Content.Shared.Roles;
 using Robust.Client.Graphics;
@@ -20,7 +20,7 @@ using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 using SixLabors.ImageSharp;
 
-namespace Content.Client._RuCM.Kaban;
+namespace Content.Client._RuMC14.Kaban;
 
 /// <summary>Disconnected visual QA with synthetic balances and a delegate that cannot send requests.</summary>
 [AnyCommand]

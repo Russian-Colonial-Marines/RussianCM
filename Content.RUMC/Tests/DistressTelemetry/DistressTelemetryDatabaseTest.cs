@@ -2,7 +2,7 @@ using Content.Server.Database;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace Content.IntegrationTests._RuCM.DistressTelemetry;
+namespace Content.IntegrationTests._RuMC14.DistressTelemetry;
 
 // CMU14: exercise migrations, parameterized writes and foreign keys against the actual game schema.
 [TestFixture]

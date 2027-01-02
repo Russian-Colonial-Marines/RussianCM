@@ -1,7 +1,7 @@
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Content.Server._RuCM.Kaban;
+using Content.Server._RuMC14.Kaban;
 using Content.Shared.Corvax.TTS;
 
 namespace Content.Server.Corvax.TTS;

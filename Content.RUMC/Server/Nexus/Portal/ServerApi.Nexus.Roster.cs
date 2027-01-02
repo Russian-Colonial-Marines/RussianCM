@@ -1,7 +1,7 @@
 using System.Linq;
 using Content.Server._RMC14.Mentor;
 using Content.Server.GameTicking;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Content.Shared.Administration;
 using Content.Shared.Roles;
 

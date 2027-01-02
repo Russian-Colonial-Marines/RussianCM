@@ -1,0 +1,26 @@
+- type: emoteSounds
+  id: RuMCUPPRareEmotes
+  params:
+    variation: 0
+  sounds:
+    Warcry:
+      collection: RuMCUPPRareWarcry
+    Corpsman:
+      collection: RuMCUPPRareMedic
+
+- type: soundCollection
+  id: RuMCUPPRareWarcry
+  files:
+  - /Audio/_RuMC14/Voice/UPP/upp_warcry_01.ogg
+  - /Audio/_RuMC14/Voice/UPP/upp_warcry_02.ogg
+  - /Audio/_RuMC14/Voice/UPP/upp_warcry_03.ogg
+  - /Audio/_RuMC14/Voice/UPP/upp_warcry_04.ogg
+
+- type: soundCollection
+  id: RuMCUPPRareMedic
+  files:
+  - /Audio/_RuMC14/Voice/UPP/upp_medic_01.ogg
+  - /Audio/_RuMC14/Voice/UPP/upp_medic_02.ogg
+  - /Audio/_RuMC14/Voice/UPP/upp_medic_03.ogg
+  - /Audio/_RuMC14/Voice/UPP/upp_medic_04.ogg
+  - /Audio/_RuMC14/Voice/UPP/upp_medic_05.ogg

@@ -7,7 +7,7 @@ using Content.Shared.Stacks;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
 
-namespace Content.IntegrationTests._RuCM.DistressTelemetry;
+namespace Content.IntegrationTests._RuMC14.DistressTelemetry;
 
 // CMU14: Distress Signal combat counters and server-side discharge boundary.
 [TestFixture]

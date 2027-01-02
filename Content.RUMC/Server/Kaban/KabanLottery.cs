@@ -1,4 +1,4 @@
-namespace Content.Server._RuCM.Kaban;
+namespace Content.Server._RuMC14.Kaban;
 
 // CMU14: exact cumulative-weight sampling, without replacement at the existing caller's slot loop.
 public static class KabanLottery

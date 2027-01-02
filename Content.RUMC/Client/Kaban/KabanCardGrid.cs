@@ -4,7 +4,7 @@ using System.Numerics;
 using Robust.Client.UserInterface;
 using Robust.Shared.Maths;
 
-namespace Content.Client._RuCM.Kaban;
+namespace Content.Client._RuMC14.Kaban;
 
 /// <summary>Measures wrapping card text at the actual column width, rather than the entire grid width.</summary>
 public sealed class KabanCardGrid : Control

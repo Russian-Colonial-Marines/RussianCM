@@ -1,12 +1,12 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Content.Server._RuCM.Kaban;
+using Content.Server._RuMC14.Kaban;
 using Content.Server.Database;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Microsoft.EntityFrameworkCore;
 
-namespace Content.IntegrationTests._RuCM.Kaban;
+namespace Content.IntegrationTests._RuMC14.Kaban;
 
 // CMU14: use the same disposable SQLite and PostgreSQL fixtures as the purchase tests.
 public sealed partial class KabanEconomyTests

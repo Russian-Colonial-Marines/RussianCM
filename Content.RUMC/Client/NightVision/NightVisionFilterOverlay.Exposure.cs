@@ -1,5 +1,5 @@
 using System.Numerics;
-using Content.Client.CMU14.NightVision;
+using Content.Client._RuMC14.NightVision;
 using Content.Shared.Inventory;
 using Robust.Client.Graphics;
 using Robust.Shared.Maths;

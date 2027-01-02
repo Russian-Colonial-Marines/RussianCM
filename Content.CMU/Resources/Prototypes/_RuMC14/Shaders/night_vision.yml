@@ -7,7 +7,6 @@
     noise_strength: 0.022
     vignette_strength: 0.94
     aspect: 1.0
-    preserve_channels: false
     dark_noise: 1.0
     bloom_threshold: 0.55
     bloom_radius: 4.0

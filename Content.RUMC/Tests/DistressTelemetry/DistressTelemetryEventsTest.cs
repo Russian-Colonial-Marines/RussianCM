@@ -1,7 +1,7 @@
 using Content.Server._RuMC14.DistressTelemetry;
 using Content.Shared.Mobs;
 
-namespace Content.IntegrationTests._RuCM.DistressTelemetry;
+namespace Content.IntegrationTests._RuMC14.DistressTelemetry;
 
 // CMU14: RuCM Distress Signal telemetry.
 [TestFixture]

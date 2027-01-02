@@ -5,7 +5,7 @@ using Content.Client._RMC14.LinkAccount;
 using Content.Client.Lobby.UI;
 using Content.Client.Options.UI;
 using Content.Client.Stylesheets;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Content.Shared.Eui;
 using JetBrains.Annotations;
 using Robust.Client.UserInterface;
@@ -14,7 +14,7 @@ using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Localization;
 using Robust.Shared.Utility;
 
-namespace Content.Client._RuCM.Kaban;
+namespace Content.Client._RuMC14.Kaban;
 
 // CMU14: private server-authoritative account UI.
 [UsedImplicitly]

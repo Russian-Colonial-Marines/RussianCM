@@ -11,7 +11,7 @@ using Content.Shared.Inventory;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
-namespace Content.IntegrationTests.CMU14.Clothing;
+namespace Content.IntegrationTests._RuMC14.Clothing;
 
 [TestFixture, NonParallelizable]
 public sealed class RuMCHeadgearKnockoffTest : GameTest

@@ -5,7 +5,7 @@ using Content.Server.Database;
 using Discord;
 using Microsoft.EntityFrameworkCore;
 
-namespace Content.IntegrationTests._RuCM.Kaban;
+namespace Content.IntegrationTests._RuMC14.Kaban;
 
 public sealed partial class KabanEconomyTests
 {

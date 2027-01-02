@@ -13,7 +13,7 @@ using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.GameObjects;
 
-namespace Content.IntegrationTests.CMU14.Clothing;
+namespace Content.IntegrationTests._RuMC14.Clothing;
 
 [TestFixture, NonParallelizable]
 public sealed class RuMCVisorArmorTest : GameTest

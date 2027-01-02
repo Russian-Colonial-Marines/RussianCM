@@ -6,7 +6,7 @@ using System.Net;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Content.Server._RuCM.Kaban;
+using Content.Server._RuMC14.Kaban;
 using Content.Server._RuMC14.Nexus;
 using Content.Server.GameTicking.Presets;
 using Content.Shared.Administration;

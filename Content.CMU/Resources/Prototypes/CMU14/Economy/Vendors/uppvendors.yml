@@ -100,8 +100,6 @@
         amount: 40
     - name: Backpack
       entries:
-      - id: RMCParachute
-        amount: 40
       - id: RuMCUPPNavalInfantrySatchel
         amount: 80
       - id: RuMCUPPNavalInfantryBackpack
@@ -192,8 +190,6 @@
         amount: 20
     - name: Glasses & Goggles
       entries:
-      - id: RuMCUPPNightVisionRed
-        amount: 6
       - id: AU14GogglesM1A1ClearBallistic
         amount: 25
       - id: AU14GogglesM1A1Ballistic
@@ -1148,11 +1144,6 @@
         isAppendSquadRoleName: false
         isAppendPrefix: true
 
-    - name: rumc-upp-specialist-optics
-      entries:
-      - id: RuMCUPPNightVisionBlue
-        amount: 2
-
 # AirCrew Weapons
 - type: entity
   parent: ColMarTechBase
@@ -1453,7 +1444,7 @@
       - id: RMCWeaponRifleAK4047
         amount: 10
       - id: RuMCRifleVAL
-        amount: 2
+        amount: 1 # RuMC edit 2 -> 1
       - id: RMCWeaponPistolNP92Empty
         amount: 15
       - id: RMCWeaponPistolNPZ92
@@ -1463,7 +1454,7 @@
       - id: RMCWeaponSMGType19
         amount: 3
       - id: RMCWeaponShotgunType23
-        amount: 3
+        amount: 1 # RuMC edit 3 -> 1
       - id: RuMCUTES-CCase
         amount: 1
     - name: primary ammunition

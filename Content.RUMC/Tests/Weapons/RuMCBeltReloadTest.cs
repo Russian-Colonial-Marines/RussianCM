@@ -9,10 +9,10 @@ using Content.Shared.Interaction;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Timing;
 
-namespace Content.IntegrationTests.CMU14.Weapons;
+namespace Content.IntegrationTests._RuMC14.Weapons;
 
 [TestFixture, NonParallelizable]
-public sealed class CMUBeltReloadTest : GameTest
+public sealed class RuMCBeltReloadTest : GameTest
 {
     [Test]
     public async Task WrongBeltDoesNotStartReload()

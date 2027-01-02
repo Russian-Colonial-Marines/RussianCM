@@ -419,13 +419,13 @@ public sealed class CMUIncidentLogTest : GameTest
         {
             var system = Server.System<CMUIncidentSceneSystem>();
             var person = new CMUIncidentSceneSystem.MotionPoint(2, 7, new Vector2(20.5f), 0, false, "Sam", "CMMobHuman", null);
-            system.RecordMotion(5, new(now.AddMilliseconds(-200), [person, person with { Key = 3, Map = 8 }]));
-            system.RecordMotion(5, new(now, [person with { Position = new Vector2(21.5f, 20.5f) }]));
-            system.RecordMotion(5, new(now.AddMilliseconds(200), [person with { Position = new Vector2(28, 21) }]));
-            tail = system.ReplayFrames(5, now, CancellationToken.None);
-            otherRound = system.ReplayFrames(4, now, CancellationToken.None);
-            system.RecordMotion(6, new(now.AddMinutes(11), [person]));
-            previous = system.ReplayFrames(5, now, CancellationToken.None);
+            system.RecordMotion(23005, new(now.AddMilliseconds(-200), [person, person with { Key = 3, Map = 8 }])); // RuMC edit 5 -> 23005
+            system.RecordMotion(23005, new(now, [person with { Position = new Vector2(21.5f, 20.5f) }])); // RuMC edit 5 -> 23005
+            system.RecordMotion(23005, new(now.AddMilliseconds(200), [person with { Position = new Vector2(28, 21) }])); // RuMC edit 5 -> 23005
+            tail = system.ReplayFrames(23005, now, CancellationToken.None); // RuMC edit 5 -> 23005
+            otherRound = system.ReplayFrames(23004, now, CancellationToken.None); // RuMC edit 4 -> 23004
+            system.RecordMotion(23006, new(now.AddMinutes(11), [person])); // RuMC edit 6 -> 23006
+            previous = system.ReplayFrames(23005, now, CancellationToken.None); // RuMC edit 5 -> 23005
         });
         Assert.That(await otherRound, Is.Empty);
         Assert.That((await previous).SelectMany(frame => frame.People), Is.EqualTo((await tail).SelectMany(frame => frame.People)),

@@ -1,11 +1,11 @@
 using System;
 using System.IO;
 using System.Linq;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Content.Shared.Eui;
 using NetSerializer;
 
-namespace Content.IntegrationTests._RuCM.Kaban;
+namespace Content.IntegrationTests._RuMC14.Kaban;
 
 /// <summary>Exercise the serializer used by MsgEuiState, including nested account and product data.</summary>
 [TestFixture]

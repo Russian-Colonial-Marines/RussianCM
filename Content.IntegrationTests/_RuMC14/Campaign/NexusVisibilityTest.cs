@@ -2,7 +2,7 @@ using System.Linq;
 using System.Text.Json;
 using Content.Server.Administration;
 using Content.Server.Database;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Content.Shared.Players.PlayTimeTracking;
 using Robust.Shared.Prototypes;
 using PublicFields = Content.Server.Administration.ServerApi.PublicFields;

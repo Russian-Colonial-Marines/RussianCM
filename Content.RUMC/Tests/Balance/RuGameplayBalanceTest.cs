@@ -23,7 +23,7 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 
-namespace Content.IntegrationTests._RuCM.Balance;
+namespace Content.IntegrationTests._RuMC14.Balance;
 
 public sealed class RuGameplayBalanceTest : GameTest
 {

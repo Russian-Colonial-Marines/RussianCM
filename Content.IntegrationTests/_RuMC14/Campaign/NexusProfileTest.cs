@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Threading;
 using Content.Server.Administration;
 using Content.Server.Database;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Content.Shared._RMC14.Roles;
 using Content.Shared.Players.PlayTimeTracking;
 using Content.Shared.Roles;

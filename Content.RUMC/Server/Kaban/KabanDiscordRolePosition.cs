@@ -2,7 +2,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Discord;
 
-namespace Content.Server._RuCM.Kaban;
+namespace Content.Server._RuMC14.Kaban;
 
 public static class KabanDiscordRolePosition
 {

@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
+using Content.Shared._RMC14.Projectiles;
 using Content.Shared.Blocking;
 using Content.Shared.Blocking.Components;
 using Content.Shared.CMU14.Weapons.Shields;
@@ -15,7 +16,7 @@ using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Physics.Components;
 
-namespace Content.IntegrationTests.CMU14.Weapons;
+namespace Content.IntegrationTests._RuMC14.Weapons;
 
 [TestFixture, NonParallelizable]
 public sealed class RuMCBallisticShieldTest : GameTest
@@ -160,6 +161,7 @@ public sealed class RuMCBallisticShieldTest : GameTest
             var shooter = SSpawnAtPosition("CMMobHuman", origin.Offset(forward * 3));
             bullet = SSpawnAtPosition("BulletRifle10x24mm", origin.Offset(forward * 2));
             Server.System<SharedGunSystem>().ShootProjectile(bullet, -forward, Vector2.Zero, null, shooter, 10);
+            Server.System<RMCProjectileSystem>().SetProjectileAccuracy(bullet, 1000); // rule out a random miss
         });
         await Pair.RunSeconds(0.35f);
         await Server.WaitAssertion(() =>
@@ -190,6 +192,7 @@ public sealed class RuMCBallisticShieldTest : GameTest
             Assert.That(mover.Sprinting, Is.EqualTo(!walking));
             bullet = SSpawnAtPosition("BulletRifle10x24mm", origin.Offset(-forward * 2));
             Server.System<SharedGunSystem>().ShootProjectile(bullet, forward, Vector2.Zero, null, shooter, 10);
+            Server.System<RMCProjectileSystem>().SetProjectileAccuracy(bullet, 1000); // rule out a random miss
             // Only the shooter's mode at launch matters, even when it changes in flight.
             movement.SetSprinting((shooter, mover), 1, !walking);
             Assert.That(mover.Sprinting, Is.EqualTo(walking));

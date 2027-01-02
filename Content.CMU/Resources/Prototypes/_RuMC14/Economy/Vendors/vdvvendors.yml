@@ -2,7 +2,7 @@
   parent: AU14UPPclothingapparelvendor
   id: RuMCVDVApparelVendor
   name: VDV apparel vendor
-  description: Field uniforms, armor, helmets and guided parachute backpacks for UPP airborne troops.
+  description: Field uniforms, armor, helmets and backpacks for UPP airborne troops.
   components:
   - type: CMAutomatedVendor
     sections:
@@ -94,12 +94,10 @@
         amount: 40
     - name: Backpack
       entries:
-      - id: RuMCVDVParachute
-        amount: 40
       - id: RuMCUPPNavalInfantrySatchel
         amount: 80
       - id: RuMCUPPNavalInfantryBackpack
-        amount: 30
+        amount: 70
       - id: RuMCUPPNavalInfantryBackpackMedical
         amount: 20
       - id: RuMCUPPNavalInfantryBackpackBig
@@ -186,8 +184,6 @@
         amount: 20
     - name: Glasses & Goggles
       entries:
-      - id: RuMCUPPNightVisionRed
-        amount: 6
       - id: AU14GogglesM1A1ClearBallistic
         amount: 25
       - id: AU14GogglesM1A1Ballistic

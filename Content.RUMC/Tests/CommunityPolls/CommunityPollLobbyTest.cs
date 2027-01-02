@@ -24,7 +24,7 @@ using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Input;
 
-namespace Content.IntegrationTests._RuCM.CommunityPolls;
+namespace Content.IntegrationTests._RuMC14.CommunityPolls;
 
 [TestFixture, NonParallelizable]
 public sealed class CommunityPollLobbyTest : GameTest

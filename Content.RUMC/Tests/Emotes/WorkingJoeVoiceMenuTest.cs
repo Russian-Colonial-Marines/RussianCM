@@ -8,7 +8,7 @@ using Robust.Shared.Audio.Components;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Prototypes;
 
-namespace Content.IntegrationTests.CMU14.Threats;
+namespace Content.IntegrationTests._RuMC14.Emotes;
 
 public sealed class WorkingJoeVoiceMenuTest : InteractionTest
 {

@@ -212,3 +212,29 @@
   exclude:
   - AU14KitWeaponM41AE2Gunner
   - WeaponRifleM4SPR
+
+- type: rumcRequisitions
+  id: UPP
+  exclude:
+  - AU14KitUPPMarksmanType88
+  - RuMCRifleVAL
+  entries:
+    RuMCGunAH12Case_alt:
+      maxStock: 1
+      stockReplenishDelay: 60m
+    RuMCGunVALCase_alt:
+      maxStock: 1
+      stockReplenishDelay: 60m
+
+- type: rumcRequisitions
+  id: VDV
+  exclude:
+  - AU14KitUPPMarksmanType88
+  - RuMCRifleVAL
+  entries:
+    RuMCGunAH12Case_alt:
+      maxStock: 1
+      stockReplenishDelay: 60m
+    RuMCGunVALCase_alt:
+      maxStock: 1
+      stockReplenishDelay: 60m

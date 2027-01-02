@@ -6,10 +6,10 @@ using System.Text;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using Content.Server.Database;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Microsoft.EntityFrameworkCore;
 
-namespace Content.Server._RuCM.Kaban;
+namespace Content.Server._RuMC14.Kaban;
 
 // CMU14: policy is built from the authenticated session and server configuration, never from the request.
 public sealed record KabanPolicy(Guid Actor, bool Manager, bool Senior, bool Shop, bool Priorities,

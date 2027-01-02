@@ -1,5 +1,5 @@
 using System.Threading.Tasks;
-using Content.Server._RuCM.Kaban;
+using Content.Server._RuMC14.Kaban;
 
 namespace Content.Server.Database;
 

@@ -1,4 +1,4 @@
-using Content.Client._RuCM.Kaban;
+using Content.Client._RuMC14.Kaban;
 using Content.Client._RuCM.Qualifications;
 using Robust.Shared.GameObjects;
 using Robust.Shared.IoC;

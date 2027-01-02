@@ -424,7 +424,7 @@ dotnet build Content.IntegrationTests/Content.IntegrationTests.csproj --no-resto
 
 ```powershell
 dotnet test Content.IntegrationTests/Content.IntegrationTests.csproj --no-build --no-restore -c Debug `
-  --filter 'FullyQualifiedName~Content.IntegrationTests._RuCM.Kaban|FullyQualifiedName~ProfileLoadoutMigrationTests'
+  --filter 'FullyQualifiedName~Content.IntegrationTests._RuMC14.Kaban|FullyQualifiedName~ProfileLoadoutMigrationTests'
 ```
 
 Для PostgreSQL использовался отдельный временный кластер PostgreSQL 18 на loopback,

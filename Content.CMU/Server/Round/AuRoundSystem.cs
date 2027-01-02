@@ -1419,7 +1419,7 @@ namespace Content.Server.CMU14.Round
             _voteSequence.Restart();
             _kabanChoice = null;
             _kabanOptions = [];
-            EntityManager.System<Content.Server._RuCM.Kaban.KabanSystem>().CancelForcing("selection-overridden"); // CMU14
+            EntityManager.System<Content.Server._RuMC14.Kaban.KabanSystem>().CancelForcing("selection-overridden"); // CMU14
             if (paid && KabanSelectionOpen)
                 ResetKabanSelection(resetPaidPreset);
         }

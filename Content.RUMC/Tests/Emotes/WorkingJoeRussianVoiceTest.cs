@@ -4,7 +4,7 @@ using Content.Shared.CMU14.Threats.Mobs.WorkingJoe;
 using Robust.Shared.Audio;
 using Robust.UnitTesting.Pool;
 
-namespace Content.IntegrationTests.CMU14.Threats;
+namespace Content.IntegrationTests._RuMC14.Emotes;
 
 [TestFixture]
 public sealed class WorkingJoeRussianVoiceTest

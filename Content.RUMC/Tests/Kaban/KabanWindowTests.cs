@@ -3,15 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Content.Client._RuCM.Kaban;
+using Content.Client._RuMC14.Kaban;
 using Content.IntegrationTests._RuCM.Qualifications;
 using Content.IntegrationTests.Fixtures;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Maths;
 
-namespace Content.IntegrationTests._RuCM.Kaban;
+namespace Content.IntegrationTests._RuMC14.Kaban;
 
 // CMU14: drive real controls on one headless client, capturing requests before they reach the network.
 [TestFixture, NonParallelizable]

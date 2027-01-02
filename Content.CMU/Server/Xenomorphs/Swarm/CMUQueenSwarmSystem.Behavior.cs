@@ -139,7 +139,11 @@ public sealed partial class CMUQueenSwarmSystem
         if (kind == CMUSwarmOrderKind.Patrol ||
             !_interaction.InRangeUnobstructed(_transform.GetMapCoordinates(anchor), _transform.ToMapCoordinates(destination), radius + 0.1f))
             destination = new EntityCoordinates(anchor, Vector2.Zero);
-        MoveTo(member, destination, 0.35f, group: members > 1);
+        // RuMC edit start: settle on own slot to avoid stacking
+        var settle = kind == CMUSwarmOrderKind.Guard && members > 1 && destination.Position != Vector2.Zero &&
+                     Reached(member, destination, 1f);
+        MoveTo(member, destination, settle ? 0.1f : 0.35f, group: members > 1, contact: settle);
+        // RuMC edit end
     }
 
     private void Roam(EntityUid member, CMUSwarmAgentComponent agent, EntityCoordinates home)

@@ -1,5 +1,6 @@
 using Content.IntegrationTests.Fixtures;
 using Content.Server.CMU14.Expeditions;
+using Content.Shared.CCVar; // RuMC edit
 using Content.Shared.CMU14.Expeditions;
 using Content.Shared.Mobs;
 using Content.Shared.Stunnable;
@@ -18,6 +19,7 @@ public sealed class CMUSquadRecoveryTest : GameTest
 
     private async Task Deploy()
     {
+        await OverrideCVar(Side.Server, CCVars.CMUExpeditionThinkBudgetMs, 1000f); // RuMC edit
         var map = await Pair.CreateTestMap();
         await Server.WaitAssertion(() =>
         {

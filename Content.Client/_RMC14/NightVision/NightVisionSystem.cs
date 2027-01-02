@@ -130,7 +130,7 @@ public sealed partial class NightVisionSystem : SharedNightVisionSystem
             _overlay.AddOverlay(new NightVisionFilterOverlay());
 
         // Keep real lamps and flashes in the image for adaptive optics.
-        var adaptive = ent.Comp.Optics is CMUNightVisionOptics.Circular or CMUNightVisionOptics.LifeOutline;
+        var adaptive = ent.Comp.Optics == RuMCNightVisionOptics.Circular;
         _light.DrawLighting = adaptive;
         _overlay.RemoveOverlay<HalfNightVisionBrightnessOverlay>();
         if (adaptive)

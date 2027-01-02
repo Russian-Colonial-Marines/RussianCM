@@ -1,7 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
-using Content.Server._RuCM.Kaban;
-using Content.Shared._RuCM.Kaban;
+using Content.Server._RuMC14.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Microsoft.EntityFrameworkCore;
 
 namespace Content.Server.Database;
