@@ -1,6 +1,6 @@
 - type: gamePreset
   id: ColonyFall
-  allowDiggingDown: true # RuMC edit false -> true
+  allowDiggingDown: true # RuMC edit: false -> true
   alias:
   - colonyfall
   name: cmu-gamemode-colonyfall-name
